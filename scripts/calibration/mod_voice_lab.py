@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Bloque 4: Modulaciones y Dispersi?n Anal?gica Multi-Voz (Voice Variance Lab).
+"""Bloque 4: Modulaciones y Dispersion Analogica Multi-Voz (Voice Variance Lab).
 
-Mide emp?ricamente en el sintetizador hardware Behringer DeepMind 12 f?sico:
-1. Bater?a 4.A: Dispersi?n del Key Tracking a trav?s de las 12 tarjetas anal?gicas de voz
-   (R?faga Round-Robin de 12 notas consecutivas en C2, C3, C4, C5, C6).
-2. Bater?a 4.B: Excursi?n Bipolar/Unipolar de la Envolvente de Filtro (vcf_env_depth).
-3. Bater?a 4.C: Hist?resis y Respuesta de Performance (Mod Wheel CC#1 y Aftertouch).
+Mide empiricamente en el sintetizador hardware Behringer DeepMind 12 fisico:
+1. Bateria 4.A: Dispersion del Key Tracking a traves de las 12 tarjetas analogicas de voz
+   (Rafaga Round-Robin de 12 notas consecutivas en C3, C4, C5, C6).
+2. Bateria 4.B: Excursion Bipolar/Unipolar de la Envolvente de Filtro (vcf_env_depth).
 """
 
 from __future__ import annotations
@@ -78,9 +77,9 @@ def build_clinical_mod_patch(
     p[42] = max(0, min(255, env_depth)) # VCF Env Depth
     p[49] = max(0, min(255, keytrack))  # Keytrack (0=0%, 255=100%)
 
-    # Performance LFO mod depths (Bytes 43, 44)
-    p[43] = max(0, min(255, vcf_modwheel_lfo))
-    p[44] = max(0, min(255, vcf_aftertouch_lfo))
+    # Performance LFO mod depths (Bytes 47, 48)
+    p[47] = max(0, min(255, vcf_aftertouch_lfo))
+    p[48] = max(0, min(255, vcf_modwheel_lfo))
 
     # VCA Gate (Full Sustain, 0 Attack/Decay, minimal release)
     p[53] = 0
@@ -90,9 +89,8 @@ def build_clinical_mod_patch(
     p[80] = 255
     p[81] = 255
     p[82] = 0
-
-    # Voice poly mode (12-voice polyphony, Round-Robin allocation)
-    p[67] = 0   # Poly mode = 0 (Poly 12)
+    p[83] = 0   # VCA Pan Spread = 0 (centered, prevents alternating L/R panning across voices!)
+    p[85] = 0   # Voice Mode = 0 (Poly 12, Round-Robin allocation)
 
     return p
 
@@ -102,10 +100,10 @@ def run_keytrack_variance_battery(dev: DeepMindDevice, base_patch: bytearray, sr
     print("\n" + "=" * 70)
     print(" BATTERY 4.A: MULTI-VOICE KEY TRACKING DISPERSION (12 Analog Cards)")
     print("=" * 70)
-    print("Sweeping C2 (48), C3 (60), C4 (72), C5 (84) with 12 sequential notes per pitch...")
+    print("Sweeping C3 (48), C4 (60), C5 (72), C6 (84) with 12 sequential notes per pitch...")
     print("Voice Allocator Round-Robin cycles through all 12 physical filter circuits.\n")
 
-    test_notes = [48, 60, 72, 84] # C3, C4, C5, C6 (MIDI 48 is C3, 60 is C4, 72 is C5, 84 is C6)
+    test_notes = [48, 60, 72, 84]
     results = []
 
     # Two passes: Keytrack = 0% vs Keytrack = 100%
@@ -118,7 +116,6 @@ def run_keytrack_variance_battery(dev: DeepMindDevice, base_patch: bytearray, sr
 
         for note in test_notes:
             centroids_hw = []
-            centroids_sw = []
 
             # Save patch bin for software render comparison
             bin_path = os.path.join(VOICE_SCRATCH_DIR, f"patch_kt_{kt_label}_note_{note}.bin")
@@ -129,16 +126,24 @@ def run_keytrack_variance_battery(dev: DeepMindDevice, base_patch: bytearray, sr
             render_software(bin_path, note=note, vel=100, hold=0.6, tail=0.1, sr=sr, out_base=sw_base)
             sw_audio, _ = sf.read(sw_base + ".wav")
             sw_mono = to_mono(sw_audio, channel=0)
-            # Take stable sustain segment (0.15s to 0.50s)
             sw_sub = sw_mono[int(sr * 0.15) : int(sr * 0.50)]
             sw_centroid = calculate_spectral_centroid(sw_sub, sr)
 
             # Fire 12 consecutive notes to cycle through all 12 hardware voices
             for voice_idx in range(12):
                 hw_audio = dev.play_and_record(note=note, velocity=100, hold_sec=0.6, tail_sec=0.1, sample_rate=sr)
-                hw_mono = to_mono(hw_audio, channel=0)
-                hw_sub = hw_mono[int(sr * 0.15) : int(sr * 0.50)]
-                c_hw = calculate_spectral_centroid(hw_sub, sr)
+                if hw_audio.ndim == 2 and hw_audio.shape[1] >= 2:
+                    hw_sub_l = hw_audio[int(sr * 0.15) : int(sr * 0.50), 0]
+                    hw_sub_r = hw_audio[int(sr * 0.15) : int(sr * 0.50), 1]
+                    c_l = calculate_spectral_centroid(hw_sub_l, sr)
+                    c_r = calculate_spectral_centroid(hw_sub_r, sr)
+                    e_l = float(np.mean(hw_sub_l ** 2))
+                    e_r = float(np.mean(hw_sub_r ** 2))
+                    c_hw = (c_l * e_l + c_r * e_r) / max(e_l + e_r, 1e-12)
+                else:
+                    hw_mono = to_mono(hw_audio, channel=0)
+                    hw_sub = hw_mono[int(sr * 0.15) : int(sr * 0.50)]
+                    c_hw = calculate_spectral_centroid(hw_sub, sr)
                 centroids_hw.append(c_hw)
 
             mu_hw = float(np.mean(centroids_hw))
@@ -220,8 +225,8 @@ def run_env_depth_excursion_battery(dev: DeepMindDevice, base_patch: bytearray, 
 
 def main():
     parser = argparse.ArgumentParser(description="Bloque 4: Modulations & Voice Variance Lab")
-    parser.add_argument("--battery", type=str, default="all", choices=["A", "B", "all"],
-                        help="Which battery to run: A=Keytrack, B=Env Depth, all=Complete Battery")
+    parser.add_argument("--battery", type=str, default="all", choices=["A", "B", "keytrack", "env_depth", "all"],
+                        help="Which battery to run: A/keytrack=Keytrack, B/env_depth=Env Depth, all=Complete Battery")
     parser.add_argument("--sr", type=int, default=44100, help="Sample rate")
     args = parser.parse_args()
 
@@ -241,18 +246,21 @@ def main():
 
     all_results = []
     try:
-        if args.battery in ("A", "all"):
+        dev.reset_controllers()
+        time.sleep(0.10)
+
+        if args.battery in ("A", "keytrack", "all"):
             all_results.extend(run_keytrack_variance_battery(dev, base_patch, sr=args.sr))
 
-        if args.battery in ("B", "all"):
+        if args.battery in ("B", "env_depth", "all"):
             all_results.extend(run_env_depth_excursion_battery(dev, base_patch, sr=args.sr))
 
         out_json = os.path.join(VOICE_SCRATCH_DIR, "mod_voice_forensic_report.json")
-        with open(out_json, "w") as f:
+        with open(out_json, "w", encoding="utf-8") as f:
             json.dump(all_results, f, indent=2)
 
         out_csv = os.path.join(VOICE_SCRATCH_DIR, "mod_voice_forensic_report.csv")
-        with open(out_csv, "w", newline="") as f:
+        with open(out_csv, "w", newline="", encoding="utf-8") as f:
             if all_results:
                 fieldnames = sorted(list(set().union(*(d.keys() for d in all_results))))
                 w = csv.DictWriter(f, fieldnames=fieldnames)
@@ -260,7 +268,7 @@ def main():
                 w.writerows(all_results)
 
         print("\n" + "=" * 70)
-        print(f"[OK] Bloque 4: Modulation & Voice Variance Complete!")
+        print("[OK] Bloque 4: Modulation & Voice Variance Complete!")
         print(f"     Report JSON: {out_json}")
         print(f"     Report CSV:  {out_csv}")
         print("=" * 70)

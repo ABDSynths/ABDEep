@@ -5,7 +5,7 @@
 [![WebUI Tests](https://img.shields.io/badge/Vitest-5145%20passed-brightgreen.svg)]()
 [![Hardware Parity](https://img.shields.io/badge/Hardware%20Parity-99.9%25%20Cosine%20Sim-success.svg)]()
 
-**ABDEep** es una emulación híbrida de grado forense y entorno de calibración acústica para el sintetizador analógico polifónico **Behringer DeepMind 12**. Combina un motor DSP de tiempo real en **C++20 / JUCE 8** (filtros ZDF Zero-Delay Feedback, osciladores PolyBLEP antialiasing, matriz de modulación de 8 rutas, generador de drift analógico por voz y motor FX de 4 slots) con una interfaz de usuario desacoplada basada en estándares web (**HTML5 / Vanilla CSS / ES Modules / WebAudio / WebMIDI**), validada empíricamente contra el hardware físico mediante un pipeline automatizado de análisis acústico A/B.
+**ABDEep** es una emulación híbrida de grado forense y entorno de calibración acústica para el sintetizador analógico polifónico **Behringer DeepMind 12**. Combina un motor DSP de tiempo real en **C++20 / JUCE 8** (filtros ZDF Zero-Delay Feedback, osciladores PolyBLEP antialiasing, matriz de modulación de 8 rutas, generador de drift analógico por voz y motor FX de 4 slots con 35 efectos) con una interfaz de usuario desacoplada basada en estándares web (**HTML5 / Vanilla CSS / ES Modules / WebAudio / WebMIDI**), validada empíricamente contra el hardware físico mediante un pipeline automatizado de análisis acústico A/B.
 
 ---
 
@@ -34,7 +34,7 @@ El repositorio está estructurado bajo un desacoplamiento estricto entre el moto
 ┌─────────────────────────────┐         ┌─────────────────────────────┐
 │      ABDEep_Render CLI      │         │    Physical DeepMind 12     │
 │  - Headless Offline Audio   │ ◄─────► │  - USB MIDI (280-byte SysEx)│
-│  - Deterministic Rendering  │ A/B Test│  - Analog Audio Out (Ch L)  │
+│  - Deterministic Rendering  │ A/B Test│  - Analog Audio Out (L / R) │
 │  - Onset / Level Export     │         │  - AudioBox USB Capture     │
 └─────────────────────────────┘         └─────────────────────────────┘
 ```
@@ -46,6 +46,7 @@ El repositorio está estructurado bajo un desacoplamiento estricto entre el moto
    - **Filtro Roland IR3109 ZDF (`SynthVoice_Filter.cpp`):** Topología ladder de 4 polos (24 dB/oct) y 2 polos (12 dB/oct) implementada mediante resolución no lineal implícita y filtros *Zero-Delay Feedback* con compensación de saturación analógica.
    - **Matriz de Modulación de 8 Rutas:** Ruteo bidireccional exacto mapeando las 22 fuentes y 130+ destinos oficiales del DeepMind 12 con codificación bipolar y soporte para el *Control Sequencer* de 32 pasos y *Arpeggiator*.
    - **Motor de Drift Analógico:** Modelado estadístico estocástico por voz de tolerancias de componentes (desviación de pitch en centésimas, offset de corte de filtro, histéresis de envolventes y envejecimiento de capacitores).
+   - **Motor Multi-Efectos de 4 Slots (35 Algoritmos):** Emulación completa de los 35 procesadores de estudio TC Electronic, Midas y Klark Teknik con normalización contextual de parámetros hardware (`0..100` y límites discretos de enumeración en [`PatchByteCodec.h`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/PatchByteCodec.h)) y descorrelación espacial estéreo calibrada (`SchroederReverb::setHardwareCalibratedMode`).
 2. **`ABDEepCalibrationLab` (`Source/Tools/CalibrationLab/`)**:
    - Aplicación de diagnóstico nativa con analizador de parámetros, inspección de árboles de calibración (`CalibrationSpec`) y banco de pruebas acústicas.
 3. **`ABDEep_Render` (`Source/Tools/RenderCLI.cpp`)**:
@@ -86,18 +87,22 @@ Cutoff 160: Cosine = 98.6% | RMS Delta = -9.68 dB | Centroid Err = -0.44 oct
 * **Mapeo de Transferencia Calibrado (Ciclo Límite y Barrido Armónico):**
   $$f_c(t) = 3.79 \cdot (3233.0)^{t}\text{ Hz} \quad (R^2 = 0.9984, \; f_{\max} = 12\,253.0\text{ Hz})$$
 
-### 3. Constantes Forenses Consolidadas (Bloques 1 a 8 — `dm12_hardware_measured.json`)
+### 3. Constantes Forenses Consolidadas (Bloques 1 a 9 — [`dm12_hardware_measured.json`](file:///d:/desarrollos/ABDSynths/ABDEep/resources/calibrations/dm12_hardware_measured.json))
 
-| Bloque | Subsistema Analógico | Ley / Constante Medida en Hardware | Implementación en `abdeep_core` |
+| Bloque | Subsistema Analógico / Digital | Ley / Constante Medida en Hardware | Implementación en `abdeep_core` |
 |---|---|---|---|
 | **Bloque 1** | VCF IR3109 & Resonancia | $f_c(t) = 3.79 \cdot 3233.0^t\text{ Hz}$, auto-oscilación en byte `180` ($t=0.706$) | [`SynthVoice_Filter.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Filter.cpp) / `CalibrationSpec` |
 | **Bloque 2** | Envolventes ADSR | $T_{\text{att}}(t) = 0.03884 \cdot (e^{5.77t} - 1)\text{ s}$, suelo Attack $3.3\text{ ms}$, Release mín $53.4\text{ ms}$ | `Envelope.cpp` / `CalibrationSpec` |
 | **Bloque 3** | LFOs & Retardo | $f(t) = 0.041 \cdot e^{7.374747t}\text{ Hz}$ ($65.54\text{ Hz}$ máx), suelo $0.160\text{ Hz}$, $T_{\text{onset}} = 4.0133 \cdot t^2\text{ s}$ (40% silencio / 60% fade) | `LFO.cpp` / `SynthEngine_Parameters.cpp` |
-| **Bloque 4** | Dispersión 12 Tarjetas | Variación inter-voz $\sigma/\mu = 43.6\%$ en graves (`C3`), colapso a $\sigma = 65.1\text{ Hz}$ en riel agudo (`C6`), Spread Ratio $4.67\times$ | `SynthVoice::initializeVoicePersonality` |
-| **Bloque 5** | DCO 1/2, PWM & Ruido | Rolloff Zener 85% en $8\,902.9\text{ Hz}$ (SW: $8\,240.0\text{ Hz}$); colapso PWM a DC en byte `255` ($\text{RMS}_{\text{SW}}=0.00040$); Tone Mod wave-folding THD hasta $218.32\%$ | [`SynthVoice_Pitch.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Pitch.cpp) (`kNoiseRolloffAlpha = 0.335f`, 2-pole RC), [`OSC1.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/OSC1.cpp) & [`OSC2.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/OSC2.cpp) |
+| **Bloque 4.A/B** | Dispersión 12 Tarjetas & Keytrack | Sin Pan Spread (`Byte 83=0`, `85=0`), en `KT=255` la desviación inter-voz cae a $\sigma = 12.86\text{--}55.05\text{ Hz}$ y el delta medio HW−SW es $+62.3\text{ Hz}$ (`C4`), $-109.6\text{ Hz}$ (`C5`) y $-103.1\text{ Hz}$ (`C6`) | `SynthVoice::initializeVoicePersonality` & [`mod_voice_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/mod_voice_lab.py) |
+| **Bloque 4.C** | Pedales & Aftertouch (Mod Matrix) | Sustain `CC#64`: `latch_ratio` `0.0014` (`up`) → `0.9904` (`down`); `ModWheel CC#1`, `Foot CC#4`, `Breath CC#2` y `Aftertouch ChP` barren `VCF Cutoff` hasta $8.50\text{--}8.70\text{ kHz}$ | `ModulationMatrix` & [`performance_ctrl_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/performance_ctrl_lab.py) |
+| **Bloque 5** | DCO 1/2, PWM & Ruido | Rolloff Zener 85% en $8\,902.9\text{ Hz}$ (SW: $8\,240.0\text{ Hz}$); colapso PWM a DC en byte `255` ($\text{RMS}_{\text{SW}}=0.00040$); Tone Mod wave-folding THD hasta $218.32\%$ | [`SynthVoice_Pitch.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Pitch.cpp), [`OSC1.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/OSC1.cpp) & [`OSC2.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/OSC2.cpp) |
 | **Bloque 6** | HPF, Bass Boost & VCA | Corte HPF $38.6\text{ Hz} \to 1\,394.2\text{ Hz}$ (rodilla en byte `128`); Bass Boost discreto $+6.999\text{ dB}$ ($2.3533\times$) | [`SynthEngine.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine.cpp) (`bassBoostGain = 2.3533f`) |
 | **Bloque 7** | Trigger Modes & Unison | Factor de cresta Unison $2.06 \to 3.11$, RMS pico $0.48189$ (`Unison 12`); medición software RSS estéreo $\sqrt{0.5(\text{RMS}_L^2 + \text{RMS}_R^2)}$ (`0.17156`) | [`trigger_unison_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/trigger_unison_lab.py) & [`init_patch.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/init_patch.py) |
 | **Bloque 8** | Arp & Seq Gate Time | Escala monotónica de energía RMS con fader Gate (byte `160`: $0.0394 \to 0.0786 \to 0.1098$) y purga de `NoteOff` huérfanos en retrigger | [`Arpeggiator.h`](file:///d:/desarrollos/ABDSynths/ABDSharedCode/SynthCore/Arpeggiator.h) & [`arp_seq_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/arp_seq_lab.py) |
+| **Bloque 9** | 35 Efectos (10 Categorías) | Referencia seca HW `RMS=0.14953`, `width=0.5002`, `centroid=1834.0 Hz`; normalización de bytes FX `0..100` y descorrelación estéreo / RT60 en reverbs | [`PatchByteCodec.h`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/PatchByteCodec.h), [`DspSchroederReverb.h`](file:///d:/desarrollos/ABDSynths/ABDShared/Code/DspEffects/DspSchroederReverb.h) & [`fx_forensic_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/fx_forensic_lab.py) |
+
+> Para consultar las tablas completas de deltas estandarizados por categoría (`reverb`, `distortion`, `filter_mod`, `modulation`, `hybrid`, `delay`, `shaper`, `pitch`, `eq`, `dynamics`) y el ranking forense numerado de los 35 efectos (`1..35`), véase la **Fase 7** en [`ROADMAP.md`](file:///d:/desarrollos/ABDSynths/ABDEep/ROADMAP.md).
 
 ---
 
@@ -139,11 +144,11 @@ El proyecto dispone de un sistema de doble verificación (C++ y WebUI) que debe 
 ```powershell
 .\build\ABDEep_UnitTests_artefacts\Release\ABDEep_UnitTests.exe
 ```
-* Más de **1,100,000 aserciones** verificando cálculo de fast math, curvas de envolvente, matriz de modulación, mapeo de parámetros y estabilidad de filtros ZDF.
+* **199 suites y 1,119,885 aserciones** verificando cálculo de fast math, curvas de envolvente, matriz de modulación, paridad de efectos, mapeo de parámetros y estabilidad de filtros ZDF.
 
 ### 2. Batería de Tests de la WebUI (Vitest)
 ```powershell
-npm run test
+npm run test -- --run
 ```
 * **131 archivos de test y 5,145 pruebas unitarias** validando esquemas JSON, contratos SysEx/NRPN bidireccionales, sincronización de la store y exportación de reportes de calibración.
 
@@ -165,7 +170,7 @@ ABDEep/
 ├── CMakeLists.txt                 # Configuración maestra CMake para todos los targets
 ├── Source/
 │   ├── Core/                      # Especificaciones de parámetros, serialización XML y conversión
-│   ├── DSP/                       # Motores de síntesis: OSC, ZDF VCF, Envolventes, LFOs, ModMatrix
+│   ├── DSP/                       # Motores de síntesis: OSC, ZDF VCF, Envolventes, LFOs, ModMatrix, FX
 │   └── Tools/
 │       ├── CalibrationLab/        # Aplicación nativa de diagnóstico y calibración
 │       ├── RenderCLI.cpp          # Renderizador headless para CI y calibración acústica
@@ -173,7 +178,7 @@ ABDEep/
 ├── WebUI/                         # Frontend modular en Vanilla JS/CSS y esquemas JSON
 │   ├── schemas/                   # Esquemas JSON para contratos de calibración y manifiestos
 │   ├── src/                       # Store, bridges MIDI y componentes de interfaz
-│   └── tests/                     # Suite de pruebas Vitest (5,100+ tests)
+│   └── tests/                     # Suite de pruebas Vitest (5,145 tests)
 ├── resources/                     # Bancos de fábrica SysEx (.syx) y calibración base JSON
 └── scripts/
     └── calibration/               # Controladores MIDI hardware, análisis FFT y herramientas A/B
@@ -183,5 +188,5 @@ ABDEep/
 
 ## 📜 Licencia y Convenciones
 
-* Desarrollado bajo las directrices de arquitectura de **ABDSynths** definidas en [`.agents/AGENTS.md`](file:///.agents/AGENTS.md).
+* Desarrollado bajo las directrices de arquitectura de **ABDSynths** definidas en [`.agents/AGENTS.md`](file:///d:/desarrollos/ABDSynths/ABDEep/.agents/AGENTS.md).
 * Código fuente optimizado para tiempo real (*Real-Time Safe*, cero asignaciones dinámicas ni bloqueos de I/O en el hilo de audio).

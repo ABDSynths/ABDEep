@@ -68,7 +68,9 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     totalLfoDepth += matrix.getModulationValue(ModDestination::kFilterLfoDepth, modSources);
 
     // Mapeo musical logarítmico del Cutoff (calibrado)
-    float targetCutoffLvl = params.vcfCutoff + vcfCutoffMod + (env2Value * velScaledEnvDepthTotal)
+    // En el hardware DeepMind 12, el destino de matriz 20 (VCF Frequency) suma su excursión
+    // en octavas con pendiente de ~1.5x sobre la curva exponencial del filtro OTA.
+    float targetCutoffLvl = params.vcfCutoff + (vcfCutoffMod * 1.5f) + (env2Value * velScaledEnvDepthTotal)
                             + (lfoValue * totalLfoDepth) + pitchBendCutoffMod + cutoffDriftMod;
     targetCutoffLvl = std::clamp(targetCutoffLvl, 0.0f, 1.0f);
 

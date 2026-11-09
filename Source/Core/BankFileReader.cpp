@@ -52,7 +52,7 @@ bool BankFileReader::loadBankFile(char bankLetterAtoH, BankData &outBank)
     if (letter < 'A' || letter > 'H')
         return false;
 
-    juce::String fileName = "Synth Bank " + juce::String(letter) + ".syx";
+    juce::String fileName = "Synth Bank " + juce::String::charToString(letter) + ".syx";
 
     juce::File candidates[] = {
         juce::File::getCurrentWorkingDirectory()

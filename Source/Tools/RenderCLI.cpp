@@ -95,6 +95,14 @@ struct RenderHost : public juce::AudioProcessor
     void setStateInformation(const void *, int) override {}
 };
 
+struct TimedMidiEvent
+{
+    double timeSec = 0.0;
+    std::string type;  // "cc", "at", "pb"
+    int arg1 = 0;      // ccNumber or pressure or pitchbend
+    int arg2 = 0;      // ccValue
+};
+
 struct Options
 {
     char bankLetter = '\0';
@@ -114,6 +122,7 @@ struct Options
     bool jsonMeta = false;
 
     std::vector<std::pair<int, int>> patches;
+    std::vector<TimedMidiEvent> timedEvents;
 };
 
 void printUsage()
@@ -229,6 +238,50 @@ int main(int argc, char *argv[])
                 return 2;
             }
             opt.patches.emplace_back(off, val);
+        }
+        else if (arg == "--cc-at")
+        {
+            // Format: T:CC=VAL (e.g. 0.0:1=127 or 0.4:64=127)
+            std::string spec = getNext();
+            auto colon = spec.find(':');
+            auto eq = spec.find('=');
+            if (colon == std::string::npos || eq == std::string::npos || colon >= eq)
+            {
+                std::cerr << "Error: --cc-at expects T:CC=VAL, got: " << spec << "\n";
+                return 2;
+            }
+            double t = std::stod(spec.substr(0, colon));
+            int cc = std::stoi(spec.substr(colon + 1, eq - colon - 1));
+            int val = std::stoi(spec.substr(eq + 1));
+            opt.timedEvents.push_back({t, "cc", cc, val});
+        }
+        else if (arg == "--aftertouch-at")
+        {
+            // Format: T:VAL (e.g. 0.0:127)
+            std::string spec = getNext();
+            auto colon = spec.find(':');
+            if (colon == std::string::npos)
+            {
+                std::cerr << "Error: --aftertouch-at expects T:VAL, got: " << spec << "\n";
+                return 2;
+            }
+            double t = std::stod(spec.substr(0, colon));
+            int val = std::stoi(spec.substr(colon + 1));
+            opt.timedEvents.push_back({t, "at", val, 0});
+        }
+        else if (arg == "--pitchbend-at")
+        {
+            // Format: T:VAL (e.g. 0.0:16383, 8192=center)
+            std::string spec = getNext();
+            auto colon = spec.find(':');
+            if (colon == std::string::npos)
+            {
+                std::cerr << "Error: --pitchbend-at expects T:VAL, got: " << spec << "\n";
+                return 2;
+            }
+            double t = std::stod(spec.substr(0, colon));
+            int val = std::stoi(spec.substr(colon + 1));
+            opt.timedEvents.push_back({t, "pb", val, 0});
         }
         else
         {
@@ -410,6 +463,20 @@ int main(int argc, char *argv[])
         {
             midi.addEvent(juce::MidiMessage::noteOn(1, opt.note, static_cast<juce::uint8>(opt.vel)), 0);
             noteOnSent = true;
+        }
+        for (const auto &ev : opt.timedEvents)
+        {
+            const int evFrame = static_cast<int>(std::llround(ev.timeSec * opt.sr));
+            if (done <= evFrame && evFrame < done + chunk)
+            {
+                const int offset = evFrame - done;
+                if (ev.type == "cc")
+                    midi.addEvent(juce::MidiMessage::controllerEvent(1, ev.arg1, std::clamp(ev.arg2, 0, 127)), offset);
+                else if (ev.type == "at")
+                    midi.addEvent(juce::MidiMessage::channelPressureChange(1, std::clamp(ev.arg1, 0, 127)), offset);
+                else if (ev.type == "pb")
+                    midi.addEvent(juce::MidiMessage::pitchWheel(1, std::clamp(ev.arg1, 0, 16383)), offset);
+            }
         }
         if (!noteOffSent && done <= noteOffFrame && noteOffFrame < done + chunk)
         {

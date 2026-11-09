@@ -136,6 +136,7 @@ def render_software(
     out_base: str,
     patch_overrides: Optional[dict[int, int]] = None,
     calib_path: Optional[str] = None,
+    extra_args: Optional[List[str]] = None,
 ) -> str:
     """Invokes ABDEep_Render.exe to synthesize the identical patch offline."""
     if not os.path.isfile(RENDER_EXE):
@@ -158,6 +159,9 @@ def render_software(
     if patch_overrides:
         for off, val in patch_overrides.items():
             cmd.extend(["--patch", f"{off}={val}"])
+
+    if extra_args:
+        cmd.extend(extra_args)
 
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:

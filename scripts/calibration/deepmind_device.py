@@ -206,6 +206,32 @@ class DeepMindDevice:
         if self.midi_out:
             self.midi_out.send(mido.Message("note_off", note=note, velocity=0, channel=channel))
 
+    def send_cc(self, control: int, value: int, channel: int = 0):
+        if self.midi_out:
+            self.midi_out.send(mido.Message("control_change", control=int(control) & 0x7F, value=int(value) & 0x7F, channel=channel))
+
+    def send_aftertouch(self, value: int, channel: int = 0):
+        if self.midi_out:
+            self.midi_out.send(mido.Message("aftertouch", value=int(value) & 0x7F, channel=channel))
+
+    def send_pitchwheel(self, pitch: int, channel: int = 0):
+        """Sends pitchwheel where pitch is in [-8192, 8191] (mido convention) or 14-bit [0, 16383] if >= 0 and > 8191."""
+        if self.midi_out:
+            p = int(pitch)
+            if p > 8191:
+                p -= 8192
+            p = max(-8192, min(8191, p))
+            self.midi_out.send(mido.Message("pitchwheel", pitch=p, channel=channel))
+
+    def reset_controllers(self, channel: int = 0):
+        """Resets ModWheel, Foot, Breath, Sustain, Aftertouch and PitchBend to 0, and Expression (CC#11) to 127."""
+        if self.midi_out:
+            for cc in (1, 2, 4, 64):
+                self.send_cc(cc, 0, channel=channel)
+            self.send_cc(11, 127, channel=channel)
+            self.send_aftertouch(0, channel=channel)
+            self.send_pitchwheel(0, channel=channel)
+
     def all_notes_off(self, channel: int = 0):
         if self.midi_out:
             self.midi_out.send(mido.Message("control_change", control=123, value=0, channel=channel))
