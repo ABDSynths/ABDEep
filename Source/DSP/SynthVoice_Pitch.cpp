@@ -1,5 +1,5 @@
-#include "SynthVoice.h"
 #include <cmath>
+#include "SynthVoice.h"
 
 namespace ABD
 {
@@ -11,10 +11,9 @@ static float calcGlideRate(float portaTime, int portaMode, float intervalSemiton
     if (portaTime <= 0.0f)
         return 1.0f;
 
-    float tau = portaTime * 5.0f; // time constant: 0→0s, 1→5s
+    float tau = portaTime * 5.0f;  // time constant: 0→0s, 1→5s
 
-    bool isFixRate = (portaMode == 2 || portaMode == 3
-                   || (portaMode >= 6 && portaMode <= 13));
+    bool isFixRate = (portaMode == 2 || portaMode == 3 || (portaMode >= 6 && portaMode <= 13));
 
     if (isFixRate)
     {
@@ -34,12 +33,14 @@ static float calcGlideRate(float portaTime, int portaMode, float intervalSemiton
     return rate;
 }
 
-float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
-                                            int sampleIndex,
-                                            const float* globalLfo1,
-                                            const float* globalLfo2,
-                                            float driftOsc1, float driftOsc2,
-                                            float& freq1, float& freq2)
+float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
+                                           int sampleIndex,
+                                           const float *globalLfo1,
+                                           const float *globalLfo2,
+                                           float driftOsc1,
+                                           float driftOsc2,
+                                           float &freq1,
+                                           float &freq2)
 {
     // 1. Resolver modulaciones de Pitch desde la matriz
     float osc1PitchMod = matrix.getModulationValue(ModDestination::kOsc1Pitch, modSources) * 12.0f;
@@ -49,23 +50,41 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     float osc1DedicatedPitchSrc = 0.0f;
     switch (params.osc1PmSource)
     {
-        case 0:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kLFO1];    break;
-        case 1:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kLFO2];    break;
-        case 2:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kEnv1VCA]; break;
-        case 3:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kEnv2VCF]; break;
-        case 4:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kEnv3MOD]; break;
-        case 5:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kLFO1Uni]; break;
-        case 6:  osc1DedicatedPitchSrc = modSources[(int)ModSource::kLFO2Uni]; break;
-        default: break;
+    case 0:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kLFO1];
+        break;
+    case 1:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kLFO2];
+        break;
+    case 2:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kEnv1VCA];
+        break;
+    case 3:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kEnv2VCF];
+        break;
+    case 4:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kEnv3MOD];
+        break;
+    case 5:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kLFO1Uni];
+        break;
+    case 6:
+        osc1DedicatedPitchSrc = modSources[(int) ModSource::kLFO2Uni];
+        break;
+    default:
+        break;
     }
     // Hardware DeepMind 12: Aftertouch > Pitch Mod y ModWheel > Pitch Mod escalan
     // la profundidad de la fuente seleccionada en osc1_pm_source (vibrato/PM),
     // no añaden un offset DC estático al pitch.
-    float osc1TotalPmDepth = std::clamp(
-        params.osc1PitchMod
-        + params.osc1LfoAftertouch * modSources[(int)ModSource::kKeyPressure]
-        + params.osc1LfoModwheel * modSources[(int)ModSource::kModWheel],
-        0.0f, 1.0f);
+    float osc1TotalPmDepth =
+        std::clamp(params.osc1PitchMod
+                       + params.osc1LfoAftertouch
+                             * (modSources[(int) ModSource::kKeyPressure] * modSources[(int) ModSource::kKeyPressure])
+                       + params.osc1LfoModwheel
+                             * (modSources[(int) ModSource::kModWheel] * modSources[(int) ModSource::kModWheel]),
+                   0.0f,
+                   1.0f);
     float osc1DedicatedPitchMod = osc1DedicatedPitchSrc * osc1TotalPmDepth * 12.0f;
 
     // osc1_pm_mode: 0=OSC1+2 (apply extra mod to both), 1=OSC1 Only
@@ -79,20 +98,38 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     float osc2DedicatedPitchSrc = 0.0f;
     switch (params.osc2PmSource)
     {
-        case 0:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kLFO1];    break;
-        case 1:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kLFO2];    break;
-        case 2:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kEnv1VCA]; break;
-        case 3:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kEnv2VCF]; break;
-        case 4:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kEnv3MOD]; break;
-        case 5:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kLFO1Uni]; break;
-        case 6:  osc2DedicatedPitchSrc = modSources[(int)ModSource::kLFO2Uni]; break;
-        default: break;
+    case 0:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kLFO1];
+        break;
+    case 1:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kLFO2];
+        break;
+    case 2:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kEnv1VCA];
+        break;
+    case 3:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kEnv2VCF];
+        break;
+    case 4:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kEnv3MOD];
+        break;
+    case 5:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kLFO1Uni];
+        break;
+    case 6:
+        osc2DedicatedPitchSrc = modSources[(int) ModSource::kLFO2Uni];
+        break;
+    default:
+        break;
     }
-    float osc2TotalPmDepth = std::clamp(
-        params.osc2PitchMod
-        + params.osc2AftertouchPitch * modSources[(int)ModSource::kKeyPressure]
-        + params.osc2ModwheelPitch * modSources[(int)ModSource::kModWheel],
-        0.0f, 1.0f);
+    float osc2TotalPmDepth =
+        std::clamp(params.osc2PitchMod
+                       + params.osc2AftertouchPitch
+                             * (modSources[(int) ModSource::kKeyPressure] * modSources[(int) ModSource::kKeyPressure])
+                       + params.osc2ModwheelPitch
+                             * (modSources[(int) ModSource::kModWheel] * modSources[(int) ModSource::kModWheel]),
+                   0.0f,
+                   1.0f);
     float osc2DedicatedPitchMod = osc2DedicatedPitchSrc * osc2TotalPmDepth * 12.0f;
 
     osc2PitchMod += osc2DedicatedPitchMod;
@@ -100,10 +137,9 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     // 2. Pitch base de la nota + Pitch Bend externo (rango asimétrico configurable)
     // Nota: pitch_bend_down en APVTS se almacena en [-24..0] (o [0..24] en SynthVoice directo);
     // usamos std::abs() para que rawPitchBend < 0 siempre baje el tono.
-    float rawPitchBend = modSources[(int)ModSource::kPitchBend]; // -1..1
-    float pitchBendAmount = (rawPitchBend >= 0.0f)
-        ? rawPitchBend * std::abs(params.pitchBendUp)
-        : rawPitchBend * std::abs(params.pitchBendDown);
+    float rawPitchBend = modSources[(int) ModSource::kPitchBend];  // -1..1
+    float pitchBendAmount = (rawPitchBend >= 0.0f) ? rawPitchBend * std::abs(params.pitchBendUp)
+                                                   : rawPitchBend * std::abs(params.pitchBendDown);
 
     // Drift analógico: convertir cents drift a semitonos (100 cents = 1 semitono)
     float osc1DriftSemitones = driftOsc1 / 100.0f;
@@ -113,20 +149,20 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     float globalTuneSemitones = globalTuneCents / 100.0f;
 
     // Almacenar valores modulados instantáneos para el DebugPanel
-    lastModOsc1DetuneSemitones = pitchBendAmount + osc1PitchMod + osc1DriftSemitones
+    lastModOsc1DetuneSemitones =
+        pitchBendAmount + osc1PitchMod + osc1DriftSemitones + unisonDetuneSemitones + globalTuneSemitones;
+    lastModOsc2DetuneSemitones = pitchBendAmount + params.osc2Pitch + osc2PitchMod + osc2DriftSemitones
                                  + unisonDetuneSemitones + globalTuneSemitones;
-    lastModOsc2DetuneSemitones = pitchBendAmount + params.osc2Pitch + osc2PitchMod
-                                 + osc2DriftSemitones + unisonDetuneSemitones + globalTuneSemitones;
 
     // 3. Portamento / Glide: interpolar pitch nota a nota
-    portaBasePitch = (float)currentMidiNote;
+    portaBasePitch = (float) currentMidiNote;
     if (portaActive)
     {
         float interval = std::abs(targetPortaPitch - currentPortaPitch);
-        float glideRate = calcGlideRate(params.portaTime, params.portaMode, interval, (float)sampleRate);
+        float glideRate = calcGlideRate(params.portaTime, params.portaMode, interval, (float) sampleRate);
 
-        bool isFixRate = (params.portaMode == 2 || params.portaMode == 3
-                       || (params.portaMode >= 6 && params.portaMode <= 13));
+        bool isFixRate =
+            (params.portaMode == 2 || params.portaMode == 3 || (params.portaMode >= 6 && params.portaMode <= 13));
 
         if (isFixRate)
         {
@@ -163,22 +199,24 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
 
     auto manualLerp = [](float a, float b, float t) { return a + (b - a) * t; };
 
-    float osc1EffectivePitch = portaActive
-        ? manualLerp(targetPortaPitch, portaBasePitch, osc1GlideAmount)
-        : (float)currentMidiNote;
-    float osc2EffectivePitch = portaActive
-        ? manualLerp(targetPortaPitch, portaBasePitch, osc2GlideAmount)
-        : (float)currentMidiNote;
+    float osc1EffectivePitch =
+        portaActive ? manualLerp(targetPortaPitch, portaBasePitch, osc1GlideAmount) : (float) currentMidiNote;
+    float osc2EffectivePitch =
+        portaActive ? manualLerp(targetPortaPitch, portaBasePitch, osc2GlideAmount) : (float) currentMidiNote;
 
     float osc1Note = osc1EffectivePitch + lastModOsc1DetuneSemitones;
     float osc2Note = osc2EffectivePitch + lastModOsc2DetuneSemitones;
 
     // Ajuste de rango (16', 8', 4')
-    if (params.osc1Range == 0) osc1Note -= 12.0f;
-    else if (params.osc1Range == 2) osc1Note += 12.0f;
+    if (params.osc1Range == 0)
+        osc1Note -= 12.0f;
+    else if (params.osc1Range == 2)
+        osc1Note += 12.0f;
 
-    if (params.osc2Range == 0) osc2Note -= 12.0f;
-    else if (params.osc2Range == 2) osc2Note += 12.0f;
+    if (params.osc2Range == 0)
+        osc2Note -= 12.0f;
+    else if (params.osc2Range == 2)
+        osc2Note += 12.0f;
 
     // Frecuencia final en Hz
     freq1 = 440.0f * std::pow(2.0f, (osc1Note - 69.0f) / 12.0f);
@@ -195,19 +233,33 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     {
         switch (params.osc1PwmSource)
         {
-            case 1:  pwmSourceValue = modSources[(int)ModSource::kLFO1];    break;
-            case 2:  pwmSourceValue = modSources[(int)ModSource::kLFO2];    break;
-            case 3:  pwmSourceValue = modSources[(int)ModSource::kEnv1VCA]; break;
-            case 4:  pwmSourceValue = modSources[(int)ModSource::kEnv2VCF]; break;
-            case 5:  pwmSourceValue = modSources[(int)ModSource::kEnv3MOD]; break;
-            default: break;
+        case 1:
+            pwmSourceValue = modSources[(int) ModSource::kLFO1];
+            break;
+        case 2:
+            pwmSourceValue = modSources[(int) ModSource::kLFO2];
+            break;
+        case 3:
+            pwmSourceValue = modSources[(int) ModSource::kEnv1VCA];
+            break;
+        case 4:
+            pwmSourceValue = modSources[(int) ModSource::kEnv2VCF];
+            break;
+        case 5:
+            pwmSourceValue = modSources[(int) ModSource::kEnv3MOD];
+            break;
+        default:
+            break;
         }
     }
     float pwmMod = matrix.getModulationValue(ModDestination::kOsc1SquareWidth, modSources);
     float pwmBase = (params.osc1PwmSource == 0) ? params.osc1PwmAmount : 0.5f;
     float pwmModulation = (params.osc1PwmSource > 0) ? pwmSourceValue * params.osc1PwmAmount * 0.5f : 0.0f;
-    float pwmTotal = std::clamp(pwmBase + pwmModulation + pwmMod, 0.01f, 0.99f);
-    osc1.setModulationValue((int)Oscillator::ModulationDestination::kPWM, pwmTotal);
+    // HW forensic: at byte 255 the DCO1 pulse collapses to DC (duty=1.0, silence).
+    // The hardware does NOT clamp at the low end – the signal simply goes silent.
+    // We allow the full [0.0, 1.0] range so the DSP matches measured behaviour.
+    float pwmTotal = std::clamp(pwmBase + pwmModulation + pwmMod, 0.0f, 1.0f);
+    osc1.setModulationValue((int) Oscillator::ModulationDestination::kPWM, pwmTotal);
 
     // 5. Modulación Tone Mod en OSC2 (con selección de fuente)
     float toneModSourceValue = 0.0f;
@@ -215,18 +267,29 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
     {
         switch (params.osc2TpmSource)
         {
-            case 1:  toneModSourceValue = modSources[(int)ModSource::kLFO1];    break;
-            case 2:  toneModSourceValue = modSources[(int)ModSource::kLFO2];    break;
-            case 3:  toneModSourceValue = modSources[(int)ModSource::kEnv1VCA]; break;
-            case 4:  toneModSourceValue = modSources[(int)ModSource::kEnv2VCF]; break;
-            case 5:  toneModSourceValue = modSources[(int)ModSource::kEnv3MOD]; break;
-            default: break;
+        case 1:
+            toneModSourceValue = modSources[(int) ModSource::kLFO1];
+            break;
+        case 2:
+            toneModSourceValue = modSources[(int) ModSource::kLFO2];
+            break;
+        case 3:
+            toneModSourceValue = modSources[(int) ModSource::kEnv1VCA];
+            break;
+        case 4:
+            toneModSourceValue = modSources[(int) ModSource::kEnv2VCF];
+            break;
+        case 5:
+            toneModSourceValue = modSources[(int) ModSource::kEnv3MOD];
+            break;
+        default:
+            break;
         }
     }
     float toneMod = matrix.getModulationValue(ModDestination::kOsc2ToneMod, modSources);
     float toneModBase = (params.osc2TpmSource == 0) ? params.osc2ToneMod : 0.0f;
     float toneModModulation = (params.osc2TpmSource > 0) ? toneModSourceValue * params.osc2ToneMod * 0.5f : 0.0f;
-    osc2.setModulationValue((int)Oscillator::ModulationDestination::kToneMod,
+    osc2.setModulationValue((int) Oscillator::ModulationDestination::kToneMod,
                             std::clamp(toneModBase + toneModModulation + toneMod, 0.0f, 1.0f));
 
     // 6. Configurar actividad de osciladores y generar muestras
@@ -243,7 +306,8 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
 
     // Sub Oscillator: onda cuadrada 1 octava abajo
     subPhase += freq1 * (0.5f * invSampleRate);
-    if (subPhase >= 1.0) subPhase -= 1.0;
+    if (subPhase >= 1.0)
+        subPhase -= 1.0;
     float subSample = (subPhase < 0.5) ? 1.0f : -1.0f;
     subSample *= std::clamp(params.subLevel + subVolMod, 0.0f, 1.0f);
 
@@ -258,10 +322,18 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix& matrix,
 
     // Generador de ruido simple (LCG determinista por voz, sin std::rand() global)
     noiseSeed = noiseSeed * 1664525u + 1013904223u;
-    float noiseSample = (-1.0f + 2.0f * ((float)(noiseSeed & 0xFFFF) / 65535.0f))
-                        * std::clamp(params.noiseLevel + noiseVolMod, 0.0f, 1.0f);
+    float digitalWhiteNoise = -1.0f + 2.0f * ((float) (noiseSeed & 0xFFFF) / 65535.0f);
+
+    // HW forensic (Bloque 5 / Battery 5.A): 2-pole RC Zener + preamp rolloff (~8924 Hz 85% rolloff)
+    static constexpr float kNoiseRolloffAlpha = 0.335f;
+    static constexpr float kNoiseMakeupGain = 1.85f;
+    noiseFilterState += kNoiseRolloffAlpha * (digitalWhiteNoise - noiseFilterState);
+    noiseFilterState2 += kNoiseRolloffAlpha * (noiseFilterState - noiseFilterState2);
+
+    float noiseSample =
+        (noiseFilterState2 * kNoiseMakeupGain) * std::clamp(params.noiseLevel + noiseVolMod, 0.0f, 1.0f);
 
     return osc1Sample + osc2Sample + subSample + noiseSample;
 }
 
-} // namespace ABD
+}  // namespace ABD

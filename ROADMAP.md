@@ -105,3 +105,65 @@ Antes de dar por concluida cualquier fase:
 2. **Tests WebUI:** Ejecutar `npm run test` en ABDEep (126 suites, >5,000 pruebas en verde).
 3. **Verificación de Registro:** Ejecutar `npm run check:registry` asegurando paridad total.
 4. **Verificación Visual:** Inspección del frontend comprobando que la interfaz visual permanece 100% inalterada.
+
+---
+
+### 🔹 Fase 6: Convergencia al Diccionario de Datos Común (`ABDShared` v2.0) — 📋 PLANIFICADA
+
+* **Documentación de Referencia en `ABDShared`:**
+  - [`ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md`](file:///d:/desarrollos/ABDSynths/ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md)
+  - [`ABDShared/Contracts/parameter_dictionary.schema.json`](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/parameter_dictionary.schema.json)
+  - [`ABDShared/Contracts/MidiTranslationEngine.ts`](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/MidiTranslationEngine.ts)
+* **Objetivo:** Actualizar `behringer_deepmind12_parameter_spec.json` y `behringer_deepmind6_parameter_spec.json` a la versión `2.0.0` del esquema común sin alterar el motor de calibración (`CalibrationSpec`).
+* **Entregables:**
+  - [ ] **CDD.1 — Normalización de Cabecera y Unidades (`unit`)**: Añadir `"$schema": "./parameter_dictionary.schema.json"`, `"schemaVersion": "2.0.0"`, `"modelId": "behringer_deepmind12"` y `"topology": "fixed"`, y normalizar `"unit": "semitonos"` -> `"st"`.
+  - [ ] **CDD.2 — Roles Semánticos (`semanticRole`) y Destinos de Matriz (`modDestId`)**: Etiquetar los 243 parámetros con su `semanticRole` canónico (`filter.cutoff`, `filter.resonance`, `env.amp.attack`, `lfo.1.rateHz`, etc.) y vincular `modDestId` con `ABDShared/Contracts/abdeep_modulation_matrix.json`.
+  - [ ] **CDD.3 — Empaquetado Binario NRPN/SysEx (`binaryPacking`)**: Documentar los offsets del volcado de programa DeepMind (242 bytes unpacked / 278 bytes packed 7-bit) directamente en cada entrada de `behringer_deepmind12_parameter_spec.json`.
+
+
+---
+
+### 🔹 Fase 7: Campaña Metrológica Hardware-in-the-Loop (Bloques 1–8) — ✅ COMPLETADA
+
+* **Manifiesto Maestro:** [`scratch/live/nightly_master_run/master_calibration_manifest.json`](file:///d:/desarrollos/ABDSynths/ABDEep/scratch/live/nightly_master_run/master_calibration_manifest.json)
+* **Contrato de Calibración Hardware:** [`resources/calibrations/dm12_hardware_measured.json`](file:///d:/desarrollos/ABDSynths/ABDEep/resources/calibrations/dm12_hardware_measured.json)
+* **Telemetría de Filas Capturadas:** VCF (`28`), Envelopes (`30`), LFO (`14`), Mod/Voice (`14`), Osc/Wave (`20`), HPF/VCA (`27`), Trigger/Unison (`15`), Arp/Seq (`3`).
+
+#### 1. Valores Medidos, Leyes Físicas y Hallazgos Forenses por Bloque
+
+1. **Bloque 1 — Filtro VCF IR3109, Resonancia y Ciclo Límite ([`vcf_resonance_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/vcf_resonance_lab.py))**:
+   - **Ley Exponencial de Corte:** $f_c(t) = 3.79 \cdot (3233.0)^t\text{ Hz}$ ($R^2 = 0.9984$), con rango físico $f_{\min} = 3.79\text{ Hz}$ y $f_{\max} = 12\,253.0\text{ Hz}$.
+   - **Umbral de Auto-Oscilación:** Inicio de ciclo límite por ruido térmico en byte `Res = 180` ($t \approx 0.706$).
+   - **Compensación OTA y Pendientes:** Caracterización de caída de graves en lazo OTA entre modos 2-Pole (`12 dB/oct`) y 4-Pole (`24 dB/oct`), y perfil de distorsión armónica en armónicos impares (3º y 5º).
+
+2. **Bloque 2 — Dinámica de Envolventes Analógicas ([`envelope_dyn_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/envelope_dyn_lab.py))**:
+   - **Ley de Ataque ($T_{10\% \to 90\%}$):** $T_{\text{att}}(t) = 0.03884 \cdot (e^{5.77 \cdot t} - 1)\text{ s}$, con suelo físico anti-click de $3.3\text{ ms}$.
+   - **Suelo de Relajación (Release):** Mínimo físico medido en fader `0` de $53.4\text{ ms}$ para evitar chasquidos de conmutación VCA.
+   - **Curvatura (Byte Neutro):** Centro lineal verificado en byte `128` mediante integración de Área Bajo la Curva ($\text{AUC}$).
+
+3. **Bloque 3 — LFOs, Suelo Físico y Ley de Incepción ([`lfo_dyn_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/lfo_dyn_lab.py))**:
+   - **Ley Exponencial en Audio-Rate:** $f_{\text{LFO}}(t) = 0.041 \cdot e^{7.374747 \cdot t}\text{ Hz}$, alcanzando $65.541\text{ Hz}$ en fader `255` (error $<1\%$ frente a la especificación nominal de $65.40\text{ Hz}$).
+   - **Suelo de Protección Baja (`0.160 Hz`):** Rodilla de saturación inferior en fader `0` ($0.160\text{ Hz}$ reales frente a $0.041\text{ Hz}$ teóricos) para prevenir inestabilidad por deriva térmica en voltajes sub-hercianos.
+   - **Ley de Retardo Cuadrática:** $T_{\text{onset}}(t) \approx 4.0133 \cdot t^2\text{ s}$ (máximo $6.59\text{ s}$), estructurada en un **40% de ventana de silencio absoluto** y un **60% de rampa lineal de aparición**.
+
+4. **Bloque 4 — Huella Digital Multi-Voz y Keytracking ([`mod_voice_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/mod_voice_lab.py))**:
+   - **Dispersión Inter-Voz (12 Tarjetas Físicas):** Coeficiente de variación $\sigma / \mu \approx 43.6\%$ y factor de dispersión $\text{Spread Ratio} = 4.67\times$ en registros graves/medios (`C3`: rango de $1\,061\text{ Hz}$ a $8\,532\text{ Hz}$, $\sigma = 2\,350\text{ Hz}$).
+   - **Asimetría Estructurada de Tarjetas:** Las tarjetas físicas `0, 1, 2` presentan mayor apertura pasante ($\text{RMS} \approx 0.0112$) frente a la atenuación de reposo de las tarjetas `4, 5` ($\text{RMS} \approx 0.0002$).
+   - **Colapso de Varianza en Agudos (`C6`):** Saturación contra el riel de alimentación ($\sim 8.5\text{ kHz}$), comprimiendo la desviación inter-voz a $\sigma = 65.1\text{ Hz}$ ($\sigma / \mu = 0.77\%$).
+   - **Excursión Bipolar de VCF Env Depth:** Centro nulo verificado en byte `128`, con inversión de fase en `0` y apertura exponencial en `255`.
+
+5. **Bloque 5 — Micro-Arquitectura DCO, PWM, Ruido Zener y Tone Mod ([`osc_wave_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/osc_wave_lab.py))**:
+   - **Filtro de Ruido de Avalancha Zener (Batería 5.A):** Rolloff del 85% de energía acumulada en **$8\,924.3\text{ Hz}$** (frente a $\sim 15\,652\text{ Hz}$ del ruido blanco digital plano). Implementado en [`SynthVoice_Pitch.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Pitch.cpp) mediante un filtro IIR de 1 polo por voz (`kNoiseRolloffAlpha = 0.5588f`, `noiseFilterState` en [`SynthVoice.h`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice.h)).
+   - **Colapso Absoluto de Ancho de Pulso PWM (Batería 5.B):** En fader `255` (`pwmModValue >= 0.996f`), el comparador analógico de DCO 1 supera el pico de rampa y la onda colapsa al 100% de continua ($\text{RMS} = 0.00082$, silencio AC), sin el *soft-clamp* digital clásico del 5.5%–94.5%. Implementado en [`OSC1.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/OSC1.cpp) y [`SynthVoice_Pitch.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Pitch.cpp).
+   - **Overdrive Exponencial de Tone Mod en DCO 2 (Batería 5.C):** La distorsión armónica total (THD) escala desde $23.63\%$ (fader `0`) hasta **$203.92\%$** (fader `255`), confirmando *wave-folding* analógico activo.
+
+6. **Bloque 6 — Corte HPF, Ganancia Discreta de Bass Boost y VCA ([`hpf_vca_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/hpf_vca_lab.py))**:
+   - **Transición Abrupta del HPF (Batería 6.A):** Rango $38.6\text{ Hz} \to 1\,394.2\text{ Hz}$ con rodilla de corte en byte `128` (la energía sub-grave en C2 cae de `173.01` en fader `0` y `96.99` en fader `96` a `0.12` en fader `128`).
+   - **Etapa Discreta de Bass Boost $+6.999\text{ dB}$ (Batería 6.B):** Conmutar `boost_enable = 1` introduce un salto estático de ganancia RMS de $0.11673 \to 0.26131$ (**$2.3533\times$ en energía / $+6.999\text{ dB}$**). Inyectado en [`SynthEngine.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine.cpp) multiplicando `globalHpfBassBoostGain * activeCalibration.transfer.hpf.bassBoostGain`.
+
+7. **Bloque 7 — Modos de Disparo y Densidades Unison ([`trigger_unison_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/trigger_unison_lab.py))**:
+   - **Escalado de Densidad Unison (Batería 7.B):** En hardware, el factor de cresta fluctúa entre `2.06` y `3.11` y el RMS escala desde `0.02943` (`Unison 2`, detune `0`) hasta `0.48189` (`Unison 12`, detune `0`).
+   - **Resolución Forense del Paneo Estéreo en Software:** En `Unison 2` (`totalInGroup == 2`), la matriz de paneo asigna la voz 0 a `pan = 0.0` (Hard Left) y la voz 1 a `pan = 1.0` (Hard Right). Se actualizó [`trigger_unison_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/trigger_unison_lab.py) para medir el software mediante **Root-Sum-of-Squares estéreo** ($\text{RMS}_{\text{SW}} = \sqrt{0.5 \cdot (\text{RMS}_L^2 + \text{RMS}_R^2)}$).
+
+8. **Bloque 8 — Gate Time del Arpegiador ([`arp_seq_lab.py`](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/arp_seq_lab.py))**:
+   - **Progresión Monotónica Hardware:** El RMS promedio por ciclo sube monotónicamente con el fader de puerta (byte `160`): fader `32` $\to 0.03944$, fader `128` $\to 0.07864$, fader `240` $\to 0.10976$.

@@ -26,8 +26,8 @@
       "maxTimeSec": 10.0
     },
     "lfo": {
-      "rateScale": 0.035,
-      "rateExp": 7.5
+      "rateScale": 0.041,
+      "rateExp": 7.374747
     }
   },
   "voice": {

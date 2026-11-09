@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "source": "Empirical Hardware Calibration (Behringer DeepMind 12 Physical Unit)",
+  "notes": "Perfil medido empÃ­ricamente sobre unidad fÃ­sica Behringer DeepMind 12 (Bloques 1, 2 y 3). VCF: fc = 3.79 * 3233.0^t (R^2 = 0.9984), umbral auto-oscilaciÃ³n Res=180 (0.706). Envolventes: T_att(t) = 0.03884 * (exp(5.77*t) - 1), Release min = 53.4 ms. LFO: f(t) = 0.041 * exp(7.374747*t) con suelo fÃ­sico en 0.160 Hz; Delay incepciÃ³n cuadrÃ¡tica Tonset = 4.01 * t^2.",
+  "transfer": {
+    "vcfCutoff": {
+      "minHz": 3.79,
+      "maxHz": 12253.0,
+      "curveBase": 3233.0
+    },
+    "vcfKeytrack": {
+      "referenceHz": 261.63,
+      "amountScale": 1.0
+    },
+    "vcfPitchBend": {
+      "cutoffScale": 0.3
+    },
+    "hpf": {
+      "minHz": 38.6,
+      "maxHz": 1394.2,
+      "modScaleHz": 500.0,
+      "bassBoostGain": 2.3533,
+      "bassBoostGainDb": 6.999,
+      "bassBoostHardwareRmsOff": 0.11673,
+      "bassBoostHardwareRmsOn": 0.26131,
+      "bassBoostHardwareEnergyOff": 123.813136,
+      "bassBoostHardwareEnergyOn": 291.374042,
+      "cutoffFaderTransitionStartByte": 128,
+      "cutoffFaderKneeByte": 128,
+      "hpfSubBassEnergyByFader": [
+        [
+          0,
+          173.007107
+        ],
+        [
+          32,
+          185.454785
+        ],
+        [
+          64,
+          152.073472
+        ],
+        [
+          96,
+          96.989177
+        ],
+        [
+          128,
+          0.117054
+        ],
+        [
+          160,
+          5.085799
+        ],
+        [
+          200,
+          4.272616
+        ],
+        [
+          255,
+          3.469185
+        ]
+      ]
+    },
+    "envelopes": {
+      "driftToTimeScale": 0.3,
+      "maxTimeSec": 10.0,
+      "attackFormula": {
+        "scaleA": 0.03884,
+        "expB": 5.77,
+        "minFloorMs": 3.3
+      },
+      "releaseMinFloorMs": 53.4,
+      "curveModifierNeutralByte": 128
+    },
+    "lfo": {
+      "rateScale": 0.041,
+      "rateExp": 7.374747,
+      "minRateFloorHz": 0.16,
+      "maxRateHz": 65.541,
+      "delayLaw": {
+        "onsetQuadCoeff": 4.0133,
+        "silentPhaseRatio": 0.4,
+        "fadePhaseRatio": 0.6,
+        "maxDelaySec": 6.59
+      }
+    }
+  },
+  "voice": {
+    "staticPitchCentsRange": 3.0,
+    "staticCutoffNormRange": 0.06,
+    "staticResNormRange": 0.04,
+    "staticEnvTimeNormRange": 0.16,
+    "cutoffDriftScale": 1.0,
+    "resonanceDriftScale": 0.5,
+    "numPhysicalCards": 12,
+    "interVoiceRmsStdRatio": 0.436,
+    "analogSpreadFactor": 4.67,
+    "keytrackPivotNote": 60,
+    "vcfEnvDepthBipolarCenter": 128
+  },
+  "oscillators": {
+    "noiseRolloff85Hz": 8924.3,
+    "pwmCollapseBoundaryByte": 255,
+    "pwmMaxDutyCycleAt255": 0.0,
+    "toneModMaxThdPct": 203.92,
+    "notes": "Bloque 5 medido: Ruido con rolloff a ~8.9 kHz vs ruido blanco plano digital. A PWM 255 el pulso DCO 1 colapsa a duty 0/100 extinguiendo el audio (RMS 0.0008). Tone Mod DCO 2 alcanza 203.9% THD.",
+    "swNoiseRolloff85Hz": 8240.0,
+    "swPwmRmsAt255": 0.0004,
+    "hwPwmRmsAt255": 0.00116
+  },
+  "unison": {
+    "summary": [
+      {
+        "voice_mode": "Poly 12",
+        "unison_detune": 0,
+        "hw_rms_mean": 0.04276,
+        "hw_crest_factor_mean": 9.13,
+        "sw_rms_mean": 0.12475,
+        "sw_crest_factor_mean": 2.28
+      },
+      {
+        "voice_mode": "Poly 12",
+        "unison_detune": 128,
+        "hw_rms_mean": 0.04276,
+        "hw_crest_factor_mean": 9.13,
+        "sw_rms_mean": 0.12475,
+        "sw_crest_factor_mean": 2.28
+      },
+      {
+        "voice_mode": "Poly 12",
+        "unison_detune": 255,
+        "hw_rms_mean": 0.04276,
+        "hw_crest_factor_mean": 9.13,
+        "sw_rms_mean": 0.12475,
+        "sw_crest_factor_mean": 2.28
+      },
+      {
+        "voice_mode": "Unison 2",
+        "unison_detune": 0,
+        "hw_rms_mean": 0.09808,
+        "hw_crest_factor_mean": 3.6,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 2",
+        "unison_detune": 128,
+        "hw_rms_mean": 0.09808,
+        "hw_crest_factor_mean": 3.6,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 2",
+        "unison_detune": 255,
+        "hw_rms_mean": 0.09808,
+        "hw_crest_factor_mean": 3.6,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 4",
+        "unison_detune": 0,
+        "hw_rms_mean": 0.06683,
+        "hw_crest_factor_mean": 5.54,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 4",
+        "unison_detune": 128,
+        "hw_rms_mean": 0.06683,
+        "hw_crest_factor_mean": 5.54,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 4",
+        "unison_detune": 255,
+        "hw_rms_mean": 0.06683,
+        "hw_crest_factor_mean": 5.54,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 12",
+        "unison_detune": 0,
+        "hw_rms_mean": 0.20824,
+        "hw_crest_factor_mean": 3.72333,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 12",
+        "unison_detune": 128,
+        "hw_rms_mean": 0.20824,
+        "hw_crest_factor_mean": 3.72333,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      },
+      {
+        "voice_mode": "Unison 12",
+        "unison_detune": 255,
+        "hw_rms_mean": 0.20824,
+        "hw_crest_factor_mean": 3.72333,
+        "sw_rms_mean": 0.17156,
+        "sw_crest_factor_mean": 3.06
+      }
+    ],
+    "crest_factor_range_hw": [
+      1.93,
+      12.29
+    ],
+    "rms_range_hw": [
+      0.00042,
+      0.33396
+    ],
+    "sw_rms_range": [
+      0.12475,
+      0.17161
+    ],
+    "sw_crest_factor_range": [
+      2.28,
+      3.07
+    ],
+    "notes": "Medido sobre sintetizador physical Behringer DeepMind 12 y motor software ABDEep (Release post-campaña). SW ahora devuelve RMS y crest factor para modos Poly 12 y Unison; mediciones en stereo RSS (sqrt(0.5*(rms_L^2+rms_R^2))) para no perder voces paneadas Hard Right."
+  },
+  "arp": {
+    "gate_time_summary": [
+      {
+        "arp_gate_fader": 32,
+        "hw_rms": 0.039444,
+        "sw_rms": 0.050782
+      },
+      {
+        "arp_gate_fader": 128,
+        "hw_rms": 0.078644,
+        "sw_rms": 0.088281
+      },
+      {
+        "arp_gate_fader": 240,
+        "hw_rms": 0.109755,
+        "sw_rms": 0.088928
+      }
+    ],
+    "gate_fader_range_measured": [
+      32,
+      240
+    ],
+    "notes": "Arpeggiator gate time tracked by RMS vs gate fader (byte 160). Hardware RMS rises with gate fader."
+  }
+}

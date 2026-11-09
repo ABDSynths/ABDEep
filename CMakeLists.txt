@@ -496,6 +496,48 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ${CMAKE_CURRENT_BINARY_DIR}/ABDEep_Benchmarks_artefacts/JuceLibraryCode
     )
 
+    # ============================================================
+    # Render CLI — Headless console app for Parity & Calibration
+    # ============================================================
+    juce_add_console_app(ABDEep_Render
+        PRODUCT_NAME "ABD Eep Render"
+        VERSION "0.1.0"
+    )
+
+    juce_generate_juce_header(ABDEep_Render)
+
+    target_sources(ABDEep_Render PRIVATE
+        ${ABDEEP_CORE_SOURCES}
+        ${SRC_ROOT}/Tools/RenderCLI.cpp
+    )
+
+    target_link_libraries(ABDEep_Render PRIVATE
+        juce::juce_dsp
+        ABDShared::SynthCore
+        ABDShared::DspCore
+        ABDShared::DspEffects
+        ABDShared::AudioComparator
+        juce::juce_gui_basics
+        juce::juce_gui_extra
+        juce::juce_events
+        juce::juce_graphics
+        juce::juce_data_structures
+        juce::juce_audio_basics
+        juce::juce_audio_formats
+        juce::juce_audio_devices
+        juce::juce_audio_utils
+        juce::juce_audio_processors
+    )
+
+    target_include_directories(ABDEep_Render PRIVATE
+        ${SRC_ROOT}
+        ${SRC_ROOT}/DSP
+        ${SRC_ROOT}/DSP/FX
+        ${SRC_ROOT}/Core
+        ${SRC_ROOT}/Calibration
+        ${CMAKE_CURRENT_BINARY_DIR}/ABDEep_Render_artefacts/JuceLibraryCode
+    )
+
 endif()
 
 # ============================================================

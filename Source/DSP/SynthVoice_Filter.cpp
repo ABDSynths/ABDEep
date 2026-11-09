@@ -1,22 +1,26 @@
-#include "SynthVoice.h"
-#include "DSPHelpers.h"
 #include <cmath>
+#include "DSPHelpers.h"
+#include "SynthVoice.h"
 #if DEEP_TARGET_MODEL >= 2
-#include "MoogLadderVCF.h"
 #include "KorgMS20VCF.h"
+#include "MoogLadderVCF.h"
 #endif
 
 namespace ABD
 {
 
-float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float combinedOsc, float freq1,
-                                       float driftCutoff, float driftResonance, float velocityValue,
-                                       const FilterCalibrationParams& cal)
+float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
+                                       float combinedOsc,
+                                       float freq1,
+                                       float driftCutoff,
+                                       float driftResonance,
+                                       float velocityValue,
+                                       const FilterCalibrationParams &cal)
 {
     // 1. Resolver modulación de cutoff VCF
     float vcfCutoffMod = matrix.getModulationValue(ModDestination::kFilterCutoff, modSources);
 
-    float env2Value = modSources[(int)ModSource::kEnv2VCF];
+    float env2Value = modSources[(int) ModSource::kEnv2VCF];
 
     // VCF Env Velocity Sensitivity: la velocity escala la profundidad del envelope VCF
 
@@ -38,34 +42,34 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     // hardware es del control y no del origen: si el usuario le dio la vuelta al
     // mando quiere que la envolvente baje el filtro, y que una ruta de la
     // matriz lo suba seria mover algo que no ha pedido.
-    const float envProfMatriz = matrix.getModulationValue(ModDestination::kFilterEnvDepth, modSources)
-                              * polarityScale;
+    const float envProfMatriz = matrix.getModulationValue(ModDestination::kFilterEnvDepth, modSources) * polarityScale;
     const float velScaledEnvDepthTotal = velScaledEnvDepth + envProfMatriz;
 
     // VCF Pitch Bend Depth: el pitch bend modula el cutoff
-    float pitchBendValue = modSources[(int)ModSource::kPitchBend];
+    float pitchBendValue = modSources[(int) ModSource::kPitchBend];
     float pitchBendCutoffMod = pitchBendValue * params.vcfPitchBend * cal.pitchBendCutoffScale;
 
     float lfoCutoffDepth = params.vcfLfoDepth;
-    float lfoValue = (params.vcfLfoSelect == 0) ? modSources[(int)ModSource::kLFO1] : modSources[(int)ModSource::kLFO2];
+    float lfoValue =
+        (params.vcfLfoSelect == 0) ? modSources[(int) ModSource::kLFO1] : modSources[(int) ModSource::kLFO2];
 
     // Drift analógico del filtro: pequeña fluctuación en cutoff y resonancia
     float cutoffDriftMod = driftCutoff * params.paramDrift * cal.cutoffDriftScale;
     float resonanceDriftMod = driftResonance * params.paramDrift * cal.resonanceDriftScale;
 
     // LFO depth modulado por Aftertouch y Mod Wheel
-    float lfoDepthFromAftertouch = params.vcfAftertouchLfo * modSources[(int)ModSource::kKeyPressure];
-    float lfoDepthFromModwheel = params.vcfModwheelLfo * modSources[(int)ModSource::kModWheel];
+    const float at = modSources[(int) ModSource::kKeyPressure];
+    const float mw = modSources[(int) ModSource::kModWheel];
+    float lfoDepthFromAftertouch = params.vcfAftertouchLfo * (at * at);
+    float lfoDepthFromModwheel = params.vcfModwheelLfo * (mw * mw);
     float totalLfoDepth = lfoCutoffDepth + lfoDepthFromAftertouch + lfoDepthFromModwheel;
 
     // Y el 23, que es el mismo mando de LFO pero desde la matriz.
     totalLfoDepth += matrix.getModulationValue(ModDestination::kFilterLfoDepth, modSources);
 
     // Mapeo musical logarítmico del Cutoff (calibrado)
-    float targetCutoffLvl = params.vcfCutoff + vcfCutoffMod
-                           + (env2Value * velScaledEnvDepthTotal)
-                           + (lfoValue * totalLfoDepth)
-                           + pitchBendCutoffMod + cutoffDriftMod;
+    float targetCutoffLvl = params.vcfCutoff + vcfCutoffMod + (env2Value * velScaledEnvDepthTotal)
+                            + (lfoValue * totalLfoDepth) + pitchBendCutoffMod + cutoffDriftMod;
     targetCutoffLvl = std::clamp(targetCutoffLvl, 0.0f, 1.0f);
 
     // Exponential smoothing on cutoff level (SR-normalized coeff, ~1ms at 44.1 kHz)
@@ -92,10 +96,10 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     // forma aditiva anterior (cutoff + Hz) subestimaba el tracking en agudos.
     const float keyTrackMod = matrix.getModulationValue(ModDestination::kFilterKeyTrack, modSources);
     const float effectiveKeyTrack = std::clamp(params.vcfKeyTrack + keyTrackMod, 0.0f, 1.0f);
-    float keyTrackRatio = ABD::DSP::filterKeyTrackRatio(freq1, cal.keytrackRefHz,
-                                                        effectiveKeyTrack * cal.keytrackAmountScale);
+    float keyTrackRatio =
+        ABD::DSP::filterKeyTrackRatio(freq1, cal.keytrackRefHz, effectiveKeyTrack * cal.keytrackAmountScale);
     float keyTrackHz = cutoffHz * (keyTrackRatio - 1.0f);
-    cutoffHz = std::clamp(cutoffHz * keyTrackRatio, 10.0f, (float)(sampleRate * 0.45));
+    cutoffHz = std::clamp(cutoffHz * keyTrackRatio, 10.0f, (float) (sampleRate * 0.45));
     // Almacenar cutoff modulado para el DebugPanel
     lastModVcfCutoffHz = cutoffHz;
 
@@ -155,22 +159,22 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
 #if DEEP_TARGET_MODEL >= 2
     switch (activeModel)
     {
-        case 1:  // Moog Ladder
-            moogVcf.setCutoff(cutoffHz);
-            moogVcf.setResonance(effectiveRes);
-            moogVcf.setPoleMode(params.vcfPoleMode);
-            moogVcf.setSubMode(params.vcfMoogSubMode);
-            break;
-        case 2:  // Korg MS-20
-            korgVcf.setCutoff(cutoffHz);
-            korgVcf.setResonance(effectiveRes);
-            korgVcf.setPoleMode(params.vcfPoleMode);
-            korgVcf.setSubMode(params.vcfKorgSubMode);
-            break;
-        default: // DM12 OTA
-            vcf.setCutoff(cutoffHz);
-            vcf.setResonance(effectiveRes);
-            break;
+    case 1:  // Moog Ladder
+        moogVcf.setCutoff(cutoffHz);
+        moogVcf.setResonance(effectiveRes);
+        moogVcf.setPoleMode(params.vcfPoleMode);
+        moogVcf.setSubMode(params.vcfMoogSubMode);
+        break;
+    case 2:  // Korg MS-20
+        korgVcf.setCutoff(cutoffHz);
+        korgVcf.setResonance(effectiveRes);
+        korgVcf.setPoleMode(params.vcfPoleMode);
+        korgVcf.setSubMode(params.vcfKorgSubMode);
+        break;
+    default:  // DM12 OTA
+        vcf.setCutoff(cutoffHz);
+        vcf.setResonance(effectiveRes);
+        break;
     }
 #else
     vcf.setCutoff(cutoffHz);
@@ -182,9 +186,15 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     float filtered;
     switch (activeModel)
     {
-        case 1:  filtered = moogVcf.process(combinedOsc);  break;
-        case 2:  filtered = korgVcf.process(combinedOsc);  break;
-        default: filtered = vcf.process(combinedOsc);       break;
+    case 1:
+        filtered = moogVcf.process(combinedOsc);
+        break;
+    case 2:
+        filtered = korgVcf.process(combinedOsc);
+        break;
+    default:
+        filtered = vcf.process(combinedOsc);
+        break;
     }
 #else
     float filtered = vcf.process(combinedOsc);
@@ -195,8 +205,7 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     //    destino de modulación "common"). Aquí solo se resuelve el cutoff para el
     //    DebugPanel / Calibration Lab.
     float hpfCutoffMod = matrix.getModulationValue(ModDestination::kFilterHPFCutoff, modSources);
-    float hpfCutoffHz = std::clamp(params.hpfCutoff + hpfCutoffMod * cal.hpfModScaleHz,
-                                    cal.hpfMinHz, cal.hpfMaxHz);
+    float hpfCutoffHz = std::clamp(params.hpfCutoff + hpfCutoffMod * cal.hpfModScaleHz, cal.hpfMinHz, cal.hpfMaxHz);
 
     // 7. Almacenar valores de diagnóstico intermedios
     if (cal.vcfMinHz != lastDiagVcfMinHz || cal.vcfCurveBase != lastDiagVcfCurveBase
@@ -212,9 +221,9 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     lastEnvDepthSign = effectiveEnvDepth;
     lastKeytrackHz = keyTrackHz;
     lastHpfCutoffHz = hpfCutoffHz;
-    lastLfo1Value = modSources[(int)ModSource::kLFO1];
-    lastLfo2Value = modSources[(int)ModSource::kLFO2];
-    lastEnv1Value = modSources[(int)ModSource::kEnv1VCA];
+    lastLfo1Value = modSources[(int) ModSource::kLFO1];
+    lastLfo2Value = modSources[(int) ModSource::kLFO2];
+    lastEnv1Value = modSources[(int) ModSource::kEnv1VCA];
     lastEnv2Value = env2Value;
     lastDriftHz = cutoffDriftMod;
     lastCutoffFromEnv = env2Value * velScaledEnvDepth;
@@ -225,4 +234,4 @@ float SynthVoice::processFilterSection(const ModulationMatrix& matrix, float com
     return filtered;
 }
 
-} // namespace ABD
+}  // namespace ABD

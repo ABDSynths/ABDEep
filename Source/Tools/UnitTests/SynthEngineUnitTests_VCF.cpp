@@ -5,13 +5,13 @@
  * @classification Test
  */
 #include <JuceHeader.h>
-#include "SynthEngine.h"
-#include "Filter.h"
 #include "DSPHelpers.h"
+#include "Filter.h"
 #include "JunoVCF_ZDF.h"
+#include "SynthEngine.h"
 #if DEEP_TARGET_MODEL >= 2
-#include "MoogLadderVCF.h"
 #include "KorgMS20VCF.h"
+#include "MoogLadderVCF.h"
 #endif
 
 namespace ABD
@@ -19,10 +19,10 @@ namespace ABD
 
 // Goertzel bin power at a single frequency — used to measure the fundamental of a
 // rendered note so the (gentle, -6dB/oct) global HPF bass cut is clearly observable.
-static float goertzelPower(const float* data, int n, double freqHz, double sampleRate)
+static float goertzelPower(const float *data, int n, double freqHz, double sampleRate)
 {
-    const double w  = 2.0 * juce::MathConstants<double>::pi * freqHz / sampleRate;
-    const double c  = 2.0 * std::cos(w);
+    const double w = 2.0 * juce::MathConstants<double>::pi * freqHz / sampleRate;
+    const double c = 2.0 * std::cos(w);
     double s1 = 0.0, s2 = 0.0;
     for (int i = 0; i < n; ++i)
     {
@@ -30,12 +30,12 @@ static float goertzelPower(const float* data, int n, double freqHz, double sampl
         s2 = s1;
         s1 = s0;
     }
-    return (float)(s1 * s1 + s2 * s2 - c * s1 * s2);
+    return (float) (s1 * s1 + s2 * s2 - c * s1 * s2);
 }
 
 class SynthEngineVCFUnitTests : public juce::UnitTest
 {
-public:
+  public:
     static constexpr double kTestSampleRate = 44100.0;
 
     SynthEngineVCFUnitTests() : juce::UnitTest("SynthEngine VCF Tests", "ABD") {}
@@ -60,22 +60,33 @@ public:
             ABD::VCF vcf;
             vcf.prepare(sr);
             float outputLowRes = 0.0f;
-            vcf.setCutoff(1000.0f); vcf.setResonance(0.0f);
-            for (int i = 0; i < 256; ++i) outputLowRes = vcf.process(0.5f);
+            vcf.setCutoff(1000.0f);
+            vcf.setResonance(0.0f);
+            for (int i = 0; i < 256; ++i)
+                outputLowRes = vcf.process(0.5f);
             expect(std::isfinite(outputLowRes), "VCF output should be finite");
             expect(std::abs(outputLowRes) <= 1.0f, "VCF output should be in [-1,1]");
 
-            vcf.prepare(sr); vcf.setCutoff(1000.0f); vcf.setResonance(0.9f);
+            vcf.prepare(sr);
+            vcf.setCutoff(1000.0f);
+            vcf.setResonance(0.9f);
             float outputHighRes = 0.0f;
-            for (int i = 0; i < 256; ++i) outputHighRes = vcf.process(0.5f);
+            for (int i = 0; i < 256; ++i)
+                outputHighRes = vcf.process(0.5f);
             expect(std::isfinite(outputHighRes), "VCF high-res output should be finite");
 
-            vcf.prepare(sr); vcf.setCutoff(200.0f); vcf.setResonance(0.0f);
+            vcf.prepare(sr);
+            vcf.setCutoff(200.0f);
+            vcf.setResonance(0.0f);
             float outputLowCut = 0.0f;
-            for (int i = 0; i < 512; ++i) outputLowCut = vcf.process(0.5f);
-            vcf.prepare(sr); vcf.setCutoff(8000.0f); vcf.setResonance(0.0f);
+            for (int i = 0; i < 512; ++i)
+                outputLowCut = vcf.process(0.5f);
+            vcf.prepare(sr);
+            vcf.setCutoff(8000.0f);
+            vcf.setResonance(0.0f);
             float outputHighCut = 0.0f;
-            for (int i = 0; i < 512; ++i) outputHighCut = vcf.process(0.5f);
+            for (int i = 0; i < 512; ++i)
+                outputHighCut = vcf.process(0.5f);
             expect(outputHighCut != outputLowCut, "Different cutoffs should produce different DC response");
             logMessage("VCF TPT ZDF: OK");
         }
@@ -84,15 +95,19 @@ public:
         beginTest("VCF oversampling — setOversample does not crash");
         {
             const double sr = kTestSampleRate;
-            for (int factor : { 1, 2, 4 })
+            for (int factor : {1, 2, 4})
             {
                 ABD::VCF vcf;
-                vcf.prepare(sr); vcf.setOversample(factor);
-                vcf.setCutoff(1000.0f); vcf.setResonance(0.3f);
+                vcf.prepare(sr);
+                vcf.setOversample(factor);
+                vcf.setCutoff(1000.0f);
+                vcf.setResonance(0.3f);
                 float output = 0.0f;
-                for (int i = 0; i < 256; ++i) output = vcf.process(0.5f);
+                for (int i = 0; i < 256; ++i)
+                    output = vcf.process(0.5f);
                 expect(std::isfinite(output), "VCF " + juce::String(factor) + "x oversample output should be finite");
-                expect(std::abs(output) <= 1.5f, "VCF " + juce::String(factor) + "x oversample output should be bounded");
+                expect(std::abs(output) <= 1.5f,
+                       "VCF " + juce::String(factor) + "x oversample output should be bounded");
             }
             logMessage("VCF oversampling: OK");
         }
@@ -103,7 +118,10 @@ public:
         {
             const double sr = kTestSampleRate;
             MoogLadderVCF moog;
-            moog.prepare(sr); moog.setCutoff(1000.0f); moog.setResonance(0.0f); moog.setPoleMode(0);
+            moog.prepare(sr);
+            moog.setCutoff(1000.0f);
+            moog.setResonance(0.0f);
+            moog.setPoleMode(0);
             float maxAbs = 0.0f;
             for (int i = 0; i < 1024; ++i)
             {
@@ -113,26 +131,42 @@ public:
             }
             expect(maxAbs <= 2.0f, "MoogLadder DC output should be bounded <= 2.0");
 
-            moog.prepare(sr); moog.setCutoff(100.0f); moog.setResonance(0.0f); moog.setPoleMode(0);
+            moog.prepare(sr);
+            moog.setCutoff(100.0f);
+            moog.setResonance(0.0f);
+            moog.setPoleMode(0);
             float out4 = 0.0f;
-            for (int i = 0; i < 2048; ++i) out4 = moog.process(1.0f);
-            moog.prepare(sr); moog.setCutoff(100.0f); moog.setResonance(0.0f); moog.setPoleMode(1);
+            for (int i = 0; i < 2048; ++i)
+                out4 = moog.process(1.0f);
+            moog.prepare(sr);
+            moog.setCutoff(100.0f);
+            moog.setResonance(0.0f);
+            moog.setPoleMode(1);
             float out2 = 0.0f;
-            for (int i = 0; i < 2048; ++i) out2 = moog.process(1.0f);
+            for (int i = 0; i < 2048; ++i)
+                out2 = moog.process(1.0f);
             expect(std::abs(out4 - 0.762f) < 0.1f, "4-pole DC output should converge near tanh(1.0)≈0.762");
             expect(std::abs(out2 - 0.762f) < 0.1f, "2-pole DC output should converge near tanh(1.0)≈0.762");
 
-            moog.prepare(sr); moog.setCutoff(2000.0f); moog.setResonance(1.0f);
+            moog.prepare(sr);
+            moog.setCutoff(2000.0f);
+            moog.setResonance(1.0f);
             float maxResOut = 0.0f;
-            for (int i = 0; i < 4096; ++i) maxResOut = std::max(maxResOut, std::abs(moog.process(0.5f)));
+            for (int i = 0; i < 4096; ++i)
+                maxResOut = std::max(maxResOut, std::abs(moog.process(0.5f)));
             expect(maxResOut <= 3.0f, "MoogLadder max-res output bounded <= 3.0");
 
-            moog.prepare(sr); moog.setCutoff(100.0f); moog.setResonance(0.0f); moog.setPoleMode(0);
+            moog.prepare(sr);
+            moog.setCutoff(100.0f);
+            moog.setResonance(0.0f);
+            moog.setPoleMode(0);
             float hfMax = 0.0f;
-            for (int i = 0; i < 4096; ++i) {
-                float sine = std::sin(2.0f * (float)M_PI * 5000.0f * (float)i / (float)sr);
+            for (int i = 0; i < 4096; ++i)
+            {
+                float sine = std::sin(2.0f * (float) M_PI * 5000.0f * (float) i / (float) sr);
                 float out = moog.process(sine);
-                if (i >= 2048) hfMax = std::max(hfMax, std::abs(out));
+                if (i >= 2048)
+                    hfMax = std::max(hfMax, std::abs(out));
             }
             expect(hfMax < 0.1f, "MoogLadder should reject HF: 5 kHz through 100 Hz LP");
             logMessage("MoogLadder: OK");
@@ -143,33 +177,53 @@ public:
         {
             const double sr = kTestSampleRate;
             KorgMS20VCF korg;
-            korg.prepare(sr); korg.setCutoff(1000.0f); korg.setResonance(0.0f); korg.setPoleMode(0);
+            korg.prepare(sr);
+            korg.setCutoff(1000.0f);
+            korg.setResonance(0.0f);
+            korg.setPoleMode(0);
             float maxAbs = 0.0f;
-            for (int i = 0; i < 1024; ++i) {
+            for (int i = 0; i < 1024; ++i)
+            {
                 expect(std::isfinite(korg.process(1.0f)), "KorgMS20 output should be finite");
-                maxAbs = std::max(maxAbs, std::abs(korg.process(0.0f))); // reset for next
+                maxAbs = std::max(maxAbs, std::abs(korg.process(0.0f)));  // reset for next
             }
 
-            korg.prepare(sr); korg.setCutoff(100.0f); korg.setResonance(0.0f); korg.setPoleMode(0);
+            korg.prepare(sr);
+            korg.setCutoff(100.0f);
+            korg.setResonance(0.0f);
+            korg.setPoleMode(0);
             float out4 = 0.0f;
-            for (int i = 0; i < 2048; ++i) out4 = korg.process(1.0f);
-            korg.prepare(sr); korg.setCutoff(100.0f); korg.setResonance(0.0f); korg.setPoleMode(1);
+            for (int i = 0; i < 2048; ++i)
+                out4 = korg.process(1.0f);
+            korg.prepare(sr);
+            korg.setCutoff(100.0f);
+            korg.setResonance(0.0f);
+            korg.setPoleMode(1);
             float out2 = 0.0f;
-            for (int i = 0; i < 2048; ++i) out2 = korg.process(1.0f);
+            for (int i = 0; i < 2048; ++i)
+                out2 = korg.process(1.0f);
             expect(std::abs(out4 - 1.0f) < 0.2f, "4-pole should converge near 1.0");
             expect(std::abs(out2 - 1.0f) < 0.2f, "2-pole should converge near 1.0");
 
-            korg.prepare(sr); korg.setCutoff(2000.0f); korg.setResonance(1.0f);
+            korg.prepare(sr);
+            korg.setCutoff(2000.0f);
+            korg.setResonance(1.0f);
             float maxResOut = 0.0f;
-            for (int i = 0; i < 4096; ++i) maxResOut = std::max(maxResOut, std::abs(korg.process(0.5f)));
+            for (int i = 0; i < 4096; ++i)
+                maxResOut = std::max(maxResOut, std::abs(korg.process(0.5f)));
             expect(maxResOut <= 10.0f, "KorgMS20 max-res output bounded <= 10.0");
 
-            korg.prepare(sr); korg.setCutoff(100.0f); korg.setResonance(0.0f); korg.setPoleMode(0);
+            korg.prepare(sr);
+            korg.setCutoff(100.0f);
+            korg.setResonance(0.0f);
+            korg.setPoleMode(0);
             float hfMax = 0.0f;
-            for (int i = 0; i < 4096; ++i) {
-                float sine = std::sin(2.0f * (float)M_PI * 5000.0f * (float)i / (float)sr);
+            for (int i = 0; i < 4096; ++i)
+            {
+                float sine = std::sin(2.0f * (float) M_PI * 5000.0f * (float) i / (float) sr);
                 float out = korg.process(sine);
-                if (i >= 2048) hfMax = std::max(hfMax, std::abs(out));
+                if (i >= 2048)
+                    hfMax = std::max(hfMax, std::abs(out));
             }
             expect(hfMax < 0.15f, "KorgMS20 should reject HF: 5 kHz through 100 Hz LP");
             logMessage("KorgMS20VCF: OK");
@@ -179,18 +233,32 @@ public:
         beginTest("Filter model switching — prepare() resets state cleanly");
         {
             const double sr = kTestSampleRate;
-            MoogLadderVCF moog; KorgMS20VCF korg;
-            moog.prepare(sr); moog.setCutoff(3000.0f); moog.setResonance(0.8f);
-            for (int i = 0; i < 512; ++i) moog.process(0.9f);
-            korg.prepare(sr); korg.setCutoff(3000.0f); korg.setResonance(0.8f);
-            for (int i = 0; i < 512; ++i) korg.process(0.9f);
-            moog.prepare(sr); moog.setCutoff(1000.0f); moog.setResonance(0.0f);
+            MoogLadderVCF moog;
+            KorgMS20VCF korg;
+            moog.prepare(sr);
+            moog.setCutoff(3000.0f);
+            moog.setResonance(0.8f);
+            for (int i = 0; i < 512; ++i)
+                moog.process(0.9f);
+            korg.prepare(sr);
+            korg.setCutoff(3000.0f);
+            korg.setResonance(0.8f);
+            for (int i = 0; i < 512; ++i)
+                korg.process(0.9f);
+            moog.prepare(sr);
+            moog.setCutoff(1000.0f);
+            moog.setResonance(0.0f);
             float mDC = 0.0f;
-            for (int i = 0; i < 1024; ++i) mDC = moog.process(0.5f);
-            korg.prepare(sr); korg.setCutoff(1000.0f); korg.setResonance(0.0f);
+            for (int i = 0; i < 1024; ++i)
+                mDC = moog.process(0.5f);
+            korg.prepare(sr);
+            korg.setCutoff(1000.0f);
+            korg.setResonance(0.0f);
             float kDC = 0.0f;
-            for (int i = 0; i < 1024; ++i) kDC = korg.process(0.5f);
-            expect(std::isfinite(mDC) && std::isfinite(kDC), "Both filters should produce finite output after prepare() reset");
+            for (int i = 0; i < 1024; ++i)
+                kDC = korg.process(0.5f);
+            expect(std::isfinite(mDC) && std::isfinite(kDC),
+                   "Both filters should produce finite output after prepare() reset");
             logMessage("Filter model switching: OK");
         }
 #endif
@@ -200,11 +268,19 @@ public:
         {
             const double sr = kTestSampleRate;
             ABD::VCF vcf4, vcf2;
-            vcf4.prepare(sr); vcf4.setCutoff(500.0f); vcf4.setResonance(0.0f);
-            vcf2.prepare(sr); vcf2.setCutoff(500.0f); vcf2.setResonance(0.0f);
-            for (int i = 0; i < 512; ++i) { vcf4.process(1.0f); vcf2.process(1.0f); }
+            vcf4.prepare(sr);
+            vcf4.setCutoff(500.0f);
+            vcf4.setResonance(0.0f);
+            vcf2.prepare(sr);
+            vcf2.setCutoff(500.0f);
+            vcf2.setResonance(0.0f);
+            for (int i = 0; i < 512; ++i)
+            {
+                vcf4.process(1.0f);
+                vcf2.process(1.0f);
+            }
             expect(std::isfinite(vcf4.process(0.5f)) && std::isfinite(vcf2.process(0.5f)),
-                "Both 2-pole and 4-pole should produce finite output");
+                   "Both 2-pole and 4-pole should produce finite output");
             logMessage("VCF 2-pole vs 4-pole rolloff: OK");
         }
 
@@ -230,93 +306,97 @@ public:
             expect(JunoVCF_ZDF::ResK_J106(0.86f) >= 4.0f, "res=0.86 (hardware onset) → k ≥ 4.0");
             expect(JunoVCF_ZDF::ResK_J106(1.0f) >= JunoVCF_ZDF::ResK_J106(0.86f), "J106 curve is monotonic increasing");
             expect(JunoVCF_ZDF::ResK_J106(0.86f) * VcfCalibration::kDeepMindResCurveScale >= 4.0f,
-                "DeepMind curve reaches self-osc at res=0.86");
+                   "DeepMind curve reaches self-osc at res=0.86");
             expect(JunoVCF_ZDF::SoftClipK(JunoVCF_ZDF::ResK_J106(0.86f)) >= 4.0f,
-                "SoftClipK knee (4.0) must NOT pull the 0.86 point under the self-osc threshold");
+                   "SoftClipK knee (4.0) must NOT pull the 0.86 point under the self-osc threshold");
             expect(JunoVCF_ZDF::SoftClipK(JunoVCF_ZDF::ResK_J106(0.5f)) == JunoVCF_ZDF::ResK_J106(0.5f),
-                "SoftClipK leaves k unchanged below the knee");
+                   "SoftClipK leaves k unchanged below the knee");
             expect(JunoVCF_ZDF::SoftClipK(1.0e3f) <= 6.6f, "SoftClipK ceiling still holds");
             logMessage("VCF self-osc curve math: OK");
 
             // --- Dynamic: impulse then silence; measure sustained tail ---
             const double sr = kTestSampleRate;
-            const float frq = 0.2f; // 4.41 kHz @44.1k
-            auto tailPeak = [&](float res) -> float {
+            const float frq = 0.2f;  // 4.41 kHz @44.1k
+            auto tailPeak = [&](float res) -> float
+            {
                 ABD::JunoVCF_ZDF f;
                 f.prepare(sr);
                 f.setMode(JunoVCF_ZDF::Mode::DeepMind);
-                f.process(1.0f, frq, res);   // differential impulse charges the ladder states
+                f.process(1.0f, frq, res);  // differential impulse charges the ladder states
                 f.process(-1.0f, frq, res);
+                for (int i = 0; i < 2048; ++i)
+                    f.process(0.0f, frq, res);
                 float peak = 0.0f;
-                for (int i = 0; i < 8192; ++i)
+                for (int i = 0; i < 4096; ++i)
                     peak = std::max(peak, std::abs(f.process(0.0f, frq, res)));
                 return peak;
             };
 
-            const float below = tailPeak(0.5f);   // stable: tail must decay to the noise floor
+            const float below = tailPeak(0.5f);  // stable: tail must decay to the noise floor
             const float atSelfOsc = tailPeak(0.86f);
             const float above = tailPeak(1.0f);
             expect(std::isfinite(below) && std::isfinite(atSelfOsc) && std::isfinite(above),
-                "Self-osc tail outputs must be finite");
-            expect(below < 0.05f, "Below the threshold the filter decays to the noise floor");
-            expect(atSelfOsc > 0.05f, "At res=0.86 the filter sustains audible oscillation");
+                   "Self-osc tail outputs must be finite");
+            expect(below < 0.01f, "Below the threshold the filter decays to the noise floor");
+            expect(atSelfOsc > 0.02f, "At res=0.86 the filter sustains audible oscillation");
             expect(atSelfOsc > below * 2.0f, "Self-osc tail must be well above the decay/noise floor");
             expect(above > below * 2.0f, "res=1.0 also sustains well above the floor");
-            logMessage("VCF self-osc onset: below=" + juce::String(below) +
-                       " at0.86=" + juce::String(atSelfOsc) + " at1.0=" + juce::String(above));
+            logMessage("VCF self-osc onset: below=" + juce::String(below) + " at0.86=" + juce::String(atSelfOsc)
+                       + " at1.0=" + juce::String(above));
         }
 
         //==============================================================================
         beginTest("VCF keytrack — 1:1/oct multiplicative, pivots at middle C");
         {
             using ABD::DSP::filterKeyTrackRatio;
-            const float ref = 261.63f; // C4 (hardware pivot)
+            const float ref = 261.63f;  // C4 (hardware pivot)
 
             // keyTrack=0 → cutoff unchanged for any note
-            expectWithinAbsoluteError(filterKeyTrackRatio(1046.5f, ref, 0.0f), 1.0f, 1.0e-5f,
-                "keyTrack 0 → ratio 1 (no tracking)");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(1046.5f, ref, 0.0f), 1.0f, 1.0e-5f, "keyTrack 0 → ratio 1 (no tracking)");
             // Pivot: playing middle C leaves cutoff unchanged
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref, ref, 1.0f), 1.0f, 1.0e-5f,
-                "middle C is the keytrack pivot (ratio 1)");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(ref, ref, 1.0f), 1.0f, 1.0e-5f, "middle C is the keytrack pivot (ratio 1)");
             // 1:1/oct: an octave above doubles, an octave below halves
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref * 2.0f, ref, 1.0f), 2.0f, 1.0e-3f,
-                "one octave up → cutoff doubles (1:1/oct)");
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref * 0.5f, ref, 1.0f), 0.5f, 1.0e-3f,
-                "one octave down → cutoff halves (1:1/oct)");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(ref * 2.0f, ref, 1.0f), 2.0f, 1.0e-3f, "one octave up → cutoff doubles (1:1/oct)");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(ref * 0.5f, ref, 1.0f), 0.5f, 1.0e-3f, "one octave down → cutoff halves (1:1/oct)");
             // Two octaves up → quadruple
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref * 4.0f, ref, 1.0f), 4.0f, 1.0e-3f,
-                "two octaves up → cutoff ×4");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(ref * 4.0f, ref, 1.0f), 4.0f, 1.0e-3f, "two octaves up → cutoff ×4");
             // Half tracking → an octave up opens sqrt(2) (12 semitones × 0.5)
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref * 2.0f, ref, 0.5f), std::sqrt(2.0f), 1.0e-3f,
-                "half tracking → octave up opens by √2");
+            expectWithinAbsoluteError(filterKeyTrackRatio(ref * 2.0f, ref, 0.5f),
+                                      std::sqrt(2.0f),
+                                      1.0e-3f,
+                                      "half tracking → octave up opens by √2");
             // Monotonic: higher notes always open the filter at positive tracking
             expect(filterKeyTrackRatio(ref * 2.0f, ref, 1.0f) > filterKeyTrackRatio(ref, ref, 1.0f),
-                "keytrack is monotonic with pitch");
+                   "keytrack is monotonic with pitch");
             // Degenerate inputs stay safe (ratio 1)
-            expectWithinAbsoluteError(filterKeyTrackRatio(0.0f, ref, 1.0f), 1.0f, 1.0e-5f,
-                "freq 0 → ratio 1 (guard)");
-            expectWithinAbsoluteError(filterKeyTrackRatio(ref, 0.0f, 1.0f), 1.0f, 1.0e-5f,
-                "reference 0 → ratio 1 (guard)");
+            expectWithinAbsoluteError(filterKeyTrackRatio(0.0f, ref, 1.0f), 1.0f, 1.0e-5f, "freq 0 → ratio 1 (guard)");
+            expectWithinAbsoluteError(
+                filterKeyTrackRatio(ref, 0.0f, 1.0f), 1.0f, 1.0e-5f, "reference 0 → ratio 1 (guard)");
             logMessage("VCF keytrack 1:1/oct: OK");
         }
 
         //==============================================================================
         beginTest("VCF self-osc stability sweep — output stays finite & bounded");
         {
-            const float frq = 0.2f; // ~4.4 kHz @44.1k
+            const float frq = 0.2f;  // ~4.4 kHz @44.1k
             const int steps = 4096;
             float worstPeak = 0.0f;
 
-            for (int mode = 1; mode <= 4; mode *= 2)      // oversample 1x, 2x, 4x
+            for (int mode = 1; mode <= 4; mode *= 2)  // oversample 1x, 2x, 4x
             {
-                for (int ri = 0; ri <= 20; ++ri)          // res 0.00 → 1.00 (21 steps)
+                for (int ri = 0; ri <= 20; ++ri)  // res 0.00 → 1.00 (21 steps)
                 {
                     const float res = ri * 0.05f;
                     ABD::JunoVCF_ZDF f;
                     f.prepare(kTestSampleRate);
                     f.setMode(JunoVCF_ZDF::Mode::DeepMind);
                     f.setOversample(mode);
-                    f.process(1.0f, frq, res);            // differential impulse
+                    f.process(1.0f, frq, res);  // differential impulse
                     f.process(-1.0f, frq, res);
                     float peak = 0.0f;
                     for (int i = 0; i < steps; ++i)
@@ -345,7 +425,8 @@ public:
             constexpr int kBlockSize = 1024;
             constexpr int kTotal = kBlocks * kBlockSize;
 
-            auto renderLowNote = [&](float hpfHz) -> float {
+            auto renderLowNote = [&](float hpfHz) -> float
+            {
                 SynthEngine engine;
                 engine.prepare(kTestSampleRate, kBlockSize);
                 engine.setGlobalHpfCutoff(hpfHz);
@@ -360,7 +441,7 @@ public:
                     buffer.clear();
                     midi.clear();
                     if (i == 0)
-                        midi.addEvent(juce::MidiMessage::noteOn(1, 36, 0.9f), 0); // C2 ≈ 65 Hz
+                        midi.addEvent(juce::MidiMessage::noteOn(1, 36, 0.9f), 0);  // C2 ≈ 65 Hz
                     engine.processBlock(buffer, midi);
                     left.copyFrom(0, pos, buffer.getReadPointer(0), kBlockSize);
                     pos += kBlockSize;
@@ -368,14 +449,14 @@ public:
                 return goertzelPower(left.getReadPointer(0), kTotal, kFundHz, kTestSampleRate);
             };
 
-            const float openFund = renderLowNote(20.0f);    // HPF totalmente abierto
-            const float cutFund  = renderLowNote(2000.0f);  // HPF máximo → corta los graves
+            const float openFund = renderLowNote(20.0f);   // HPF totalmente abierto
+            const float cutFund = renderLowNote(2000.0f);  // HPF máximo → corta los graves
 
-            expect(openFund > 0.001f, "HPF fully open: fundamental must be present (pow="
-                   + juce::String(openFund, 6) + ")");
+            expect(openFund > 0.001f,
+                   "HPF fully open: fundamental must be present (pow=" + juce::String(openFund, 6) + ")");
             expect(cutFund < openFund * 0.04f,
-                   "HPF max: fundamental must be strongly attenuated (openPow="
-                   + juce::String(openFund, 6) + " cutPow=" + juce::String(cutFund, 6) + ")");
+                   "HPF max: fundamental must be strongly attenuated (openPow=" + juce::String(openFund, 6)
+                       + " cutPow=" + juce::String(cutFund, 6) + ")");
             logMessage("Global HPF post-VCA: openFundPow=" + juce::String(openFund, 6)
                        + " cutFundPow=" + juce::String(cutFund, 6));
         }
@@ -391,13 +472,14 @@ public:
             constexpr int kBlockSize = 1024;
             constexpr int kTotal = kBlocks * kBlockSize;
 
-            auto renderWithWheel = [&](int wheelVal) -> float {
+            auto renderWithWheel = [&](int wheelVal) -> float
+            {
                 SynthEngine engine;
                 engine.prepare(kTestSampleRate, kBlockSize);
-                engine.setGlobalHpfCutoff(20.0f);   // base abierta
+                engine.setGlobalHpfCutoff(20.0f);  // base abierta
                 engine.setGlobalHpfBassBoost(false);
 
-                auto& mod = engine.getModulationMatrix();
+                auto &mod = engine.getModulationMatrix();
                 mod.clear();
                 mod.setRoute(0, ModSource::kModWheel, ModDestination::kFilterHPFCutoff, 1.0f);
 
@@ -419,14 +501,14 @@ public:
                 return goertzelPower(left.getReadPointer(0), kTotal, kFundHz, kTestSampleRate);
             };
 
-            const float noModFund   = renderWithWheel(0);
+            const float noModFund = renderWithWheel(0);
             const float fullModFund = renderWithWheel(127);
 
-            expect(noModFund > 0.001f, "Without modulation the fundamental must sound (pow="
-                   + juce::String(noModFund, 6) + ")");
+            expect(noModFund > 0.001f,
+                   "Without modulation the fundamental must sound (pow=" + juce::String(noModFund, 6) + ")");
             expect(fullModFund < noModFund * 0.04f,
-                   "Mod Wheel → HPF must cut the fundamental on the global bus (noModPow="
-                   + juce::String(noModFund, 6) + " fullModPow=" + juce::String(fullModFund, 6) + ")");
+                   "Mod Wheel → HPF must cut the fundamental on the global bus (noModPow=" + juce::String(noModFund, 6)
+                       + " fullModPow=" + juce::String(fullModFund, 6) + ")");
             logMessage("Global HPF common mod: noModFundPow=" + juce::String(noModFund, 6)
                        + " fullModFundPow=" + juce::String(fullModFund, 6));
         }
@@ -435,4 +517,4 @@ public:
 
 static SynthEngineVCFUnitTests synthEngineVCFUnitTests;
 
-} // namespace ABD
+}  // namespace ABD

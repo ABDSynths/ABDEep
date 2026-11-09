@@ -114,13 +114,13 @@
       "wireCodec": "value",
       "wireMax": 255,
       "domain": [
-        0.035,
-        63.281485
+        0.041,
+        65.4
       ],
       "curve": "exp",
       "curveParams": [
-        0.035,
-        7.5
+        0.041,
+        7.374747
       ],
       "enumOrder": null,
       "smoothingSpace": "log"
@@ -250,13 +250,13 @@
       "wireCodec": "value",
       "wireMax": 255,
       "domain": [
-        0.035,
-        63.281485
+        0.041,
+        65.4
       ],
       "curve": "exp",
       "curveParams": [
-        0.035,
-        7.5
+        0.041,
+        7.374747
       ],
       "enumOrder": null,
       "smoothingSpace": "log"

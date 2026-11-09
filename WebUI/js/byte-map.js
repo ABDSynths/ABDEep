@@ -24,7 +24,7 @@ window.formatParamValue = function(paramId, normalizedVal) {
         return delaySec.toFixed(2) + ' s';
     }
     if (paramId && (paramId.endsWith('_attack') || paramId.endsWith('_decay') || paramId.endsWith('_release'))) {
-        const timeSec = 0.002 * Math.pow(10000.0, normalizedVal);
+        const timeSec = 0.003 * (Math.exp(8.9005 * normalizedVal) - 1.0);
         if (timeSec < 1.0) {
             return Math.round(timeSec * 1000) + ' ms';
         } else {
