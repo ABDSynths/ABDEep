@@ -61,6 +61,14 @@ async function loadAllFactoryBanksNatively() {
                     unpackedBytes: unpackedBytes,
                     meta: window.createDefaultMeta()
                 };
+                if (window.hardwareBanks && window.hardwareBanks[letter]) {
+                    window.hardwareBanks[letter][i] = {
+                        index: i,
+                        name: patchName,
+                        unpackedBytes: new Uint8Array(unpackedBytes),
+                        meta: window.createDefaultMeta()
+                    };
+                }
             }
         } else {
             Logger.error('[BankManager] Error: No hay bytes de datos válidos para el banco ' + bankName + '. Total bytes:', bytes ? bytes.length : 0);
@@ -72,11 +80,17 @@ async function loadAllFactoryBanksNatively() {
     if (typeof window.updateLocalBanksDropdown === 'function') {
         window.updateLocalBanksDropdown();
     }
+    if (typeof window.renderHardwarePatches === 'function') {
+        window.renderHardwarePatches();
+    }
 
     // 2. Cargar Bancos B-H en paralelo en segundo plano
     Promise.all(letters.slice(1).map(loadSingleBank)).then(() => {
         if (typeof window.updateLocalBanksDropdown === 'function') {
             window.updateLocalBanksDropdown();
+        }
+        if (typeof window.renderHardwarePatches === 'function') {
+            window.renderHardwarePatches();
         }
     });
 

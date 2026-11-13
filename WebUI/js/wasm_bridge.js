@@ -208,6 +208,9 @@
     // ─── Gesture handler: resume AudioContext on first user interaction ───
 
     const resumeAudioOnGesture = function() {
+        if (typeof getBridge === 'function' && getBridge() && getBridge().isJuce) {
+            return;
+        }
         const bridge = window.wasmBridge;
         if (bridge) {
             if (!bridge.audioCtx) {

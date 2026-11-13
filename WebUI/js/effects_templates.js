@@ -25,7 +25,7 @@ function _readFxParamValue(paramId, fallbackByte, defaultVal) {
         if (activeBank) {
             const patch = activeBank[window.currentActivePatchIndex];
             if (patch && patch.unpackedBytes && patch.unpackedBytes[fallbackByte] !== undefined) {
-                return patch.unpackedBytes[fallbackByte] / 255.0;
+                return typeof window.rawPatchByteToNormalized === 'function' ? window.rawPatchByteToNormalized(patch.unpackedBytes, fallbackByte) : (patch.unpackedBytes[fallbackByte] / 255.0);
             }
         }
     }

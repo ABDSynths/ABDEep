@@ -6,26 +6,27 @@
 
 void AudioABRecorder::processHardwareInput(const juce::AudioBuffer<float>& inputBuffer, int numSamples)
 {
-    if (!running)
+    if (!running.load(std::memory_order_acquire))
         return;
 
+    const int writePos = hardwareWritePos.load(std::memory_order_relaxed);
     int totalSamples = hardwareBuffer.getNumSamples();
-    int samplesToCopy = std::min(numSamples, totalSamples - hardwareWritePos);
+    int samplesToCopy = std::min(numSamples, totalSamples - writePos);
 
-    if (samplesToCopy > 0)
+    if (samplesToCopy > 0 && inputBuffer.getNumChannels() > 0)
     {
         for (int ch = 0; ch < currentConfig.numChannels; ++ch)
         {
             int srcCh = ch % inputBuffer.getNumChannels();
-            hardwareBuffer.copyFrom(ch, hardwareWritePos, inputBuffer, srcCh, 0, samplesToCopy);
+            hardwareBuffer.copyFrom(ch, writePos, inputBuffer, srcCh, 0, samplesToCopy);
         }
-        hardwareWritePos += samplesToCopy;
+        hardwareWritePos.store(writePos + samplesToCopy, std::memory_order_release);
     }
 }
 
 bool AudioABRecorder::renderSoftwareReference(ABD::SynthEngine& engine)
 {
-    if (!running)
+    if (!running.load(std::memory_order_acquire))
         return false;
 
     int totalSamples = softwareBuffer.getNumSamples();

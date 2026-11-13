@@ -27,7 +27,8 @@ var Logger = globalThis.Logger || console;
     DualMidiBridge.prototype.pianoNoteOn = function(note, velocity) {
         if (this.isJuce) {
             if (window.juce && typeof window.juce.pianoNoteOn === 'function') {
-                window.juce.pianoNoteOn(note, velocity || 100);
+                const normVel = velocity === undefined ? (100 / 127) : (velocity > 1.0 ? velocity / 127.0 : velocity);
+                window.juce.pianoNoteOn(note, normVel);
             }
         } else {
             velocity = velocity === undefined ? 100 : Math.round(Math.max(1, Math.min(127, velocity * 127)));

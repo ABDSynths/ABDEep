@@ -9,11 +9,15 @@ namespace ABD
 
     void FXEngine::prepare(double sampleRate, int samplesPerBlock)
     {
+        const double safeSr = (std::isfinite(sampleRate) && sampleRate > 1000.0) ? sampleRate : 44100.0;
+        const int preallocSamples = std::max(samplesPerBlock, 4096);
+
         for (int i = 0; i < kNumSlots; ++i)
-            slots[i].prepare(sampleRate, samplesPerBlock);
+            slots[i].prepare(safeSr, preallocSamples);
 
         // Pre-alocar buffers internos
-        ensureBuffers(2, samplesPerBlock);
+        ensureBuffers(2, preallocSamples);
+        fbBuffer.clear();
     }
 
     void FXEngine::ensureBuffers(int numChannels, int numSamples)
@@ -21,12 +25,12 @@ namespace ABD
         if (lastPreparedChannels >= numChannels && lastPreparedSamples >= numSamples)
             return;
         lastPreparedChannels = std::max(lastPreparedChannels, numChannels);
-        lastPreparedSamples = std::max(lastPreparedSamples, numSamples);
-        parallelBuffer.setSize(numChannels, numSamples, false, true, true);
-        accumBuffer.setSize(numChannels, numSamples, false, true, true);
-        slotBuf1.setSize(numChannels, numSamples, false, true, true);
-        slotBuf2.setSize(numChannels, numSamples, false, true, true);
-        fbBuffer.setSize(numChannels, numSamples, false, true, true);
+        lastPreparedSamples = std::max({ lastPreparedSamples, numSamples, 4096 });
+        parallelBuffer.setSize(lastPreparedChannels, lastPreparedSamples, false, true, true);
+        accumBuffer.setSize(lastPreparedChannels, lastPreparedSamples, false, true, true);
+        slotBuf1.setSize(lastPreparedChannels, lastPreparedSamples, false, true, true);
+        slotBuf2.setSize(lastPreparedChannels, lastPreparedSamples, false, true, true);
+        fbBuffer.setSize(lastPreparedChannels, lastPreparedSamples, false, true, true);
     }
 
     namespace
@@ -125,7 +129,7 @@ namespace ABD
             slots[s].setType(newType);
 
             float newGain = getFloat(kSlotGainIds[s]);
-            if (!isHardwareSlotGainActive(fxRouting, s) && newGain <= 0.001f)
+            if (!isHardwareSlotGainActive(fxRouting, s))
                 newGain = 1.0f;
             slots[s].setGain(newGain);
 

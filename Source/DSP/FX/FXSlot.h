@@ -45,6 +45,7 @@
 #include "FXNimbus.h"
 #include "FXBonsai.h"
 #include "FXTreemonster.h"
+#include <array>
 #include <memory>
 
 namespace ABD
@@ -101,8 +102,8 @@ namespace ABD
         bool isActive() const { return type != 0 && effect != nullptr; }
 
         /** Acceso a la instancia interna del efecto (inspección de parámetros). */
-        FXBase* getEffect() { return effect.get(); }
-        const FXBase* getEffect() const { return effect.get(); }
+        FXBase* getEffect() { return effect; }
+        const FXBase* getEffect() const { return effect; }
 
         /** Forward external modulator audio to the effect (used by FXVocoder). */
         void setModulatorInput(const float* modL, const float* modR, int numSamples);
@@ -112,7 +113,8 @@ namespace ABD
         void reset();
 
     private:
-        int type = 0;                 // 0=Bypass, 1-49=tipos de efecto
+        static constexpr int kMaxEffectType = 56;
+        int type = 0;                 // 0=Bypass, 1-56=tipos de efecto
         float params[12] = {};        // Parámetros normalizados 0-1
         float gain = 1.0f;            // Ganancia de salida
         float mix = 0.5f;             // Mezcla wet/dry
@@ -123,7 +125,11 @@ namespace ABD
         const float* levelMod = nullptr;
         float paramMod = 0.0f;
 
-        std::unique_ptr<FXBase> effect;
+        // Pool pre-instanciado de efectos (1..56) para que setType() en el hilo de
+        // audio (vía updateParameters en processBlock) sea 100% zero-allocation
+        // y sin operator new / delete en caliente.
+        std::array<std::unique_ptr<FXBase>, kMaxEffectType + 1> effectPool {};
+        FXBase* effect = nullptr;
 
         double lastSampleRate = 44100.0;
         int lastSamplesPerBlock = 256;

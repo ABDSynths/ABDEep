@@ -560,74 +560,71 @@ void SynthEngine::updateParameters(juce::AudioProcessorValueTreeState &apvts)
             return ModDestination::kLfo2Delay;
         case 7:
             return ModDestination::kLfo2Slew;
-        // OSC & Porta (9-19)
+        // OSC & Porta (9-16)
         case 9:
         case 10:
-        case 11:
-        case 12:
             return ModDestination::kOsc1Pitch;
-        case 13:
-        case 14:
+        case 11:
             return ModDestination::kOsc2Pitch;
-        case 16:
+        case 13:
             return ModDestination::kOsc1SquareWidth;
-        case 17:
+        case 14:
             return ModDestination::kOsc2ToneMod;
-        // VCF (20-23)
-        case 20:
+        // VCF (17-20)
+        case 17:
             return ModDestination::kFilterCutoff;
-        case 21:
+        case 18:
             return ModDestination::kFilterResonance;
-        case 22:
+        case 19:
             return ModDestination::kFilterEnvDepth;
-        case 23:
+        case 20:
             return ModDestination::kFilterLfoDepth;
-        // Envelopes (24-58)
+        // Envelopes (21-55)
+        case 22:
+        case 32:
+            return ModDestination::kEnv1Attack;
+        case 23:
+        case 33:
+            return ModDestination::kEnv1Decay;
+        case 24:
+        case 34:
+            return ModDestination::kEnv1Sustain;
         case 25:
         case 35:
-            return ModDestination::kEnv1Attack;
-        case 26:
-        case 36:
-            return ModDestination::kEnv1Decay;
-        case 27:
-        case 37:
-            return ModDestination::kEnv1Sustain;
-        case 28:
-        case 38:
             return ModDestination::kEnv1Release;
-        case 43:
+        case 40:
             return ModDestination::kEnv2Attack;
-        case 44:
+        case 41:
             return ModDestination::kEnv2Decay;
-        case 45:
+        case 42:
             return ModDestination::kEnv2Sustain;
-        case 46:
+        case 43:
             return ModDestination::kEnv2Release;
-        case 51:
+        case 48:
             return ModDestination::kEnv3Attack;
-        case 52:
+        case 49:
             return ModDestination::kEnv3Decay;
-        case 53:
+        case 50:
             return ModDestination::kEnv3Sustain;
-        case 54:
+        case 51:
             return ModDestination::kEnv3Release;
-        // VCA & Common (59-72)
-        case 59:
-        case 60:
+        // VCA & Common (56-69)
+        case 56:
+        case 57:
             return ModDestination::kAmpLevel;
-        case 62:
+        case 59:
             return ModDestination::kAmpPanSpread;
-        case 63:
+        case 60:
             return ModDestination::kAmpPan;
-        case 64:
+        case 61:
             return ModDestination::kOsc2Level;
-        case 65:
+        case 62:
             return ModDestination::kNoiseLevel;
-        case 66:
+        case 63:
             return ModDestination::kFilterHPFCutoff;
-        case 71:
+        case 68:
             return ModDestination::kArpGate;
-        case 72:
+        case 69:
             return ModDestination::kSeqSlew;
         // FX 1..4 Parameters (81-128) & Levels (129-132)
         default:

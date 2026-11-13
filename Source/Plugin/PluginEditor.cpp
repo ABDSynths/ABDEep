@@ -129,6 +129,8 @@ ABDEepAudioProcessorEditor::ABDEepAudioProcessorEditor (ABDEepAudioProcessor& p)
                 result->setProperty ("downloadUrl", info.downloadUrl);
                 result->setProperty ("releaseNotes", info.releaseNotes);
                 result->setProperty ("isManualCheck", isManual);
+                result->setProperty ("checkFailed", info.checkFailed);
+                result->setProperty ("errorMessage", info.errorMessage);
             }
             juce::var payload (result.get());
             webComponent->emitEventIfBrowserIsVisible ("updateCheckResult", payload);

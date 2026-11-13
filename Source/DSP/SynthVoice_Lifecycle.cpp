@@ -20,9 +20,10 @@ namespace ABD
         noteVelocity = velocity;
         voiceIndex = voiceIndexNormalized;
 
-        // Reset anti-click stealing fade gain & smoothed amp gain
+        // Reset anti-click stealing fade gain
         stealingFadeGain = 1.0f;
-        smoothedAmpLevel = 0.0f;
+        if (!wasActive)
+            smoothedAmpLevel = 0.0f;
 
         // --- Portamento / Glide initialization ---
         targetPortaPitch = (float)midiNoteNumber;

@@ -318,6 +318,11 @@ export function getAboutDialog() {
 export function openAboutDialog(triggerCheck = false) {
   const dlg = getAboutDialog();
   if (!dlg) {return null;}
+  if (dlg.rootEl) {
+    dlg.rootEl.classList.remove('modal-backdrop');
+    dlg.rootEl.classList.add('modal-overlay', 'abd-about-overlay');
+    dlg.rootEl.style.removeProperty('display');
+  }
   dlg.open();
   if (triggerCheck) {
     dlg.checkForUpdates();

@@ -297,8 +297,71 @@ public:
             expect(found, "arp_clock_divider spec must exist");
             logMessage("Arp clock divider default: OK");
         }
+
+        //==============================================================================
+        beginTest("Analog Output Roll-off Filter frequency response (5050 Hz Butterworth)");
+        {
+            SynthEngine engine;
+            constexpr double sr = 44100.0;
+            engine.prepare(sr, 512);
+
+            expect(engine.isAnalogOutputFilterEnabled(), "Analog output filter must be enabled by default");
+            expectWithinAbsoluteError(static_cast<float>(engine.getAnalogOutputFilterCutoff()), 5050.0f, 0.1f, "Cutoff default must be 5050 Hz");
+
+            // Measure sine transmission through SynthEngine with bypass vs active
+            auto measureTransmission = [&](double freqHz, bool enabled) -> float {
+                engine.setAnalogOutputFilterEnabled(enabled);
+                juce::AudioBuffer<float> buf(2, 512);
+                juce::MidiBuffer midi;
+                
+                // Warm up / settle filter states with silence
+                buf.clear();
+                engine.processBlock(buf, midi);
+
+                // Inject test tone at diagnostic point 2 (PreMasterVolume, just before output stages)
+                engine.setDiagnosticTone(2, static_cast<float>(freqHz), 0.5f);
+                
+                float maxAmp = 0.0f;
+                // Run several blocks to reach steady-state
+                for (int b = 0; b < 16; ++b)
+                {
+                    buf.clear();
+                    engine.processBlock(buf, midi);
+                    if (b >= 12)
+                    {
+                        for (int s = 0; s < 512; ++s)
+                            maxAmp = std::max(maxAmp, std::abs(buf.getSample(0, s)));
+                    }
+                }
+                engine.setDiagnosticTone(0);
+                return maxAmp;
+            };
+
+            // 1. Low frequency (200 Hz): passband attenuation < 0.25 dB
+            const float amp200_active = measureTransmission(200.0, true);
+            const float amp200_bypass = measureTransmission(200.0, false);
+            const float gainDb200 = 20.0f * std::log10(amp200_active / std::max(1e-6f, amp200_bypass));
+            expect(std::abs(gainDb200) < 0.25f, "Passband at 200 Hz must have near-zero attenuation");
+
+            // 2. Cutoff frequency (5050 Hz): -3.0 dB (+/- 0.75 dB)
+            const float amp5050_active = measureTransmission(5050.0, true);
+            const float amp5050_bypass = measureTransmission(5050.0, false);
+            const float gainDb5050 = 20.0f * std::log10(amp5050_active / std::max(1e-6f, amp5050_bypass));
+            expectWithinAbsoluteError(gainDb5050, -3.01f, 0.75f, "Cutoff at 5050 Hz must be close to -3 dB");
+
+            // 3. High frequency (12500 Hz): roll-off matches hardware DeepMind analog stage (> -14 dB)
+            const float amp12k_active = measureTransmission(12500.0, true);
+            const float amp12k_bypass = measureTransmission(12500.0, false);
+            const float gainDb12k = 20.0f * std::log10(amp12k_active / std::max(1e-6f, amp12k_bypass));
+            expect(gainDb12k < -14.0f, "Roll-off at 12.5 kHz must attenuate > 14 dB (was " + juce::String(gainDb12k) + " dB)");
+
+            logMessage("Analog Output Stage Roll-off: OK (200Hz=" + juce::String(gainDb200, 2) + 
+                       "dB, 5050Hz=" + juce::String(gainDb5050, 2) + 
+                       "dB, 12.5kHz=" + juce::String(gainDb12k, 2) + "dB)");
+        }
     }
 };
+
 
 static SynthEngineUnitTests synthEngineUnitTests;
 

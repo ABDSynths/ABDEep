@@ -1,8 +1,8 @@
 # La matriz de modulación del DeepMind 12: qué dice el hardware y qué decide el proyecto
 
-> **Fecha:** 2026-09-28 · **Alcance:** Fase 0 del plan de matriz de modulación compartida
+> **Fecha:** 2026-11-09 · **Alcance:** Cierre de alineación hardware de la matriz de modulación y del códec contextual de FX (`PatchByteCodec.h` + `browser_mapper.js`)
 > (núcleo común en `ABDSharedCode/SynthCore`).
-> **Guard que lo verifica:** `WebUI/tests/modMatrixTables.test.js` (17 tests).
+> **Guards que lo verifican:** `WebUI/tests/modMatrixTables.test.js` (26 tests) y `WebUI/tests/modmatrix.test.js` (38 tests).
 
 Este documento existe porque la matriz de modulación estaba descrita por **cuatro
 sitios que no concuerdan entre sí** y nadie lo tenía noticed. Aquí queda la
@@ -49,9 +49,9 @@ referencia del byte**, que es lo que el equipo acepta y acepta de vuelta.
 | # | Dónde | Qué dice |
 |---|---|---|
 | 1 | `Source/DSP/ModulationMatrix.h` (motor) | enum `ModSource` (23 códigos, 0–22) y `ModDestination` (46 entradas, tope `kMaxDestinations = 82`) con los 8 destinos FX en 74–81 |
-| 2 | `WebUI/js/modmatrix_data.js` (vista) | 25 fuentes; 74 destinos + relleno a 133; `Fx 1..4 Level` en 129–132 |
-| 3 | `WebUI/js/components/mod-matrix-canvas_data.js` (vista de grafos) | **otra** copia: 25 fuentes y **237** destinos, con `Fx1` en el índice **233** |
-| 4 | `docs/sysex_format.md` + registro | bytes 93–116; fuente 0–22, destino 0–129, profundidad bipolar |
+| 2 | `WebUI/js/modmatrix_data.js` (vista) | **23 fuentes (0–22)** y **130 destinos (0–129)**: síntesis en 0–69, `Mod 1..8 Depth` en 70–77, `FX 1..4 Param 1..12` en 78–125 y `FX 1..4 Level` en 126–129 |
+| 3 | `WebUI/js/components/mod-matrix-canvas_data.js` (vista de grafos) | Delega perezosamente en `MOD_SOURCES` (0–22) y `FULL_MOD_DESTINATIONS` (0–129) con clasificación de colores sincronizada 1:1 |
+| 4 | `docs/sysex_format.md` + `SynthEngine_Parameters.cpp` | bytes 93–116; fuente 0–22, destino 0–129, profundidad bipolar (centro 128); `mapHwSourceToModSource` y `mapHwDestToModDestination` alineados al byte real |
 
 **La divergencia 2 vs 3 era la grave:** la vista de grafos pintaba nombres
 distintos de los de la vista de lista, y situaba `Fx1` en un índice (233) donde el
@@ -125,24 +125,38 @@ entero.
    capa de traducción), y su número queda escrito para que la Fase 5 parta de un
    dato medido en vez de descubrirlo.
 
-## 4. Lo que este guard NO cubre
+## 4. Cierre de paridad motor ↔ byte hardware (2026-11-09)
 
-- Que el motor suene a la ruta que el usuario elige (eso es la Fase 5: el orden
-  del enum del motor no es el del manual).
-- Los **32 slots** del modo Pro: el modo clásico declara 8 buses, el manual habla
-  de 8, y el guard mide 8. El modo Pro (`DEEP_TARGET_MODEL >= 2`) amplía a 32 en
-  el motor pero no tiene contrato de byte ni aparecen en los bancos de fábrica.
-- Los nombres exactos de destinos 82–128: el hardware los ejerce (el guard lo
-  comprueba) pero no hay evidencia de su etiqueta, y la tabla dice `Dest N` a
-  propósito. Una etiqueta honesta vale más que una inventada.
+1. **Eliminación de las 2 fuentes inexistentes (`Expression` en 6 y `Note Off Vel` en 14) y de los 3 destinos `"Fine Pitch"` inexistentes (`10, 12, 14`):**
+   - En `WebUI/js/modmatrix_data.js`, `WebUI/js/components/mod-matrix-canvas_data.js` y `Source/DSP/SynthEngine_Parameters.cpp`:
+     - `MOD_SOURCES` tiene exactamente **23 entradas (`0..22`)**: `6 = LFO 1`, `7 = LFO 2`, `8 = Env 1`, `9 = Env 2`, `10 = Env 3`, `11 = Note Num`, `12 = Note Vel`, `13 = Ctrl Seq`, `14..17 = LFO Uni/Fade`, `18..19 = Voice/Uni Voice`, `20..22 = CC X/Y/Z`.
+     - `FULL_MOD_DESTINATIONS` tiene exactamente **130 entradas (`0..129`)**:
+       - `0`: `None`
+       - `1..8`: `LFO1 Rate..Shape (1..4)`, `LFO2 Rate..Shape (5..8)`
+       - `9..16`: `OSC 1+2 Pitch (9)`, `OSC 1 Pitch (10)`, `OSC 2 Pitch (11)`, `OSC 1 PM Dep (12)`, `PWM Depth (13)`, `TMod Depth (14)`, `OSC 2 PM Dep (15)`, `Porta Time (16)`
+       - `17..20`: `VCF Freq (17)`, `VCF Res (18)`, `VCF Env (19)`, `VCF LFO (20)`
+       - `21..55`: `Env Rates (21)`, `All Attack..Rel (22..25)`, `Env1..3 Rates (26..28)`, `Env1..3 Curves (29..31)`, `Env1..3 Attack/Decay/Sus/Rel + Curves (32..55)`
+       - `56..60`: `VCA All (56)`, `VCA Active (57)`, `VCA EnvDep (58)`, `Pan Spread (59)`, `VCA Pan (60)`
+       - `61..69`: `OSC2 Lvl (61)`, `Noise Lvl (62)`, `HP Freq (63)`, `Uni Detune (64)`, `OSC Drift (65)`, `Param Drift (66)`, `Drift Rate (67)`, `Arp Gate (68)`, `Seq Slew (69)`
+       - `70..77`: `Mod 1..8 Depth (70..77)`
+       - `78..125`: `FX 1..4 Param 1..12 (78..89, 90..101, 102..113, 114..125)`
+       - `126..129`: `FX 1..4 Level (126..129)`
+2. **Soporte DSP de destinos compuestos en `SynthVoice_Pitch.cpp` y `SynthVoice_Process.cpp`:**
+   - `hwDest 9` (`OSC 1+2 Pitch`) modula simultáneamente OSC 1 y OSC 2.
+   - `hwDest 12` (`OSC 1 PM Dep`) y `hwDest 15` (`OSC 2 PM Dep`) modulan la profundidad de PM dedicada de OSC 1 y OSC 2.
+   - `hwDest 21..28` (`Env Rates`, `All Attack`, `All Decay`, `All Sus`, `All Rel`, `Env1..3 Rates`) modulan las etapas y tasas de las envolventes 1..3.
+3. **Normalización contextual de los 35 efectos del DeepMind 12 (`PatchByteCodec.h` y `browser_mapper.js`):**
+   - Los bytes `167..217` (12 parámetros × 4 slots) se normalizan usando `fxParamHardwareMax(fxType, paramIndex)` según el ID real `1..35` de `FXSlot_Factory.cpp` (`RackAmp = 7`, `MoodFilter = 8`, `Phaser = 9`, `Chorus = 10`, `Flanger = 11`, `ModDlyRev = 12`, `Delay = 13`, `3TapDelay = 14`, `4TapDelay = 15`, `RotarySpkr = 16`, `Chorus-D = 17`, `Enhancer = 18`, `EdisonEX1 = 19`, `AutoPan = 20`, `T-RayDelay = 21`, `tcDeepRvrb = 22`, `FlangVerb = 23`, `ChorusVerb = 24`, `DelayVerb = 25`, `ChamberRev = 26`, `RoomRev = 27`, `VintageRev = 28`, `DualPitch = 29`, `MidasEQ = 30`, `FairComp = 31`, `MulBndDist = 32`, `NoiseGate = 33`, `DecimDelay = 34`, `VintagePitch = 35`).
+   - Los taps de ganancia inactivos en modos en serie (`!isHardwareSlotGainActive(fxRouting, slot)` en `FXEngine.cpp`) se fuerzan a `1.0f` para que los presets con `fx1_gain = 0` en `M-1` (`Blue Dolphin BC`, `Chord Play RD`, `Robbie2 RBr`) pasen señal íntegra hacia el siguiente slot.
+4. **Asignación multi-voz sin auto-robo (`SynthEngine_MIDI.cpp`):**
+   - En modos con `voicesPerNote > 1` (`Unison 2..12`, `Mono 2..6`), `triggerNote` y `triggerChordForRoot` liberan las voces previas de la misma nota antes del bucle y consultan `findFreeVoice(-1)` para asignar `voicesPerNote` voces distintas en vez de re-disparar `voices[0]`.
 
 ## 5. Cómo volver a verificarlo
 
 ```bash
 cd ABDEep
-npx vitest run WebUI/tests/modMatrixTables.test.js   # el guard (17 tests)
-npx vitest run                                          # suite completa
-pnpm run lint
+npx vitest run WebUI/tests/modMatrixTables.test.js WebUI/tests/modmatrix.test.js
+npx vitest run                                          # suite completa (131 archivos, 5145 tests)
 ```
 
 El guard lee los dumps de fábrica commiteados, así que corre **sin hardware**

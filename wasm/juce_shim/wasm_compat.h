@@ -23,6 +23,7 @@ namespace juce
     {
     public:
         virtual ~RangedAudioParameter() = default;
+        virtual float convertFrom0to1 (float v) const noexcept { return v; }
     };
 
     struct ParameterID

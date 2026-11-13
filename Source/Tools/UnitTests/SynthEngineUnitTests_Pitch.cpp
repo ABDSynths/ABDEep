@@ -84,7 +84,7 @@ public:
             patch[27] = 128; // osc2_pitch center (~0.0 st in [-12, +12])
             patch[40] = 0;   // hpf_cutoff min (20 Hz in [20, 2000])
             patch[93] = 2;   // mod_matrix_slot1_src = 2 (Mod Wheel in [0..22])
-            patch[94] = 20;  // mod_matrix_slot1_dest = 20 (VCF Freq in [0..129])
+            patch[94] = 17;  // mod_matrix_slot1_dest = 17 (VCF Freq in [0..129])
             patch[95] = 128; // mod_matrix_slot1_depth = 128 (0.0 in [-1, +1])
 
             PatchByteCodec::applyToApvts(patch, apvts);
@@ -95,8 +95,8 @@ public:
                 "hpf_cutoff raw=0 should map to 20.0 Hz, not 0.0 Hz");
             expectEquals((int)std::round(apvts.getRawParameterValue("mod_matrix_slot1_src")->load()), 2,
                 "mod_matrix_slot1_src raw=2 should map to index 2 (Mod Wheel)");
-            expectEquals((int)std::round(apvts.getRawParameterValue("mod_matrix_slot1_dest")->load()), 20,
-                "mod_matrix_slot1_dest raw=20 should map to index 20 (VCF Freq)");
+            expectEquals((int)std::round(apvts.getRawParameterValue("mod_matrix_slot1_dest")->load()), 17,
+                "mod_matrix_slot1_dest raw=17 should map to index 17 (VCF Freq)");
             expectWithinAbsoluteError(apvts.getRawParameterValue("mod_matrix_slot1_depth")->load(), 0.0f, 0.01f,
                 "mod_matrix_slot1_depth raw=128 should map to 0.0 bipolar");
 
@@ -120,7 +120,7 @@ public:
             expectWithinAbsoluteError(
                 engine.getModulationMatrix().getModulationValue(ModDestination::kFilterCutoff, sources),
                 0.5f, 0.001f,
-                "Hardware ModMatrix slot1 (src=2 ModWheel, dest=20 VCF Freq) must modulate kFilterCutoff");
+                "Hardware ModMatrix slot1 (src=2 ModWheel, dest=17 VCF Freq) must modulate kFilterCutoff");
 #if DEEP_TARGET_MODEL >= 2
             expectWithinAbsoluteError(
                 engine.getModulationMatrix().getModulationValue(ModDestination::kSubOscLevel, sources),

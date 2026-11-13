@@ -12,16 +12,44 @@ namespace ABD
         {
             int chordNote = std::clamp(rootNote + intervals[iv], 0, 127);
 
+            // En modos multi-voz (Unison / Mono2..6), si la nota ya tenía voces activas,
+            // liberarlas primero para que findFreeVoice(-1) asigne voicesPerNote voces distintas
+            // en vez de auto-robar la primera voz en cada iteración del bucle.
+            if (voicesPerNote > 1)
+            {
+                for (int i = 0; i < kNumVoices; ++i)
+                {
+                    if (voices[i].isActive() && voices[i].getMidiNote() == chordNote)
+                    {
+                        voices[i].stopNote(true);
+                        voiceAlloc.markSlotReleased(i);
+                    }
+                }
+            }
+
             for (int v = 0; v < voicesPerNote; ++v)
             {
-                int voiceIdx = findFreeVoice(chordNote);
+                int voiceIdx = findFreeVoice((voicesPerNote > 1) ? -1 : chordNote);
                 if (voiceIdx < 0 || voiceIdx >= kNumVoices)
                     break;
 
                 float detuneST = 0.0f;
                 float panPos = 0.5f;
                 if (voicesPerNote > 1)
+                {
                     getUnisonParams(v, voicesPerNote, detuneST, panPos);
+                }
+                else
+                {
+                    // En modos polifónicos (voicesPerNote == 1), Pan Spread distribuye las 12 voces
+                    // de forma alterna L/R para mantener el balance estéreo estático balanceado:
+                    // Voces pares hacia la izquierda, impares hacia la derecha.
+                    static constexpr float kPolyVoicePan[kNumVoices] = {
+                        0.35f, 0.65f, 0.20f, 0.80f, 0.05f, 0.95f,
+                        0.40f, 0.60f, 0.25f, 0.75f, 0.10f, 0.90f
+                    };
+                    panPos = kPolyVoicePan[std::clamp(voiceIdx, 0, kNumVoices - 1)];
+                }
 
                 voices[voiceIdx].unisonDetuneSemitones = detuneST;
                 voices[voiceIdx].unisonPanPosition = panPos;
@@ -105,11 +133,6 @@ namespace ABD
 
             pendingNoteOnNote.store(midiNoteNumber, std::memory_order_release);
             pendingNoteOnVel.store(velocity, std::memory_order_release);
-
-            DBG("[SynthEngine] triggerNote (Chord): note=" + juce::String(midiNoteNumber)
-                + " type=" + juce::String(chordType)
-                + " notes=" + juce::String(numChordNotes)
-                + " poly=" + juce::String(polyChordNoteCount));
             return;
         }
 
@@ -172,17 +195,27 @@ namespace ABD
             }
         }
 
-        DBG("[SynthEngine] triggerNote: note=" + juce::String(midiNoteNumber)
-            + " vel=" + juce::String(velocity)
-            + " mode=" + juce::String(voiceMode)
-            + " stack=" + juce::String(voicesPerNote));
-
         pendingNoteOnNote.store(midiNoteNumber, std::memory_order_release);
         pendingNoteOnVel.store(velocity, std::memory_order_release);
 
+        // En modos multi-voz (Unison / Mono2..6), si la misma nota ya estaba activa,
+        // liberarla antes del bucle para que findFreeVoice(-1) asigne voicesPerNote
+        // voces distintas en lugar de auto-robar siempre la misma voz (Repeated Note Protection).
+        if (voicesPerNote > 1)
+        {
+            for (int i = 0; i < kNumVoices; ++i)
+            {
+                if (voices[i].isActive() && voices[i].getMidiNote() == midiNoteNumber)
+                {
+                    voices[i].stopNote(true);
+                    voiceAlloc.markSlotReleased(i);
+                }
+            }
+        }
+
         for (int v = 0; v < voicesPerNote; ++v)
         {
-            int voiceIdx = findFreeVoice(midiNoteNumber);
+            int voiceIdx = findFreeVoice((voicesPerNote > 1) ? -1 : midiNoteNumber);
             if (voiceIdx < 0 || voiceIdx >= kNumVoices)
                 break;
 
@@ -190,7 +223,20 @@ namespace ABD
             float detuneST = 0.0f;
             float panPos = 0.5f;
             if (voicesPerNote > 1)
+            {
                 getUnisonParams(v, voicesPerNote, detuneST, panPos);
+            }
+            else
+            {
+                // En modos polifónicos (voicesPerNote == 1), Pan Spread distribuye las 12 voces
+                // de forma alterna L/R para mantener el balance estéreo estático balanceado:
+                // Voces pares hacia la izquierda, impares hacia la derecha.
+                static constexpr float kPolyVoicePan[kNumVoices] = {
+                    0.35f, 0.65f, 0.20f, 0.80f, 0.05f, 0.95f,
+                    0.40f, 0.60f, 0.25f, 0.75f, 0.10f, 0.90f
+                };
+                panPos = kPolyVoicePan[std::clamp(voiceIdx, 0, kNumVoices - 1)];
+            }
 
             voices[voiceIdx].unisonDetuneSemitones = detuneST;
             voices[voiceIdx].unisonPanPosition = panPos;
@@ -336,7 +382,10 @@ namespace ABD
             if (voices[i].isActive() && voices[i].getRootNote() == midiNoteNumber)
             {
                 voices[i].stopNote(false);
-                voiceAlloc.markSlotReleased(i);
+                // Si la envolvente aún tiene cola audible, NO marcar como slot released inmediatamente,
+                // dejando que el VoiceAllocator aplique el tier 4 (release-phase stealing por menor amplitud).
+                if (!voices[i].isActive())
+                    voiceAlloc.markSlotReleased(i);
             }
         }
     }

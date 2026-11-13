@@ -14,8 +14,8 @@ SynthVoice::SynthVoice()
 
 void SynthVoice::prepare(double newSampleRate)
 {
-    sampleRate = newSampleRate;
-    invSampleRate = (sampleRate > 0.0) ? (1.0 / sampleRate) : 0.0;
+    sampleRate = DSP::validateSampleRate(newSampleRate);
+    invSampleRate = 1.0 / sampleRate;
     cutoffSmoothCoeff = DSP::slewCoeffFromTimeConstant(DSP::kCutoffSmoothTauSec, sampleRate);
     ampSmoothCoeff = DSP::slewCoeffFromTimeConstant(DSP::kAmpSmoothTauSec, sampleRate);
     osc1.prepare(sampleRate);
@@ -24,15 +24,41 @@ void SynthVoice::prepare(double newSampleRate)
 #if DEEP_TARGET_MODEL >= 2
     moogVcf.prepare(sampleRate);
     korgVcf.prepare(sampleRate);
+    lastVcfModel = -1;
+    lastMoogSubMode = -1;
+    lastKorgSubMode = -1;
 #endif
     env1VCA.setSampleRate(sampleRate);
+    env1VCA.reset();
     env2VCF.setSampleRate(sampleRate);
+    env2VCF.reset();
     env3MOD.setSampleRate(sampleRate);
+    env3MOD.reset();
     lfo1.setSampleRate(sampleRate);
+    lfo1.reset();
     lfo2.setSampleRate(sampleRate);
+    lfo2.reset();
     drift.setSampleRate(sampleRate);
+
+    subPhase = 0.0;
+    prevOsc1Phase = 0.0;
+    diagnosticTonePhase = 0.0;
+    prevLfo1Sample = 0.0f;
+    prevLfo2Sample = 0.0f;
     noiseFilterState = 0.0f;
     noiseFilterState2 = 0.0f;
+    smoothedCutoffLvl = params.vcfCutoff;
+    smoothedAmpLevel = 0.0f;
+    stealingFadeGain = 1.0f;
+    portaActive = false;
+    currentMidiNote = -1;
+    lastMidiNote = -1;
+    rootNoteTriggered = -1;
+    lastPoleMode = -1;
+    lastOversample = -1;
+    lastVcfVoicingMode = -1;
+    lastSmoothedCutoffLvl = -1.0f;
+    lastDiagVcfCutoff = -1.0f;
 }
 
 void SynthVoice::setExternalModulation(ModSource source, float value)

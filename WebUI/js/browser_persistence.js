@@ -76,8 +76,9 @@ function createEmptyBank() {
         for (let k = 0; k < 16; k++) {
             defaultUnpacked[223 + k] = k < nameStr.length ? nameStr.charCodeAt(k) : 0x20;
         }
+        defaultUnpacked[19] = 1;
         defaultUnpacked[39] = 255;
-        defaultUnpacked[80] = 0;
+        defaultUnpacked[80] = 204;
         defaultUnpacked[81] = 128;
         defaultUnpacked[82] = 255;
         defaultUnpacked[83] = 64;

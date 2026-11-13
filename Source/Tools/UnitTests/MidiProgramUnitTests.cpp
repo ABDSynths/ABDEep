@@ -120,13 +120,13 @@ private:
             expect (juce::approximatelyEqual (n7, 1.0f));
         }
 
-        beginTest ("PatchByteCodec — bipolar codec (offset 42 vcf_resonance): 128→0.5, 255→1, 0→clamped");
+        beginTest ("PatchByteCodec — bipolar codec (offset 27 osc2_pitch): 128→0.5, 255→1, 0→clamped");
         {
-            // offset 42 = VcfResonance = bipolar (BIPOLAR_BYTES incluye 42)
+            // offset 27 = osc2_pitch = bipolar (vcf_env_depth en offset 42 pasó a unipolar 'value')
             // Fórmula JS: ((raw-128)/127+1)/2 → raw=128 → 0.5, raw=255 → 1, raw=0 → clamped≈0
-            float n128 = PatchByteCodec::rawToNormalized (42, 128);
-            float n255 = PatchByteCodec::rawToNormalized (42, 255);
-            float n0 = PatchByteCodec::rawToNormalized (42, 0);
+            float n128 = PatchByteCodec::rawToNormalized (27, 128);
+            float n255 = PatchByteCodec::rawToNormalized (27, 255);
+            float n0 = PatchByteCodec::rawToNormalized (27, 0);
             expect (juce::approximatelyEqual (n128, 0.5f));
             expect (juce::approximatelyEqual (n255, 1.0f));
             expect (n0 >= 0.0f && n0 <= 1.0f); // clamp garantiza rango

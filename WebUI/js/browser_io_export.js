@@ -49,6 +49,48 @@ window._wireBrowserIOEvents = function() {
     if (fetchHwBtn) {
         fetchHwBtn.addEventListener('click', async () => {
             if (!getBridge() || !getBridge().midiOutput) {
+                if (getBridge() && getBridge().isJuce && typeof getBridge().readFactoryBankFile === 'function') {
+                    const letter = window.currentHwBankLetter || 'A';
+                    try {
+                        const hexStr = await getBridge().readFactoryBankFile(letter);
+                        if (hexStr && typeof hexStr === 'string' && hexStr.length > 0) {
+                            const cleanHex = hexStr.replace(/\s/g, '');
+                            const bytes = new Uint8Array(cleanHex.match(/.{1,2}/g).map(function(byte) { return parseInt(byte, 16); }));
+                            if (bytes.length >= 291) {
+                                const patchSize = 291;
+                                const numPatches = Math.min(128, Math.floor(bytes.length / patchSize));
+                                const bankName = 'Factory Bank ' + letter;
+                                if (!window.loadedBanks[bankName]) { window.loadedBanks[bankName] = window.createEmptyBank(); }
+                                if (!window.hardwareBanks[letter]) { window.hardwareBanks[letter] = window.createEmptyBank(); }
+                                for (let i = 0; i < numPatches; i++) {
+                                    const offset = i * patchSize;
+                                    const packedPayload = bytes.slice(offset + 10, offset + 288);
+                                    const unpackedBytes = window.unpack7to8(packedPayload);
+                                    const patchName = window.extractNameFromRawSysex(bytes, offset) || ('Factory Patch ' + (i + 1));
+                                    window.loadedBanks[bankName][i] = {
+                                        index: i,
+                                        name: patchName,
+                                        unpackedBytes: unpackedBytes,
+                                        meta: window.createDefaultMeta()
+                                    };
+                                    window.hardwareBanks[letter][i] = {
+                                        index: i,
+                                        name: patchName,
+                                        unpackedBytes: new Uint8Array(unpackedBytes),
+                                        meta: window.createDefaultMeta()
+                                    };
+                                }
+                                _fetchBankProgress = numPatches;
+                                _fetchBankTotal = 128;
+                                _onFetchComplete();
+                                return;
+                            }
+                        }
+                    } catch (e) {
+                        const Logger = globalThis.Logger || console;
+                        Logger.warn('[BankDump] Native bank reload fallback failed:', e);
+                    }
+                }
                 alert('Conexi\u00F3n MIDI no disponible. Aseg\u00FArate de configurar los puertos en Settings.');
                 return;
             }

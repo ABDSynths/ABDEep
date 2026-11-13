@@ -148,8 +148,9 @@ public:
         {
             // Contrato: un delay nunca deja pasar la entrada; el impulso solo reaparece
             // transcurrido el tiempo de retardo. (type 13 = Delay, docs/deepmind_fx.md)
-            constexpr int kLen = 120000;                 // 2.72 s — cubre delay máx (2 s)
-            constexpr int kDelaySamp = 88200;            // 2000 ms @ 44.1 kHz
+            // Calibrado con hardware DeepMind 12: con Time=1.0 y Factor=1.0 el retardo maestro es ~609.4 ms (26874 muestras @ 44.1 kHz).
+            constexpr int kLen = 60000;
+            constexpr int kDelaySamp = 26874;            // ~609.4 ms @ 44.1 kHz
             constexpr int kBlockSamp = 256;
 
             juce::AudioBuffer<float> in(2, kLen);
@@ -162,7 +163,7 @@ public:
             FXSlot slot;
             slot.setType(13);
             slot.prepare(kTestSampleRate, kBlockSamp);
-            slot.setParameter(1, 1.0f);    // time = 2000 ms
+            slot.setParameter(1, 1.0f);    // time = max maestro
             slot.setParameter(2, 0.0f);    // mode = ST (L/R independiente)
             slot.setParameter(9, 0.0f);    // feedL = 0
             slot.setParameter(10, 0.0f);   // feedR = 0

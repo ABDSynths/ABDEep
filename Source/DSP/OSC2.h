@@ -26,6 +26,16 @@ namespace ABD
         float nextSample() override;
         void resetPhase() override { phase = 0.0; }
         double getPhase() const override { return phase; }
+        double getPhaseInc() const noexcept { return phaseInc; }
+        void syncPhase(double newPhase) noexcept
+        {
+            if (!std::isfinite(newPhase))
+            {
+                phase = 0.0;
+                return;
+            }
+            phase = newPhase - std::floor(newPhase);
+        }
 
     private:
         double currentSampleRate = 44100.0;

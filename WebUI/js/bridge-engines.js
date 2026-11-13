@@ -14,6 +14,7 @@
  * el software es el que sonariza y los motores locales SÍ deben ejecutarse.
  */
 DualMidiBridge.prototype._isSimulatorMode = function() {
+    if (this.isJuce) { return false; }
     const w = globalThis.wasmBridge;
     if (!w || typeof w.getMode !== 'function') { return true; } // fallback: preserva comportamiento actual
     return w.getMode() !== 'deepmind_hw_controller';

@@ -17,7 +17,7 @@ window._findMatchingFxPreset = function(typeVal, gain, params, presetList) {
     if (!Array.isArray(presetList)) { return false; }
     for (let i = 0; i < presetList.length; i++) {
         const p = presetList[i];
-        if (Math.round(p.type * 56) === typeVal) {
+        if (Math.round(p.type * 49) === typeVal) {
             if (Math.abs(p.gain - gain) > 0.03) { continue; }
             let match = true;
             for (let j = 0; j < 12; j++) {

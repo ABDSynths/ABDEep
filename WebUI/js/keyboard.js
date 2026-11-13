@@ -199,7 +199,7 @@ function initKeyboardAndWheels() {
             if (!b) { return; }
             const curvedVelocity = hostVelocityCurve(velocity);
 
-            if (b._seqEngine && (b.parameterCache['seq_enable'] || 0) > 0.5) {
+            if (!b.isJuce && b._seqEngine && (b.parameterCache['seq_enable'] || 0) > 0.5) {
                 b._seqEngine.addHeldNote(note, curvedVelocity);
             }
 
@@ -213,7 +213,7 @@ function initKeyboardAndWheels() {
                 if (handled) { return; }
             }
 
-            if (b._arpEngine && (b.parameterCache['arp_enable'] || 0) > 0.5) {
+            if (!b.isJuce && b._arpEngine && (b.parameterCache['arp_enable'] || 0) > 0.5) {
                 b._arpEngine.addHeldNote(note, curvedVelocity);
                 return;
             }
@@ -224,7 +224,7 @@ function initKeyboardAndWheels() {
             const b = bridge();
             if (!b) { return; }
 
-            if (b._seqEngine && (b.parameterCache['seq_enable'] || 0) > 0.5) {
+            if (!b.isJuce && b._seqEngine && (b.parameterCache['seq_enable'] || 0) > 0.5) {
                 b._seqEngine.removeHeldNote(note);
             }
 
@@ -235,7 +235,7 @@ function initKeyboardAndWheels() {
                 window._stopChordMemory(note);
             }
 
-            if (b._arpEngine && (b.parameterCache['arp_enable'] || 0) > 0.5) {
+            if (!b.isJuce && b._arpEngine && (b.parameterCache['arp_enable'] || 0) > 0.5) {
                 b._arpEngine.removeHeldNote(note);
                 return;
             }

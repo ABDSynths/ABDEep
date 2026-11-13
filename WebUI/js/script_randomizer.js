@@ -17,10 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const type = archetypes[Math.floor(Math.random() * archetypes.length)];
 
             // 2. Efectos musicales seguros (evitar Pitch Shifters extremos, RingMod o Vocoder en aleatorio)
-            const musicalFxTypes = [0, 1, 2, 3, 4, 10, 11, 13, 14, 17, 18, 20, 22, 27, 30, 37, 40]; // Reverbs, Chorus, Delays, EQ
+            const musicalFxTypes = [0, 1, 2, 3, 4, 10, 11, 13, 14, 17, 18, 20, 22, 27, 30]; // Reverbs, Chorus, Delays, EQ
             const pickFx = () => {
                 const id = musicalFxTypes[Math.floor(Math.random() * musicalFxTypes.length)];
-                return id / 56.0;
+                return id / 49.0;
             };
 
             const musicalRanges = {
@@ -28,9 +28,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 'osc1_saw_enable': (type === 'bass' || type === 'lead' || Math.random() > 0.4) ? 1.0 : 0.0,
                 'osc1_square_enable': Math.random() > 0.5 ? 1.0 : 0.0,
                 'osc1_pwm_amount': 0.1 + Math.random() * 0.4,
-                'osc1_pitch_mod': Math.random() * 0.05, // Modulación sutil de afinación (afinación limpia)
+                'osc1_pitch_mod': 0.0, // Sin vibrato permanente por defecto; se controla por ModWheel/Aftertouch
                 'osc1_range': type === 'bass' ? 0.0 : (type === 'lead' || type === 'keys' ? 0.5 : Math.floor(Math.random() * 3) / 2.0),
-                'osc1_pm_source': 0.0, // PM desactivado por defecto en random para evitar ruidos de disonancia
+                'osc1_pm_source': 0.0, // LFO 1 (modulable por ModWheel/Aftertouch)
                 'osc1_pwm_source': Math.random() > 0.5 ? 0.2 : 0.0,
                 'osc1_pm_mode': 0.0,
                 'osc1_lfo_aftertouch': Math.random() * 0.1,
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 'osc2_pitch': 0.5, // Octava fundamental estable por defecto
                 'osc2_tone_mod': Math.random() * 0.4,
                 'osc2_level': type === 'bass' ? 0.3 : 0.5 + Math.random() * 0.4,
-                'osc2_pitch_mod': Math.random() * 0.05,
+                'osc2_pitch_mod': 0.0, // Sin vibrato permanente por defecto; se controla por ModWheel/Aftertouch
                 'osc2_range': type === 'bass' ? 0.0 : 0.5,
                 'osc2_pm_source': 0.0,
                 'osc2_tpm_source': 0.0,
@@ -183,10 +183,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const maxModSlots = (window.appMode === 'advanced') ? 32 : 8;
             for (let s = 1; s <= maxModSlots; s++) {
                 if (s <= 2 && Math.random() > 0.5) {
-                    // Ruteos musicales clásicos (ej. LFO1 -> Cutoff o Velocity -> Env Depth)
-                    musicalRanges['mod_matrix_slot' + s + '_src'] = 0.1; 
-                    musicalRanges['mod_matrix_slot' + s + '_dest'] = 0.2;
-                    musicalRanges['mod_matrix_slot' + s + '_depth'] = 0.1 + Math.random() * 0.3;
+                    // Ruteos musicales clásicos: ModWheel (2/22) -> VCF Freq (17/129) con profundidad positiva moderada
+                    musicalRanges['mod_matrix_slot' + s + '_src'] = 2 / 22.0;
+                    musicalRanges['mod_matrix_slot' + s + '_dest'] = 17 / 129.0;
+                    musicalRanges['mod_matrix_slot' + s + '_depth'] = 0.5 + Math.random() * 0.25;
                 } else {
                     musicalRanges['mod_matrix_slot' + s + '_src'] = 0.0;
                     musicalRanges['mod_matrix_slot' + s + '_dest'] = 0.0;

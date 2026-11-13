@@ -144,28 +144,28 @@ describe('MOD_SOURCES — Modulation Source array', function() {
         expect(MOD_SOURCES[2]).toBe('Mod Wheel');
     });
 
-    it('index 7 is "LFO 1"', function() {
-        expect(MOD_SOURCES[7]).toBe('LFO 1');
+    it('index 6 is "LFO 1"', function() {
+        expect(MOD_SOURCES[6]).toBe('LFO 1');
     });
 
-    it('index 11 is "Env 3"', function() {
-        expect(MOD_SOURCES[11]).toBe('Env 3');
+    it('index 10 is "Env 3"', function() {
+        expect(MOD_SOURCES[10]).toBe('Env 3');
     });
 
-    it('index 14 is "Note Off Vel"', function() {
-        expect(MOD_SOURCES[14]).toBe('Note Off Vel');
+    it('index 12 is "Note Vel"', function() {
+        expect(MOD_SOURCES[12]).toBe('Note Vel');
     });
 
-    it('index 15 is "Ctrl Seq"', function() {
-        expect(MOD_SOURCES[15]).toBe('Ctrl Seq');
+    it('index 13 is "Ctrl Seq"', function() {
+        expect(MOD_SOURCES[13]).toBe('Ctrl Seq');
     });
 
-    it('index 24 is "CC Z (117)", el ultimo codigo que el hardware alcanza', function() {
-        expect(MOD_SOURCES[24]).toBe('CC Z (117)');
+    it('index 22 is "CC Z (117)", el ultimo codigo que el hardware alcanza', function() {
+        expect(MOD_SOURCES[22]).toBe('CC Z (117)');
     });
 
-    it('la tabla tiene 25 fuentes oficiales del hardware (indices 0..24)', function() {
-        expect(MOD_SOURCES.length).toBe(25);
+    it('la tabla tiene 23 fuentes oficiales del hardware (indices 0..22)', function() {
+        expect(MOD_SOURCES.length).toBe(23);
     });
 
     it('all items are strings', function() {
@@ -176,11 +176,8 @@ describe('MOD_SOURCES — Modulation Source array', function() {
 });
 
 describe('MOD_DESTINATIONS — Modulation Destination base array', function() {
-    it('has 73 items (the synthesis block, 0-72)', function() {
-        // 73, no 74. El bloque de sintesis del manual acaba en el 72 ('Seq
-        // Slew'); lo que hay de 73 en adelante es meta-modulacion y efectos, y
-        // lo anade `FULL_MOD_DESTINATIONS` con su propia cuenta.
-        expect(MOD_DESTINATIONS.length).toBe(73);
+    it('has 70 items (the synthesis block, 0-69)', function() {
+        expect(MOD_DESTINATIONS.length).toBe(70);
     });
 
     it('index 0 is "None"', function() {
@@ -191,27 +188,25 @@ describe('MOD_DESTINATIONS — Modulation Destination base array', function() {
         expect(MOD_DESTINATIONS[9]).toBe('OSC 1+2 Pitch');
     });
 
-    it('index 20 is "VCF Freq"', function() {
-        expect(MOD_DESTINATIONS[20]).toBe('VCF Freq');
+    it('index 17 is "VCF Freq"', function() {
+        expect(MOD_DESTINATIONS[17]).toBe('VCF Freq');
     });
 
-    it('index 59 is "VCA All"', function() {
-        expect(MOD_DESTINATIONS[59]).toBe('VCA All');
+    it('index 56 is "VCA All"', function() {
+        expect(MOD_DESTINATIONS[56]).toBe('VCA All');
     });
 
-    it('index 60 is "VCA Active"', function() {
-        expect(MOD_DESTINATIONS[60]).toBe('VCA Active');
+    it('index 57 is "VCA Active"', function() {
+        expect(MOD_DESTINATIONS[57]).toBe('VCA Active');
     });
 
-    it('index 71 is "Arp Gate"', function() {
-        expect(MOD_DESTINATIONS[71]).toBe('Arp Gate');
+    it('index 68 is "Arp Gate"', function() {
+        expect(MOD_DESTINATIONS[68]).toBe('Arp Gate');
     });
 
-    it('el ultimo es "Seq Slew" en el 72, y el 73 ya no es de esta lista', function() {
-        // El 73 fue `Fx 1 Level` con el comentario `// ID 129`: el nombre del
-        // 129 viviendo en el 73. Ese nombre es el del 129 y solo del 129.
-        expect(MOD_DESTINATIONS[72]).toBe('Seq Slew');
-        expect(MOD_DESTINATIONS[73]).toBeUndefined();
+    it('el ultimo es "Seq Slew" en el 69, y el 70 ya no es de esta lista', function() {
+        expect(MOD_DESTINATIONS[69]).toBe('Seq Slew');
+        expect(MOD_DESTINATIONS[70]).toBeUndefined();
     });
 
     it('no duplicate entries', function() {
@@ -226,32 +221,27 @@ describe('MOD_DESTINATIONS — Modulation Destination base array', function() {
 describe('FULL_MOD_DESTINATIONS — el rango entero del byte de destino', function() {
     const full = FULL_MOD_DESTINATIONS;
 
-    it('has 133 items (indices 0-132)', function() {
-        expect(full.length).toBe(133);
+    it('has 130 items (indices 0-129)', function() {
+        expect(full.length).toBe(130);
     });
 
-    it('copies MOD_DESTINATIONS items for indices 0-72', function() {
+    it('copies MOD_DESTINATIONS items for indices 0-69', function() {
         for (let i = 0; i < MOD_DESTINATIONS.length; i++) {
             expect(full[i]).toBe(MOD_DESTINATIONS[i]);
         }
     });
 
-    it('73-80 son la profundidad de los ocho buses', function() {
-        // Antes eran ocho rellenos `Dest N`: el bloque de fx de ocho destinos
-        // ocupaba justo aqui y el 73 era `Fx 1 Level`, el nombre del 129.
-        for (let i = 73; i <= 80; i++) {
-            expect(full[i]).toBe('Mod ' + (i - 72) + ' Depth');
+    it('70-77 son la profundidad de los ocho buses', function() {
+        for (let i = 70; i <= 77; i++) {
+            expect(full[i]).toBe('Mod ' + (i - 69) + ' Depth');
         }
     });
 
-    it('81-128 son los cuarenta y ocho parametros de efecto, por la cuenta del manual', function() {
-        // El codigo NO se lee de la tabla: se cuenta como lo cuenta el manual,
-        // `80 + (hueco - 1) * 12 + parametro`. Si alguien cambia el 12 por otro
-        // numero en el enum, este test lo ve.
+    it('78-125 son los cuarenta y ocho parametros de efecto, por la cuenta del manual', function() {
         let contados = 0;
         for (let hueco = 1; hueco <= 4; hueco++) {
             for (let param = 1; param <= 12; param++) {
-                expect(full[80 + (hueco - 1) * 12 + param]).toBe(
+                expect(full[77 + (hueco - 1) * 12 + param]).toBe(
                     'FX ' + hueco + ' Param ' + param,
                 );
                 contados++;
@@ -260,11 +250,11 @@ describe('FULL_MOD_DESTINATIONS — el rango entero del byte de destino', functi
         expect(contados).toBe(48);
     });
 
-    it('129-132 son los cuatro niveles de hueco', function() {
-        expect(full[129]).toBe('FX 1 Level');
-        expect(full[130]).toBe('FX 2 Level');
-        expect(full[131]).toBe('FX 3 Level');
-        expect(full[132]).toBe('FX 4 Level');
+    it('126-129 son los cuatro niveles de hueco', function() {
+        expect(full[126]).toBe('FX 1 Level');
+        expect(full[127]).toBe('FX 2 Level');
+        expect(full[128]).toBe('FX 3 Level');
+        expect(full[129]).toBe('FX 4 Level');
     });
 
     it('ningun codigo se queda con el nombre de relleno `Dest N`', function() {
@@ -314,8 +304,8 @@ describe('syncModMatrixUIFromState — slot synchronization logic', function() {
     });
 
     it('reads src/dest/depth from parameterCache', function() {
-        mockBridge.parameterCache['mod_matrix_slot1_src'] = 7 / 22.0; // codigo 7 = LFO 1
-        mockBridge.parameterCache['mod_matrix_slot1_dest'] = 20 / 129.0; // VCF Freq
+        mockBridge.parameterCache['mod_matrix_slot1_src'] = 6 / 22.0; // codigo 6 = LFO 1
+        mockBridge.parameterCache['mod_matrix_slot1_dest'] = 17 / 129.0; // codigo 17 = VCF Freq
         mockBridge.parameterCache['mod_matrix_slot1_depth'] = 0.75;
 
         results = syncModMatrixUIFromState(mockBridge, null);
@@ -333,8 +323,8 @@ describe('syncModMatrixUIFromState — slot synchronization logic', function() {
         mockBridge._currentActiveBank = 'User Bank';
         mockBridge._currentActivePatchIndex = 0;
         const b = mockBridge._loadedBanks['User Bank'][0].unpackedBytes;
-        b[93] = 7;  // Slot1 src = 7 → 7/22 ≈ 0.318 → idx 7 → LFO 1
-        b[94] = 20; // Slot1 dest = 20 → 20/129 ≈ 0.155 → idx 20 → VCF Freq
+        b[93] = 6;  // Slot1 src = 6 → 6/22 → idx 6 → LFO 1
+        b[94] = 17; // Slot1 dest = 17 → 17/129 → idx 17 → VCF Freq
         b[95] = 191; // Slot1 depth = 191 → 191/255 ≈ 0.749
 
         results = syncModMatrixUIFromState(mockBridge, null);
@@ -388,7 +378,7 @@ describe('syncModMatrixUIFromState — slot synchronization logic', function() {
 
     it('handles missing loadedBanks gracefully', function() {
         mockBridge._loadedBanks = null;
-        mockBridge.parameterCache['mod_matrix_slot1_src'] = 7 / 22.0;
+        mockBridge.parameterCache['mod_matrix_slot1_src'] = 6 / 22.0;
         results = syncModMatrixUIFromState(mockBridge, null);
         expect(results[1].srcName).toBe('LFO 1');
     });
@@ -410,11 +400,9 @@ describe('initModMatrix — DOMContentLoaded wiring', function() {
     });
 
     it('MOD_DESTINATIONS has correct first and last', function() {
-        // El ultimo del bloque de sintesis es el 72. El `Fx 1 Level` de antes
-        // vivia en el 73 con el comentario `// ID 129`, y ese nombre es el del
-        // 129: en la tabla entera esta en el 129, y solo ahi.
         expect(MOD_DESTINATIONS[0]).toBe('None');
         expect(MOD_DESTINATIONS[MOD_DESTINATIONS.length - 1]).toBe('Seq Slew');
-        expect(FULL_MOD_DESTINATIONS[129]).toBe('FX 1 Level');
+        expect(FULL_MOD_DESTINATIONS[126]).toBe('FX 1 Level');
+        expect(FULL_MOD_DESTINATIONS[129]).toBe('FX 4 Level');
     });
 });

@@ -141,24 +141,30 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
     lfo2.setDelayScale(std::max(0.01f, 1.0f + lfo2DelayMod));
     lfo2.setSlewScale(std::max(0.0f, 1.0f + lfo2SlewMod));
 
-    env1VCA.setSustainOffset(matrix.getModulationValue(ModDestination::kEnv1Sustain, modSources));
-    env2VCF.setSustainOffset(matrix.getModulationValue(ModDestination::kEnv2Sustain, modSources));
-    env3MOD.setSustainOffset(matrix.getModulationValue(ModDestination::kEnv3Sustain, modSources));
+    const float allSusMod = matrix.getModulationValue(static_cast<ModDestination>(24), modSources);
+    env1VCA.setSustainOffset(allSusMod + matrix.getModulationValue(ModDestination::kEnv1Sustain, modSources));
+    env2VCF.setSustainOffset(allSusMod + matrix.getModulationValue(ModDestination::kEnv2Sustain, modSources));
+    env3MOD.setSustainOffset(allSusMod + matrix.getModulationValue(ModDestination::kEnv3Sustain, modSources));
 
-    auto stageTimeScale = [&](Envelope::Stage st, ModDestination kAtt, ModDestination kDec, ModDestination kRel) noexcept -> float
+    const float allEnvRatesMod = matrix.getModulationValue(static_cast<ModDestination>(21), modSources);
+    const float allAttackMod   = matrix.getModulationValue(static_cast<ModDestination>(22), modSources);
+    const float allDecayMod    = matrix.getModulationValue(static_cast<ModDestination>(23), modSources);
+    const float allRelMod      = matrix.getModulationValue(static_cast<ModDestination>(25), modSources);
+
+    auto stageTimeScale = [&](Envelope::Stage st, ModDestination kAtt, ModDestination kDec, ModDestination kRel, ModDestination kEnvRates) noexcept -> float
     {
-        float timeMod = 0.0f;
-        if (st == Envelope::Stage::kAttack)       timeMod = matrix.getModulationValue(kAtt, modSources);
-        else if (st == Envelope::Stage::kDecay)   timeMod = matrix.getModulationValue(kDec, modSources);
-        else if (st == Envelope::Stage::kRelease) timeMod = matrix.getModulationValue(kRel, modSources);
+        float timeMod = allEnvRatesMod + matrix.getModulationValue(kEnvRates, modSources);
+        if (st == Envelope::Stage::kAttack)       timeMod += allAttackMod + matrix.getModulationValue(kAtt, modSources);
+        else if (st == Envelope::Stage::kDecay)   timeMod += allDecayMod  + matrix.getModulationValue(kDec, modSources);
+        else if (st == Envelope::Stage::kRelease) timeMod += allRelMod    + matrix.getModulationValue(kRel, modSources);
         // En hardware un amount positivo alarga la etapa (menor scale = fase más lenta)
         return (timeMod != 0.0f) ? ABD::DSP::fastExp2(-timeMod * 2.0f) : 1.0f;
     };
 
     float driftEnvScale = 1.0f + (drift.getEnvTimeDrift() + staticEnvTimeOffset) * cal.transfer.envelopes.driftToTimeScale;
-    env1VCA.setTimeScale(driftEnvScale * stageTimeScale(env1VCA.getCurrentStage(), ModDestination::kEnv1Attack, ModDestination::kEnv1Decay, ModDestination::kEnv1Release));
-    env2VCF.setTimeScale(driftEnvScale * stageTimeScale(env2VCF.getCurrentStage(), ModDestination::kEnv2Attack, ModDestination::kEnv2Decay, ModDestination::kEnv2Release));
-    env3MOD.setTimeScale(driftEnvScale * stageTimeScale(env3MOD.getCurrentStage(), ModDestination::kEnv3Attack, ModDestination::kEnv3Decay, ModDestination::kEnv3Release));
+    env1VCA.setTimeScale(driftEnvScale * stageTimeScale(env1VCA.getCurrentStage(), ModDestination::kEnv1Attack, ModDestination::kEnv1Decay, ModDestination::kEnv1Release, static_cast<ModDestination>(26)));
+    env2VCF.setTimeScale(driftEnvScale * stageTimeScale(env2VCF.getCurrentStage(), ModDestination::kEnv2Attack, ModDestination::kEnv2Decay, ModDestination::kEnv2Release, static_cast<ModDestination>(27)));
+    env3MOD.setTimeScale(driftEnvScale * stageTimeScale(env3MOD.getCurrentStage(), ModDestination::kEnv3Attack, ModDestination::kEnv3Decay, ModDestination::kEnv3Release, static_cast<ModDestination>(28)));
 
     // Sincronizar loop mode desde params (puede cambiar mid-note vía updateParameters)
     env1VCA.setLoopMode(params.env1TriggerMode == 3);
@@ -210,9 +216,9 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
     if (diagnosticTonePoint == 4 || diagnosticTonePoint == 5)
     {
         diagSample = std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * diagnosticTonePhase)) * diagnosticToneLevel;
-        diagnosticTonePhase += static_cast<double>(diagnosticToneFreqHz) * invSampleRate;
-        if (diagnosticTonePhase >= 1.0)
-            diagnosticTonePhase -= 1.0;
+        const double diagDt = std::clamp(static_cast<double>(diagnosticToneFreqHz) * invSampleRate, 0.0, 0.49);
+        diagnosticTonePhase += diagDt;
+        diagnosticTonePhase -= std::floor(diagnosticTonePhase);
     }
 
     if (diagnosticTonePoint == 4) // Pre-Filter (Post-Osc)
@@ -251,6 +257,8 @@ void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample
         // segmentado (sample-accurate MIDI) la voz procesa tramos [startSample, ...),
         // por lo que el índice absoluto es startSample + sample.
         float s = processSample(matrix, startSample + sample, engineGlobalLfo1, engineGlobalLfo2, controlSeqBuffer);
+        if (!std::isfinite(s))
+            s = 0.0f;
         
         // Panorámica: base desde Unison stacking + modulaciones (kAmpPan y kAmpPanSpread)
         float spreadMod = matrix.getModulationValue(ModDestination::kAmpPanSpread, modSources);

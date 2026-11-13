@@ -219,7 +219,10 @@ function initSettingsModals() {
                 }
             }
             const modal = document.getElementById('about-modal-backdrop');
-            if (modal) { modal.style.display = 'none'; }
+            if (modal) {
+                modal.hidden = true;
+                modal.classList.remove('is-active');
+            }
         }
 
         // Close Settings

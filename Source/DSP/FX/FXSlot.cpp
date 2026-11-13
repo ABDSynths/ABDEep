@@ -6,17 +6,23 @@ namespace ABD
     FXSlot::FXSlot()
     {
         std::fill(std::begin(params), std::end(params), 0.5f);
+        for (int t = 1; t <= kMaxEffectType; ++t)
+            effectPool[static_cast<size_t>(t)] = createEffect(t);
     }
 
     void FXSlot::prepare(double newSampleRate, int samplesPerBlock)
     {
-        lastSampleRate = newSampleRate;
-        lastSamplesPerBlock = samplesPerBlock;
-        if (effect)
-            effect->prepare(newSampleRate, samplesPerBlock);
+        lastSampleRate = (std::isfinite(newSampleRate) && newSampleRate > 1000.0) ? newSampleRate : 44100.0;
+        lastSamplesPerBlock = std::max(samplesPerBlock, 4096);
+        for (int t = 1; t <= kMaxEffectType; ++t)
+        {
+            if (effectPool[static_cast<size_t>(t)] != nullptr)
+                effectPool[static_cast<size_t>(t)]->prepare(lastSampleRate, lastSamplesPerBlock);
+        }
+        if (effect != nullptr)
+            syncParameters();
         buffersPrepared = false;
-        if (samplesPerBlock > 0)
-            prepareBuffers(2, samplesPerBlock);
+        prepareBuffers(2, lastSamplesPerBlock);
     }
 
     void FXSlot::prepareBuffers(int numChannels, int numSamples)
@@ -25,28 +31,28 @@ namespace ABD
             && wetBuffer.getNumChannels() >= numChannels)
             return; // Ya preparado y suficientemente grande
         
-        wetBuffer.setSize(numChannels, numSamples, false, true, true);
+        wetBuffer.setSize(numChannels, std::max(numSamples, 4096), false, true, true);
         buffersPrepared = true;
     }
 
     void FXSlot::setType(int newType)
     {
         newType = std::clamp(newType, 0, 56);
-        if (newType == type && effect)
+        if (newType == type && ((newType == 0 && effect == nullptr) || (newType != 0 && effect != nullptr)))
             return; // Mismo tipo, no recrear
         
         type = newType;
         
         if (type == 0)
         {
-            effect.reset(); // Bypass
+            effect = nullptr; // Bypass (sin liberar el pool en el hilo de audio)
             return;
         }
         
-        effect = createEffect(type);
-        if (effect)
+        effect = effectPool[static_cast<size_t>(type)].get();
+        if (effect != nullptr)
         {
-            effect->prepare(lastSampleRate, lastSamplesPerBlock); // Auto-prepare with stored values
+            effect->reset();
             syncParameters();
         }
     }
@@ -152,8 +158,9 @@ namespace ABD
                 // es lo que hace que un LFO en la ganancia no de escalones: el
                 // mismo bucle que ya recorre el bloque, sin trabajo nuevo.
                 const float nivel = gain * (1.0f + (levelMod != nullptr ? levelMod[s] : 0.0f));
+                const float wetSample = std::isfinite(wet[s]) ? wet[s] : 0.0f;
 
-                out[s] = dry[s] * (1.0f - mix) + wet[s] * mix * std::max(0.0f, nivel);
+                out[s] = dry[s] * (1.0f - mix) + wetSample * mix * std::max(0.0f, nivel);
             }
         }
     }

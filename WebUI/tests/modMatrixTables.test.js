@@ -591,10 +591,10 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
       const full = tables.FULL_MOD_DESTINATIONS;
       const entries = dsp.destEntries;
 
-      // Arp y Secuenciador en 71 y 72
-      expect(full[71]).toBe('Arp Gate');
+      // Arp y Secuenciador en 68 y 69 de la tabla hardware (71 y 72 en el enum interno C++)
+      expect(full[68]).toBe('Arp Gate');
       expect(entries.porCodigo.get(71)).toBe('kArpGate');
-      expect(full[72]).toBe('Seq Slew');
+      expect(full[69]).toBe('Seq Slew');
       expect(entries.porCodigo.get(72)).toBe('kSeqSlew');
 
       // Los ocho de FX en el enum C++ (74-81)
@@ -607,26 +607,21 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
       expect(entries.porCodigo.get(80)).toBe('kFx3Level');
       expect(entries.porCodigo.get(81)).toBe('kFx4Level');
 
-      // Y el nombre que el usuario VE, no solo el codigo. El enum de arriba
-      // fija el codigo; esto fija la etiqueta. Sin estas lineas el banco de
-      // mutaciones cazaba 0 tests al renombrar `FX 1 Level` en la tabla: no
-      // habia ninguna guarda que comparara el nombre mostrado, solo el codigo.
-      // Estos cuatro viven en 129-132 porque el nivel de cada hueco se guarda en
-      // su propio codigo (FX_LEVEL_DESTINATIONS), no en el 78-81 del enum.
-      expect(full[129]).toBe('FX 1 Level');
-      expect(full[130]).toBe('FX 2 Level');
-      expect(full[131]).toBe('FX 3 Level');
-      expect(full[132]).toBe('FX 4 Level');
+      // Estos cuatro viven en 126-129 en el byte del hardware (FX_LEVEL_DESTINATIONS)
+      expect(full[126]).toBe('FX 1 Level');
+      expect(full[127]).toBe('FX 2 Level');
+      expect(full[128]).toBe('FX 3 Level');
+      expect(full[129]).toBe('FX 4 Level');
 
-      // MOD_DESTINATIONS tiene 73 elementos de sintesis base (0-72)
-      expect(tables.MOD_DESTINATIONS.length).toBe(73);
+      // MOD_DESTINATIONS tiene 70 elementos de sintesis base (0-69)
+      expect(tables.MOD_DESTINATIONS.length).toBe(70);
     });
 
     it('los destinos que el manual no nombra no se inventan', () => {
       const full = tables.FULL_MOD_DESTINATIONS;
       const entradas = dsp.destEntries;
 
-      expect(full.length).toBe(133);
+      expect(full.length).toBe(130);
 
       for (let codigo = 0; codigo < full.length; codigo++) {
         expect(full[codigo], `el codigo ${codigo} no tiene nombre`).not.toBe(`Dest ${codigo}`);

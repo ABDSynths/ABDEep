@@ -78,9 +78,11 @@ namespace DSP
      */
     inline float filterKeyTrackRatio(float freqHz, float referenceHz, float keyTrackAmount)
     {
-        if (keyTrackAmount <= 0.0f || freqHz <= 0.0f || referenceHz <= 0.0f)
+        if (!(keyTrackAmount > 0.0f) || !(freqHz > 0.0f) || !(referenceHz > 0.0f))
             return 1.0f;
-        return std::pow(freqHz / referenceHz, keyTrackAmount);
+        const float safeRatio = std::clamp(freqHz / referenceHz, 0.001f, 1000.0f);
+        const float safeExp = std::clamp(keyTrackAmount, 0.0f, 4.0f);
+        return std::pow(safeRatio, safeExp);
     }
 
     /**
@@ -158,8 +160,11 @@ namespace DSP
      */
     inline float masterSoftClip(float x, float headroom)
     {
-        const float inv = 1.0f / headroom;
-        return headroom * std::tanh(x * inv);
+        if (!std::isfinite(x))
+            return 0.0f;
+        const float safeHeadroom = (std::isfinite(headroom) && headroom > 0.01f) ? headroom : 1.0f;
+        const float inv = 1.0f / safeHeadroom;
+        return safeHeadroom * std::tanh(x * inv);
     }
 
     // Master soft-clip headroom mapping (SynthEngine master bus, F3-4):
@@ -198,7 +203,7 @@ namespace DSP
 
     inline double validateSampleRate(double sr) noexcept
     {
-        return (sr > kMinSampleRate) ? sr : kDefaultSampleRate;
+        return (std::isfinite(sr) && sr > kMinSampleRate) ? sr : kDefaultSampleRate;
     }
 
 } // namespace DSP

@@ -45,7 +45,7 @@ function syncFxModalUI() {
         if (typeof window._readFxParamValue !== 'function') {continue;}
         const offsetType = i === 1 ? 166 : (i === 2 ? 179 : (i === 3 ? 192 : 205));
         const typeValNormalized = window._readFxParamValue('fx' + i + '_type', offsetType, 0.0);
-        const typeVal = Math.round(typeValNormalized * 56.0);
+        const typeVal = Math.round(typeValNormalized * 49.0);
 
         const selectEl = document.querySelector('.fx-type-select[data-slot="' + i + '"]');
         if (selectEl) {selectEl.value = typeVal;}

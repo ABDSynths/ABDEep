@@ -240,9 +240,15 @@ juce::WebBrowserComponent::Options addPluginNativeFunctions (
             {
                 auto info = u->getLastUpdateInfo();
                 result->setProperty ("currentVersion", u->getCurrentVersion());
-                result->setProperty ("isUpdateAvailable", u->isUpdateAvailable());
-                result->setProperty ("latestVersion", info.version.isNotEmpty() ? info.version : u->getCurrentVersion());
-                result->setProperty ("downloadUrl", info.downloadUrl);
+                if (info.version.isNotEmpty() || info.checkFailed)
+                {
+                    result->setProperty ("isUpdateAvailable", u->isUpdateAvailable());
+                    result->setProperty ("latestVersion", info.version.isNotEmpty() ? info.version : u->getCurrentVersion());
+                    result->setProperty ("downloadUrl", info.downloadUrl);
+                    result->setProperty ("releaseNotes", info.releaseNotes);
+                    result->setProperty ("checkFailed", info.checkFailed);
+                    result->setProperty ("errorMessage", info.errorMessage);
+                }
             }
             completion (juce::var (result.get()));
         })

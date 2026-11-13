@@ -7,11 +7,13 @@ namespace ABD
 // ========== Internal: calculate glide rate from portaTime and portaMode ==========
 static float calcGlideRate(float portaTime, int portaMode, float intervalSemitones, float sampleRate)
 {
+    (void) intervalSemitones;
     // portaTime=0 → instant (rate=1.0). portaTime=1 → tau=5s exponential glide
-    if (portaTime <= 0.0f)
+    if (!(portaTime > 0.0f) || !(sampleRate > 0.0f))
         return 1.0f;
 
     float tau = portaTime * 5.0f;  // time constant: 0→0s, 1→5s
+    const float denomSamples = std::max(1.0f, tau * sampleRate);
 
     bool isFixRate = (portaMode == 2 || portaMode == 3 || (portaMode >= 6 && portaMode <= 13));
 
@@ -19,18 +21,18 @@ static float calcGlideRate(float portaTime, int portaMode, float intervalSemiton
     {
         // Linear interpolation: constant semitones per sample
         // Normalized so a 12-semitone interval takes tau seconds
-        float ratePerSample = 12.0f / (tau * sampleRate);
-        return ratePerSample;
+        float ratePerSample = 12.0f / denomSamples;
+        return std::clamp(ratePerSample, 0.0f, 128.0f);
     }
 
     // Exponential modes (0,1,4,5): rate is multiplier on remaining distance
-    float rate = 1.0f - std::exp(-1.0f / (tau * sampleRate));
+    float rate = 1.0f - std::exp(-1.0f / denomSamples);
 
     // Exp modes (4, 5): quadratic curve for exponential feel (starts slow, ends fast)
     if (portaMode == 4 || portaMode == 5)
         rate = rate * rate;
 
-    return rate;
+    return std::clamp(rate, 0.0f, 1.0f);
 }
 
 float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
@@ -43,8 +45,9 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
                                            float &freq2)
 {
     // 1. Resolver modulaciones de Pitch desde la matriz
-    float osc1PitchMod = matrix.getModulationValue(ModDestination::kOsc1Pitch, modSources) * 12.0f;
-    float osc2PitchMod = matrix.getModulationValue(ModDestination::kOsc2Pitch, modSources) * 12.0f;
+    const float oscBothPitchMod = matrix.getModulationValue(static_cast<ModDestination>(9), modSources) * 12.0f;
+    float osc1PitchMod = oscBothPitchMod + matrix.getModulationValue(ModDestination::kOsc1Pitch, modSources) * 12.0f;
+    float osc2PitchMod = oscBothPitchMod + matrix.getModulationValue(ModDestination::kOsc2Pitch, modSources) * 12.0f;
 
     // --- Dedicated OSC1 pitch modulation (osc1_pm_source + osc1_pitch_mod) ---
     float osc1DedicatedPitchSrc = 0.0f;
@@ -79,6 +82,7 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     // no añaden un offset DC estático al pitch.
     float osc1TotalPmDepth =
         std::clamp(params.osc1PitchMod
+                       + matrix.getModulationValue(static_cast<ModDestination>(12), modSources)
                        + params.osc1LfoAftertouch
                              * (modSources[(int) ModSource::kKeyPressure] * modSources[(int) ModSource::kKeyPressure])
                        + params.osc1LfoModwheel
@@ -124,6 +128,7 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     }
     float osc2TotalPmDepth =
         std::clamp(params.osc2PitchMod
+                       + matrix.getModulationValue(static_cast<ModDestination>(15), modSources)
                        + params.osc2AftertouchPitch
                              * (modSources[(int) ModSource::kKeyPressure] * modSources[(int) ModSource::kKeyPressure])
                        + params.osc2ModwheelPitch
@@ -151,7 +156,16 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     // Almacenar valores modulados instantáneos para el DebugPanel
     lastModOsc1DetuneSemitones =
         pitchBendAmount + osc1PitchMod + osc1DriftSemitones + unisonDetuneSemitones + globalTuneSemitones;
-    lastModOsc2DetuneSemitones = pitchBendAmount + params.osc2Pitch + osc2PitchMod + osc2DriftSemitones
+    const float rawOsc2Pitch = (params.osc2Pitch + 12.0f) * (255.0f / 24.0f);
+    float effectiveOsc2PitchSt = 0.0f;
+    if (rawOsc2Pitch <= 120.0f)
+        effectiveOsc2PitchSt = (rawOsc2Pitch - 120.0f) * 0.1f;
+    else if (rawOsc2Pitch < 135.0f)
+        effectiveOsc2PitchSt = (rawOsc2Pitch - 128.0f) * 0.01f;
+    else
+        effectiveOsc2PitchSt = (rawOsc2Pitch - 135.0f) * 0.1f;
+
+    lastModOsc2DetuneSemitones = pitchBendAmount + effectiveOsc2PitchSt + osc2PitchMod + osc2DriftSemitones
                                  + unisonDetuneSemitones + globalTuneSemitones;
 
     // 3. Portamento / Glide: interpolar pitch nota a nota
@@ -218,9 +232,12 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     else if (params.osc2Range == 2)
         osc2Note += 12.0f;
 
-    // Frecuencia final en Hz
-    freq1 = 440.0f * std::pow(2.0f, (osc1Note - 69.0f) / 12.0f);
-    freq2 = 440.0f * std::pow(2.0f, (osc2Note - 69.0f) / 12.0f);
+    // Frecuencia final en Hz (acotada a rango seguro bajo Nyquist para evitar overflow/NaN y aliasing)
+    osc1Note = std::clamp(osc1Note, -36.0f, 160.0f);
+    osc2Note = std::clamp(osc2Note, -36.0f, 160.0f);
+    const float maxOscHz = static_cast<float>((sampleRate > 0.0) ? (sampleRate * 0.49) : 21600.0);
+    freq1 = std::clamp(440.0f * ABD::DSP::fastExp2((osc1Note - 69.0f) / 12.0f), 0.1f, maxOscHz);
+    freq2 = std::clamp(440.0f * ABD::DSP::fastExp2((osc2Note - 69.0f) / 12.0f), 0.1f, maxOscHz);
 
     lastCalculatedFreq1 = freq1;
 
@@ -302,23 +319,47 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     float subVolMod = matrix.getModulationValue(ModDestination::kSubOscLevel, modSources);
 
     float osc1Sample = osc1.nextSample() * std::clamp(1.0f + osc1VolMod, 0.0f, 1.0f);
-    float osc2Sample = osc2.nextSample() * std::clamp(params.osc2Level + osc2VolMod, 0.0f, 1.0f);
 
-    // Sub Oscillator: onda cuadrada 1 octava abajo
-    subPhase += freq1 * (0.5f * invSampleRate);
-    if (subPhase >= 1.0)
-        subPhase -= 1.0;
-    float subSample = (subPhase < 0.5) ? 1.0f : -1.0f;
-    subSample *= std::clamp(params.subLevel + subVolMod, 0.0f, 1.0f);
-
-    // Hard Sync: detectar wrap de fase de OSC1 (Master) y resetear OSC2 (Slave)
+    // Hard Sync sub-sample: evaluar el wrap de OSC1 (Master) ANTES de avanzar OSC2 (Slave)
+    // para que el esclavo se reinicie en la muestra exacta y conserve el desplazamiento
+    // fraccional intra-muestra (frac = osc1Phase / osc1Dt).
     if (params.oscSync)
     {
-        double osc1Phase = osc1.getPhase();
-        if (osc1Phase < prevOsc1Phase)
-            osc2.resetPhase();
+        const double osc1Phase = osc1.getPhase();
+        if (osc1.didWrap() || osc1Phase < prevOsc1Phase)
+        {
+            const double masterDt = osc1.getPhaseInc();
+            const double slaveDt = std::clamp(static_cast<double>(freq2) * invSampleRate, 0.0, 0.49);
+            const double frac = (masterDt > 1.0e-9) ? std::clamp(osc1Phase / masterDt, 0.0, 1.0) : 0.0;
+            // Pre-posicionar la fase de OSC2 en (frac - 1) * slaveDt para que al sumar slaveDt
+            // dentro de osc2.nextSample() quede exactamente en frac * slaveDt.
+            osc2.syncPhase((frac - 1.0) * slaveDt);
+        }
         prevOsc1Phase = osc1Phase;
     }
+    else
+    {
+        prevOsc1Phase = osc1.getPhase();
+    }
+
+    float osc2Sample = osc2.nextSample() * std::clamp(params.osc2Level + osc2VolMod, 0.0f, 1.0f);
+
+    // Sub Oscillator: onda cuadrada 1 octava abajo con PolyBLEP en ambos flancos
+    const double subDt = std::clamp(static_cast<double>(freq1) * 0.5 * invSampleRate, 0.0, 0.49);
+    subPhase += subDt;
+    if (!std::isfinite(subPhase))
+        subPhase = 0.0;
+    if (subPhase >= 1.0 || subPhase < 0.0)
+        subPhase -= std::floor(subPhase);
+    const float subPhaseF = static_cast<float>(subPhase);
+    const float subBlepDt = static_cast<float>(subDt);
+    float subSample = (subPhase < 0.5) ? 1.0f : -1.0f;
+    subSample += DSP::polyBlep2(subPhaseF, subBlepDt);
+    float subDistFromHalf = subPhaseF - 0.5f;
+    if (subDistFromHalf < 0.0f)
+        subDistFromHalf += 1.0f;
+    subSample -= DSP::polyBlep2(subDistFromHalf, subBlepDt);
+    subSample *= std::clamp(params.subLevel + subVolMod, 0.0f, 1.0f);
 
     // Generador de ruido simple (LCG determinista por voz, sin std::rand() global)
     noiseSeed = noiseSeed * 1664525u + 1013904223u;

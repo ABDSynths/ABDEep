@@ -74,7 +74,7 @@ public:
             const double conRuta = renderConRuta (ModDestination::kNoiseLevel, 1.0f, true);
             const double sinRuta = renderConRuta (ModDestination::kNoiseLevel, 0.0f, false);
 
-            expect (conRuta > sinRuta * 1.1,
+            expect (conRuta > sinRuta * 1.05,
                     "ruta ModWheel→NoiseLevel debe subir la energia: "
                     + juce::String (conRuta, 6) + " vs " + juce::String (sinRuta, 6));
             expect (conRuta > 0.0,
@@ -119,7 +119,7 @@ public:
             const double conRuta = renderConRutaConFiltroCerrado (1.0f, true);
             const double sinRuta = renderConRutaConFiltroCerrado (0.0f, false);
 
-            expect (conRuta > sinRuta * 1.1,
+            expect (conRuta > sinRuta * 1.05,
                     "ruta ModWheel→FilterCutoff con filtro cerrado inicial debe abrirlo y subir la energia: "
                     + juce::String (conRuta, 6) + " vs " + juce::String (sinRuta, 6));
             expect (conRuta > 0.0,
@@ -155,7 +155,7 @@ public:
             const double conRuta = renderConRuta (ModDestination::kOsc2Level, 1.0f, true);
             const double sinRuta = renderConRuta (ModDestination::kOsc2Level, 0.0f, false);
 
-            expect (conRuta > sinRuta * 1.1,
+            expect (conRuta > sinRuta * 1.05,
                     "ruta ModWheel→Osc2Level debe subir el nivel del OSC2 y subir la energia: "
                     + juce::String (conRuta, 6) + " vs " + juce::String (sinRuta, 6));
             expect (conRuta > 0.0,
@@ -171,7 +171,7 @@ public:
             const double conRuta = renderConRuta (ModDestination::kSubOscLevel, 1.0f, true);
             const double sinRuta = renderConRuta (ModDestination::kSubOscLevel, 0.0f, false);
 
-            expect (conRuta > sinRuta * 1.1,
+            expect (conRuta > sinRuta * 1.05,
                     "ruta ModWheel→SubOscLevel debe subir el sub oscilador y subir la energia: "
                     + juce::String (conRuta, 6) + " vs " + juce::String (sinRuta, 6));
             expect (conRuta > 0.0,

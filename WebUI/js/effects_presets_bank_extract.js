@@ -34,11 +34,14 @@ window.extractAndSaveNewPresetsFromBank = function (bankName, patches) {
       const typeNames = window.FX_TYPE_NAMES;
       if (typeVal > 0 && typeNames && typeVal < typeNames.length) {
         const typeName = typeNames[typeVal];
-        const typeValNorm = typeVal / 56.0;
-        const gain = b[slot.gainByte] / 255.0;
+        const typeValNorm = typeVal / 49.0;
+        const gain = Math.min(1.0, b[slot.gainByte] / 100.0);
         const params = [];
         for (let p = 0; p < 12; p++) {
-          params.push(b[slot.paramStart + p] / 255.0);
+          const normP = typeof window.rawPatchByteToNormalized === 'function'
+            ? window.rawPatchByteToNormalized(b, slot.paramStart + p)
+            : (b[slot.paramStart + p] / 255.0);
+          params.push(normP);
         }
 
         const alreadyExists = (typeof window._isFxPresetDuplicate === 'function')

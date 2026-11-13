@@ -57,7 +57,7 @@ function initEffectsControls() {
             if (displayEl) {displayEl.innerText = window.FX_TYPE_NAMES[val];}
 
             if (getBridge()) {
-                getBridge().setParameter(`fx${slot}_type`, val / 56.0);
+                getBridge().setParameter(`fx${slot}_type`, val / 49.0);
             }
             if (parseInt(slot) === window._selectedFxSlot) {
                 if (typeof window.renderActiveEffectParams === 'function') {

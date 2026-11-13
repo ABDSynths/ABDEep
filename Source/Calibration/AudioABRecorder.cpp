@@ -26,7 +26,7 @@ void AudioABRecorder::setOutputRoot(const juce::File& rootDir)
 
 bool AudioABRecorder::beginRun(const AudioABRunConfig& config, const juce::String& snapshotJson)
 {
-    if (running)
+    if (running.load(std::memory_order_acquire))
         return false;
 
     currentConfig = config;
@@ -45,21 +45,21 @@ bool AudioABRecorder::beginRun(const AudioABRunConfig& config, const juce::Strin
 
     hardwareBuffer.setSize(currentConfig.numChannels, totalSamples);
     hardwareBuffer.clear();
-    hardwareWritePos = 0;
+    hardwareWritePos.store(0, std::memory_order_release);
 
     softwareBuffer.setSize(currentConfig.numChannels, totalSamples);
     softwareBuffer.clear();
 
-    running = true;
+    running.store(true, std::memory_order_release);
     return true;
 }
 
 bool AudioABRecorder::finishRun(AudioABRunResult& result)
 {
-    if (!running)
+    if (!running.load(std::memory_order_acquire))
         return false;
 
-    running = false;
+    running.store(false, std::memory_order_release);
 
     juce::File hwWavFile = currentRunDir.getChildFile("hardware.wav");
     juce::File swWavFile = currentRunDir.getChildFile("software.wav");
@@ -95,12 +95,12 @@ bool AudioABRecorder::finishRun(AudioABRunResult& result)
 
 void AudioABRecorder::abortRun()
 {
-    running = false;
+    running.store(false, std::memory_order_release);
 }
 
 bool AudioABRecorder::isRunning() const noexcept
 {
-    return running;
+    return running.load(std::memory_order_acquire);
 }
 
 // ---- File I/O and analysis helpers ----

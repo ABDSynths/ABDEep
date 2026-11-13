@@ -141,11 +141,17 @@ def create_init_patch(cutoff: int = 255, name: str = "INIT SAW TEST") -> bytearr
     patch[219] = 0  # fx2_gain
     patch[220] = 0  # fx3_gain
     patch[221] = 0  # fx4_gain
-    patch[222] = 0  # fx_mode (Bypass)
+    patch[222] = 2  # fx_mode (2 = Bypass, hardware analog bypass around FX DSP)
 
     # 10. Patch Name (bytes 223..238 = 16 ASCII chars)
     name_bytes = name.encode("ascii", errors="replace")[:16].ljust(16, b" ")
     patch[223:239] = name_bytes
+
+    # 11. Voice structure & category metadata (bytes 239..241)
+    # Hardware DeepMind 12 firmware mutes DCO voice generators if byte 240 is 0.
+    patch[239] = 0
+    patch[240] = 5    # Voice Structure / Category (5 = nominal analog polyphonic synth voice)
+    patch[241] = 128  # Tail default
 
     return patch
 

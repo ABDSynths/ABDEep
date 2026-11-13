@@ -17,8 +17,9 @@ SynthEngine::SynthEngine()
 
 void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
 {
-    sampleRate = newSampleRate;
-    samplesPerBlock = newSamplesPerBlock;
+    sampleRate = DSP::validateSampleRate(newSampleRate);
+    samplesPerBlock = std::max(1, newSamplesPerBlock);
+    const int preallocSamples = std::max(samplesPerBlock, 4096);
 
     for (int i = 0; i < kNumVoices; ++i)
     {
@@ -26,12 +27,16 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
         voices[i].prepare(sampleRate);
     }
 
-    // Preparar LFOs globales
+    // Preparar y resetear LFOs globales
     globalLfo1.setSampleRate(sampleRate);
+    globalLfo1.reset();
     globalLfo2.setSampleRate(sampleRate);
-    globalLfo1Buffer.resize(samplesPerBlock);
-    globalLfo2Buffer.resize(samplesPerBlock);
-    controlSeqBuffer.resize(samplesPerBlock);
+    globalLfo2.reset();
+    globalLfo1Buffer.resize(preallocSamples);
+    globalLfo1Buffer.fill(0.0f);
+    globalLfo2Buffer.resize(preallocSamples);
+    globalLfo2Buffer.fill(0.0f);
+    controlSeqBuffer.resize(preallocSamples);
     controlSeqBuffer.fill(0.0f);
 
     // Preparar Arpegiador y Secuenciador de Control
@@ -44,19 +49,49 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
     fxLevelMod.resize(4);
 
     for (int s = 0; s < 4; ++s)
-        fxLevelMod[s].resize(samplesPerBlock);
+    {
+        fxLevelMod.getReference(s).resize(preallocSamples);
+        fxLevelMod.getReference(s).fill(0.0f);
+    }
+    std::memset(fxParamMod, 0, sizeof(fxParamMod));
 
-    // Preparar FX Engine
-    fxEngine.prepare(sampleRate, samplesPerBlock);
+    // Preparar y resetear FX Engine
+    fxEngine.prepare(sampleRate, preallocSamples);
+    fxEngine.reset();
 
     // Preparar HPF global (post-VCA, un filtro por canal)
     globalHpf[0].prepare(sampleRate);
+    
     globalHpf[1].prepare(sampleRate);
 
-    // Sincronizar el VoiceAllocator con las voces recién inicializadas.
-    // (El constructor de SynthEngine no reseta voiceAlloc explícitamente,
-    // y prepare puede ser llamado varias veces durante la vida del engine.)
+    // Preparar filtro analógico global de salida (ZDF/TPT 2º orden Butterworth)
+    analogOutputFilter[0].prepare(sampleRate);
+    analogOutputFilter[0].setMode(abd::dsp::FilterMode::LowPass);
+    analogOutputFilter[0].setResonance(0.0); // Q = filterMinQ ≈ 0.7071
+    analogOutputFilter[0].setCutoff(analogOutputCutoffHz);
+
+    analogOutputFilter[1].prepare(sampleRate);
+    analogOutputFilter[1].setMode(abd::dsp::FilterMode::LowPass);
+    analogOutputFilter[1].setResonance(0.0);
+    analogOutputFilter[1].setCutoff(analogOutputCutoffHz);
+
+    // Sincronizar el VoiceAllocator y el estado transitorio con las voces recién inicializadas.
     voiceAlloc.reset();
+    std::memset(polyChordHeldNotes, 0, sizeof(polyChordHeldNotes));
+    polyChordNoteCount = 0;
+    std::memset(monoHeldNotes, 0, sizeof(monoHeldNotes));
+    monoHeldNoteCount = 0;
+    std::memset(sustainLatchedNotes, 0, sizeof(sustainLatchedNotes));
+    sustainLatchCount = 0;
+    currentPeakLevel = 0.0f;
+        analogOutputFilter[0].reset();
+        analogOutputFilter[1].reset();
+    testTonePhase_ = 0.0;
+    std::memset(audioCaptureBuffer, 0, sizeof(audioCaptureBuffer));
+    audioCaptureWritePos.store(0, std::memory_order_relaxed);
+    pendingPanic.store(false, std::memory_order_relaxed);
+    pendingResetControllers.store(false, std::memory_order_relaxed);
+
     lastGlobalVolume = globalVolume;
     globalVolumeInitialized = false;
 }
@@ -114,6 +149,28 @@ void SynthEngine::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
         monoHeldNoteCount = 0;
         sustainLatchCount = 0;
         currentPeakLevel = 0.0f;
+    }
+
+    if (pendingResetControllers.exchange(false, std::memory_order_acq_rel))
+    {
+        currentPitchBend = 0.0f;
+        currentModWheel = 0.0f;
+        currentAftertouch = 0.0f;
+        currentSustainPedal = 0.0f;
+        currentFootController = 0.0f;
+        currentBreathController = 0.0f;
+        currentExpressionPedal = 0.0f;
+        sustainLatchCount = 0;
+        for (int i = 0; i < kNumVoices; ++i)
+        {
+            voices[i].setExternalModulation(ModSource::kPitchBend, 0.0f);
+            voices[i].setExternalModulation(ModSource::kModWheel, 0.0f);
+            voices[i].setExternalModulation(ModSource::kKeyPressure, 0.0f);
+            voices[i].setExternalModulation(ModSource::kSustainPedal, 0.0f);
+            voices[i].setExternalModulation(ModSource::kFootController, 0.0f);
+            voices[i].setExternalModulation(ModSource::kBreathController, 0.0f);
+            voices[i].setExternalModulation(ModSource::kExpressionPedal, 0.0f);
+        }
     }
 
     // 0. Pre-calcular buffers de LFO global y ControlSequencer para todo el bloque
@@ -427,19 +484,11 @@ void SynthEngine::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
             activeCount++;
     }
 
-    // Medir nivel de salida (VU Meter para DebugPanel) — solo en debug, sin I/O de disco
+    // Medir nivel de salida (VU Meter para DebugPanel) — sin I/O ni DBG en el hilo de audio
     currentPeakLevel = 0.0f;
     if (activeCount > 0)
     {
         currentPeakLevel = buffer.getMagnitude(0, numSamples);
-#if JUCE_DEBUG
-        static int dbgCounter = 0;
-        if (++dbgCounter % 100 == 0)
-        {
-            DBG("[SynthEngine] Active voices: " + juce::String(activeCount)
-                + " peakLevel: " + juce::String(currentPeakLevel, 6));
-        }
-#endif
     }
 
     auto injectBusTone = [&](DiagnosticTonePoint targetPoint)
@@ -447,13 +496,12 @@ void SynthEngine::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
         if (diagPoint != targetPoint || sampleRate <= 0.0)
             return;
         const int numCh = buffer.getNumChannels();
-        const double phaseInc = static_cast<double>(diagFreq) / sampleRate;
+        const double phaseInc = std::clamp(static_cast<double>(diagFreq) / sampleRate, 0.0, 0.49);
         for (int s = 0; s < numSamples; ++s)
         {
             const float tone = std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * testTonePhase_)) * diagLevel;
             testTonePhase_ += phaseInc;
-            if (testTonePhase_ >= 1.0)
-                testTonePhase_ -= 1.0;
+            testTonePhase_ -= std::floor(testTonePhase_);
             for (int ch = 0; ch < numCh; ++ch)
                 buffer.addSample(ch, s, tone);
         }
@@ -514,6 +562,18 @@ void SynthEngine::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
             auto *channelData = buffer.getWritePointer(ch);
             for (int s = 0; s < numSamples; ++s)
                 channelData[s] = DSP::masterSoftClip(channelData[s], headroom);
+        }
+    }
+
+    // 3.6 Filtro de salida analógico global (post-VCA/post-FX roll-off emulando salida DM12)
+    if (analogOutputFilterEnabled)
+    {
+        const int numCh = juce::jmin(2, buffer.getNumChannels());
+        for (int ch = 0; ch < numCh; ++ch)
+        {
+            auto* channelData = buffer.getWritePointer(ch);
+            for (int s = 0; s < numSamples; ++s)
+                channelData[s] = static_cast<float>(analogOutputFilter[ch].processSample(channelData[s]));
         }
     }
 

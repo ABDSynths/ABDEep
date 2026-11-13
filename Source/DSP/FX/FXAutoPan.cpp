@@ -19,7 +19,7 @@ namespace ABD
         switch (index)
         {
             case 0:  engine_.setSpeedNorm(val);    break;
-            case 1:  engine_.setPhaseNorm(val);    break;
+            case 1:  break; // Phase: unificado a un solo LFO en DspAutoPan
             case 2:  engine_.setWaveNorm(val);     break;
             case 3:  engine_.setDepthNorm(val);    break;
             case 4:  engine_.setEnvSpdNorm(val);   break;

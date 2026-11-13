@@ -117,6 +117,10 @@ class DeepMindDevice:
         else:
             print(f"[WARN] MIDI Out port not found (available: {out_names})")
 
+        if self.midi_in or self.midi_out:
+            # Allow Windows WinMM USB-MIDI driver handles to settle after opening
+            time.sleep(0.12)
+
     def _find_audio_device(self, match_str: str):
         devices = sd.query_devices()
         for idx, dev in enumerate(devices):
@@ -148,27 +152,28 @@ class DeepMindDevice:
             while self.midi_in.poll():
                 pass
 
-    def fetch_edit_buffer(self, timeout: float = 2.0) -> Optional[bytearray]:
+    def fetch_edit_buffer(self, timeout: float = 2.0, retries: int = 3) -> Optional[bytearray]:
         """Requests and returns the 242-byte unpacked Edit Buffer from DeepMind 12."""
         if not self.midi_out or not self.midi_in:
             return None
 
-        self.drain_midi()
-
-        # Build Edit Buffer Dump Request (0x03)
-        # F0 00 20 32 20 <dev> 03 F7
         req = [0xF0, 0x00, 0x20, 0x32, 0x20, self.device_id, CMD_EDIT_BUFFER_REQ, 0xF7]
-        self.midi_out.send(mido.Message.from_bytes(req))
+        per_try_timeout = max(0.5, timeout / max(1, retries))
 
-        start = time.time()
-        while time.time() - start < timeout:
-            msg = self.midi_in.poll()
-            if msg and msg.type == "sysex":
-                data = bytes(msg.data)
-                if len(data) >= 7 and data[4] == self.device_id and data[5] == CMD_EDIT_BUFFER_RESP:
-                    packed_payload = data[7:]
-                    return unpack_deepmind_sysex(packed_payload)
-            time.sleep(0.01)
+        for _ in range(max(1, retries)):
+            self.drain_midi()
+            self.midi_out.send(mido.Message.from_bytes(req))
+
+            start = time.time()
+            while time.time() - start < per_try_timeout:
+                msg = self.midi_in.poll()
+                if msg and msg.type == "sysex":
+                    data = bytes(msg.data)
+                    if len(data) >= 7 and (data[4] == self.device_id or self.device_id == 0x7F) and data[5] == CMD_EDIT_BUFFER_RESP:
+                        packed_payload = data[7:]
+                        return unpack_deepmind_sysex(packed_payload)
+                time.sleep(0.005)
+            time.sleep(0.05)
 
         return None
 

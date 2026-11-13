@@ -156,7 +156,7 @@
 
     // --- About Modal ---
     window.SETTINGS_ABOUT_MODAL = `
-        <div class="modal-backdrop abd-about-overlay" id="about-modal-backdrop" style="display:none;z-index:99999">
+        <div class="modal-overlay abd-about-overlay" id="about-modal-backdrop" hidden style="z-index:99999">
             <div class="modal abd-about-box" data-accent="orange" style="width:440px;height:auto">
                 <div class="modal-header">
                     <h2 class="abd-about-title">About ABD Eep</h2>

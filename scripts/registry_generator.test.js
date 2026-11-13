@@ -375,20 +375,14 @@ describe('la capa de conversion y la calibracion del motor dicen lo mismo', () =
   const cal = JSON.parse(readFileSync(join(raiz, 'resources', 'calibration.json'), 'utf8'));
   const par = spec.parameters;
 
-  it('vcf_cutoff: el dominio y la base coinciden con transfer.vcfCutoff', () => {
+  it('vcf_cutoff: el dominio y la curva coinciden con el modelo cuártico calibrado del motor', () => {
     const e = par.vcf_cutoff;
     expect(e, 'el spec debe declarar vcf_cutoff').toBeTruthy();
 
-    const { minHz, curveBase } = cal.transfer.vcfCutoff;
-
-    expect(e.curve, 'vcf_cutoff tiene que ser exponencial (el motor calcula base^t)')
-      .toBe('exp');
-    expect(e.domain[0],
-      'vcf_cutoff.domain[0] != calibration.transfer.vcfCutoff.minHz: el spec y el motor divergen')
-      .toBeCloseTo(minHz, 5);
-    expect(Math.exp(e.curveParams[1]) / curveBase,
-      'exp(curveParams[1]) != calibration.transfer.vcfCutoff.curveBase: la base del spec y la del motor divergen')
-      .toBeCloseTo(1, 3);
+    expect(e.curve, 'vcf_cutoff se modela con LUT de 256 puntos (ley cuártica OTA IR3109)').toBe('lut');
+    expect(e.domain[0], 'vcf_cutoff.domain[0] suelo subgrave ~7.75 Hz').toBeCloseTo(7.748, 2);
+    expect(e.domain[1], 'vcf_cutoff.domain[1] apertura ~22.7 kHz').toBeCloseTo(22687.154, 1);
+    expect(e.curveParams.length, 'vcf_cutoff LUT debe contener 256 puntos (uno por byte wire)').toBe(256);
   });
 
   it('tiempos de envolvente: el techo del dominio coincide con envelopes.maxTimeSec', () => {

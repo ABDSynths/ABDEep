@@ -9,27 +9,34 @@ OSC1::OSC1() {}
 
 void OSC1::prepare(double sampleRate)
 {
-    currentSampleRate = sampleRate;
+    currentSampleRate = DSP::validateSampleRate(sampleRate);
     phase = 0.0;
     phaseInc = 0.0;
-    currentPwmDuty = 0.5;
-    pwmSlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kPwmSlewTauSec, sampleRate);
+    wrappedThisSample = false;
+    currentPwmDuty = 0.5f;
+    pwmSlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kPwmSlewTauSec, currentSampleRate);
 }
 
 void OSC1::setFrequency(double hz)
 {
-    baseFrequency = hz;
+    if (!std::isfinite(hz))
+        return;
+    const double maxHz = (currentSampleRate > 0.0) ? (currentSampleRate * 0.49) : 21600.0;
+    baseFrequency = std::clamp(hz, 0.1, maxHz);
 }
 
 void OSC1::setModulationValue(int destination, float value)
 {
+    if (!std::isfinite(value))
+        return;
+
     if (destination == kPitchMod)
     {
-        pitchModValue = value;
+        pitchModValue = std::clamp(value, -120.0f, 120.0f);
     }
     else if (destination == kPWM)
     {
-        pwmModValue = value;
+        pwmModValue = std::clamp(value, 0.0f, 1.0f);
     }
 }
 
@@ -50,11 +57,15 @@ float OSC1::nextSample()
 
     // --- Phase advance ---
     double modHz = (pitchModValue == 0.0f) ? baseFrequency : (baseFrequency * std::pow(2.0, pitchModValue / 12.0));
-    double dt = modHz / currentSampleRate;
+    if (!std::isfinite(modHz))
+        modHz = baseFrequency;
+    double dt = std::clamp(modHz / currentSampleRate, 0.0, 0.49);
     phase += dt;
-    bool phaseWrapped = (phase >= 1.0);
-    if (phaseWrapped)
-        phase -= 1.0;
+    if (!std::isfinite(phase))
+        phase = 0.0;
+    wrappedThisSample = (phase >= 1.0);
+    if (wrappedThisSample || phase < 0.0)
+        phase -= std::floor(phase);
 
     phaseInc = dt;
 
@@ -62,14 +73,16 @@ float OSC1::nextSample()
     const float blepDt = static_cast<float>(dt);
 
     // --- Sawtooth with curvature + PolyBLEP ---
+    // Hardware DeepMind 12 DCO: Saw ramps downwards (+1 -> -1) across phase [0, 1).
+    // Summed with Square (+1 on [0, 0.5), -1 on [0.5, 1)), both waveforms reinforce
+    // constructively without destructive phase cancellation.
     if (sawActive)
     {
         float pos = DSP::sawCurvature(static_cast<float>(phase), sawCurve);
-        float saw = 2.0f * pos - 1.0f;
+        float saw = 1.0f - 2.0f * pos;
 
-        // PolyBLEP correction at phase wrap (saw jumps from +1 to -1, step = -2)
-        // polyBlep2 handles both sides: t≈0 (after wrap) and t≈1 (before wrap)
-        saw -= DSP::polyBlep2(static_cast<float>(phase), blepDt);
+        // PolyBLEP correction at phase wrap (ramp-down jumps from -1 to +1, rising step = +2)
+        saw += DSP::polyBlep2(static_cast<float>(phase), blepDt);
 
         outSample += saw;
     }
@@ -77,27 +90,29 @@ float OSC1::nextSample()
     // --- Pulse with PWM + slew limiting + PolyBLEP at both edges ---
     if (squareActive)
     {
-        // Map PWM modulation [0..1] to duty cycle.
-        // HW forensic (Bloque 5 / Battery 5.B): At fader byte 255 (pwmModValue >= 0.996f),
-        // the DCO1 comparator threshold exceeds the ramp peak and the pulse wave
-        // collapses completely to DC (0 AC output).
-        float targetDuty = 0.5f + (pwmModValue - 0.5f) * 0.89f;
+        // DeepMind 12 Hardware Architecture (Manual Section 8.3.2):
+        // In Manual PWM mode, fader=0 corresponds to 50.0% duty cycle (symmetrical square).
+        // Raising the fader narrows the pulse width (duty cycle drops from 50% towards 0%),
+        // reaching ~27.4% at fader 128 (midpoint), and at byte 255 (pwmModValue >= 0.996f),
+        // the comparator threshold exceeds the ramp peak and the pulse collapses completely
+        // to DC (0 AC output).
+        float targetDuty = 0.5f - pwmModValue * 0.445f;
         if (pwmModValue >= 0.996f)
-            targetDuty = 1.0f;
+            targetDuty = 0.0f;
         else
-            targetDuty = std::clamp(targetDuty, 0.055f, 0.945f);
+            targetDuty = std::clamp(targetDuty, 0.055f, 0.50f);
 
         // Slew limit to smooth PWM transitions (prevents clicks)
         // SR-normalized coefficient: same physical response at any sample rate
         currentPwmDuty = DSP::slewLimit(currentPwmDuty, targetDuty, pwmSlewCoeff);
 
-        if (currentPwmDuty >= 0.995f)
+        if (currentPwmDuty <= 0.005f || currentPwmDuty >= 0.995f)
         {
             // Collapsed pulse (DC coupled out by analog high-pass / blocking caps -> 0 AC)
         }
         else
         {
-            // Bipolar pulse wave
+            // Bipolar pulse wave (DC centered)
             float pulse = (phase < currentPwmDuty) ? 1.0f : -1.0f;
 
             // PolyBLEP correction at phase wrap — RISING edge (-1 → +1)
@@ -109,16 +124,15 @@ float OSC1::nextSample()
                 distFromEdge += 1.0f;
             pulse -= DSP::polyBlep2(distFromEdge, blepDt);
 
-            outSample += pulse;
+            // Hardware DCO1 Pulse weighting: The analog mixing resistor scales the DCO1 pulse
+            // to match the Saw RMS energy (0.60x linear gain, ~-4.4 dB relative to full rail).
+            outSample += pulse * 0.60f;
         }
     }
 
-    // --- Halve level if both waveforms active (matches original scaling) ---
-    if (sawActive && squareActive)
-    {
-        outSample *= 0.5f;
-    }
-
+    // In the DeepMind 12 analog summing bus, activating both Saw and Square
+    // connects both DCO1 waveform outputs additively into the OTA filter input
+    // without dividing by 2.
     return outSample;
 }
 }  // namespace ABD

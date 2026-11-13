@@ -15,6 +15,7 @@
 // ABDSharedCode::SynthCore (abd::synth::VoiceAllocator), con la escalera de
 // robo estilo MS2000 generalizada (nota repetida → libre → latch → release
 // por nivel → FIFO). Libre de JUCE: se alimenta vía StealHint.
+#include <DspCore/DspFilterTpt.h>
 #include <SynthCore/VoiceAllocator.h>
 #include <SynthCore/AudioThreadSnapshot.h>
 #include <Scope/Source/Core/ScopeTap.h>
@@ -72,7 +73,18 @@ namespace ABD
 
         // Global HPF (post-VCA, pre-FX) — test/diagnostics hook. En producción estos
         // valores se sincronizan desde la APVTS en updateParameters().
-        void setGlobalHpfCutoff(float hz) { globalHpfCutoffHz = hz; }
+                // Analog Output Stage Roll-off Filter (post-VCA/post-FX hardware output emulation)
+        void setAnalogOutputFilterEnabled(bool enabled) noexcept { analogOutputFilterEnabled = enabled; }
+        bool isAnalogOutputFilterEnabled() const noexcept { return analogOutputFilterEnabled; }
+        void setAnalogOutputFilterCutoff(double hz) noexcept
+        {
+            analogOutputCutoffHz = hz;
+            analogOutputFilter[0].setCutoff(hz);
+            analogOutputFilter[1].setCutoff(hz);
+        }
+        double getAnalogOutputFilterCutoff() const noexcept { return analogOutputCutoffHz; }
+
+void setGlobalHpfCutoff(float hz) { globalHpfCutoffHz = hz; }
         void setGlobalHpfBassBoost(bool on) { globalHpfBassBoost = on; }
         float getGlobalHpfCutoff() const { return globalHpfCutoffHz; }
 
@@ -338,7 +350,13 @@ namespace ABD
         bool  globalHpfBassBoost = false;
         float globalHpfBassBoostGain = 1.0f;
 
-        // Master Soft-Clip (bypass + headroom)
+                // Filtro analógico global de salida (post-VCA / post-FX: emulación etapa de línea DM12)
+        // Paso bajo ZDF/TPT de 2º orden a 5050 Hz (Butterworth Q=0.7071)
+        abd::dsp::FilterTpt analogOutputFilter[2];
+        bool analogOutputFilterEnabled = true;
+        double analogOutputCutoffHz = 5050.0;
+
+// Master Soft-Clip (bypass + headroom)
         bool masterSoftclipBypass = false;      // true = sin soft-clip en la salida final
         float masterSoftclipHeadroom = 0.0f;    // normalized 0..1 → 0..6 dB (1.0x..~2.0x)
 
@@ -399,9 +417,10 @@ namespace ABD
 
     private:
 
-        // SpinLock para proteger el estado de voces durante processBlock frente a panic() concurrente
+        // SpinLock para proteger el estado de voces durante processBlock frente a panic() / resetMidiControllers() concurrentes
         mutable juce::SpinLock engineProcessSpinLock;
         std::atomic<bool> pendingPanic { false };
+        std::atomic<bool> pendingResetControllers { false };
 
         // --- Note event tracking for WebUI LCD display ---
         // Atomic exchange pattern: audio thread writes, UI timer reads + clears.

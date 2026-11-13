@@ -178,7 +178,12 @@ namespace ABD
 
     void SynthEngine::resetMidiControllers()
     {
-        const juce::SpinLock::ScopedLockType processLock(engineProcessSpinLock);
+        const juce::SpinLock::ScopedTryLockType processTryLock(engineProcessSpinLock);
+        if (!processTryLock.isLocked())
+        {
+            pendingResetControllers.store(true, std::memory_order_release);
+            return;
+        }
 
         currentPitchBend = 0.0f;
         currentModWheel = 0.0f;

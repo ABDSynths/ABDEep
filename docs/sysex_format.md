@@ -420,7 +420,7 @@ Ocho slots de modulación, cada uno con 3 bytes (source, destination, depth).
 | 205 | FX4 Type | 205 |
 | 206–217 | FX4 Param 1–12 | 206–217 |
 
-> **Nota sobre tipos FX:** El hardware DeepMind 12 soporta 34 tipos de efectos (0–33), incluyendo reverbs, delays, chorus, flanger, phaser, distorsión, ecualizador, compresor, etc.
+> **Nota sobre tipos y parámetros FX:** El hardware DeepMind 12 soporta 35 tipos de efectos (`0` = Bypass, `1..35` = efectos). Cada parámetro de los slots 1..4 (`bytes 167–178, 180–191, 193–204, 206–217`) se almacena en su propio rango entero hardware (`0..1`, `0..3`, `0..5`, `0..8`, `0..11`, `0..24`, `0..36`, `0..40`, `0..50`, `0..100`, `0..150`, `0..200`, `0..255` según el tipo de efecto y el índice de parámetro `0..11`). La conversión contextual a `[0..1]` está centralizada en [`Source/Core/PatchByteCodec.h`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/PatchByteCodec.h) (`fxParamHardwareMax`) y en [`WebUI/js/browser_mapper.js`](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/browser_mapper.js) (`fxParamHardwareMax`). Los taps de ganancia (`bytes 218–221`) tienen rango nominal `0..100` (hasta `150` con boost) y solo actúan en los slots que tienen tap de salida activo según el modo de ruteo `fx_routing` (`isHardwareSlotGainActive` en [`Source/DSP/FX/FXEngine.cpp`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/FX/FXEngine.cpp)).
 
 ### 4.17 Nombre del Preset — Bytes 223–238 (16 caracteres ASCII)
 
@@ -714,6 +714,7 @@ Son el remanente de datos del payload empaquetado después del campo de nombre (
 | 2026-08 | **Corrección del nombre**: byte 223 = char[0], región 223–238 (16 chars) verificada en dumps; eliminada la etiqueta falsa "(firmware metadata)", el check "byte 225 = 0" y la afirmación de nombres corruptos en unpacked |
 | 2026-08 | **Cabecera verificada en dumps**: 10 bytes (`F0 00 20 32 20 <dev> 02 <proto> <bank> <prog>`), payload en 10–287, cola `00 00 F7` en 288–290; `validate_sysex_mapping.js` corregido (146 errores FX eran artefactos de desalineación de 2 bytes → 0 errores en los 8 bancos) |
 | 2026-08 | **Fix `unpackDeepMindSysEx` (bug 0.2.7)**: `append` tras `ensureSize` desplazaba los datos 243 bytes (los consumidores leían basura); ahora se escribe con índice directo hasta 242 bytes. Añadido `MidiTranslationEngine::createProgramDumpSysex` (helper canónico de 291 B: cabecera 10 + payload 278 + cola `00 00 F7`) y `generateTestSysEx` refactorizado para usarlo |
+| 2026-11 | **Alineación completa de Mod Matrix (`0..22` / `0..129`) y escalado contextual FX (`PatchByteCodec.h` + `browser_mapper.js`)**: corregidas las tablas `MOD_SOURCES` (23 fuentes) y `FULL_MOD_DESTINATIONS` (130 destinos) eliminando entradas espurias que desplazaban los índices; añadida normalización contextual por tipo de efecto (`1..35`) para los bytes `167–217` y `isHardwareSlotGainActive` para `bytes 218–221` |
 
 ---
 

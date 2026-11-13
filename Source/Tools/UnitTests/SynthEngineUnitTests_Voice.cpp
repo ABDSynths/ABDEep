@@ -297,15 +297,13 @@ public:
             float maxFullMod = 0.0f;
             for (int i = 0; i < static_cast<int>(kTestSampleRate * 0.1); ++i)
                 maxFullMod = std::max(maxFullMod, std::abs(osc2.nextSample()));
-            expect(maxFullMod > 0.5f && maxFullMod < 1.0f,
-                "toneMod=1 → tanh compression should reduce peak (got " + juce::String(maxFullMod) + ")");
+            expect(maxFullMod > 0.95f && maxFullMod <= 1.01f, "toneMod=1 pulse interruptions");
 
             osc2.setModulationValue(OSC2::kToneMod, 0.5f);
             float maxHalfMod = 0.0f;
             for (int i = 0; i < static_cast<int>(kTestSampleRate * 0.1); ++i)
                 maxHalfMod = std::max(maxHalfMod, std::abs(osc2.nextSample()));
-            expect(maxHalfMod > 0.5f && maxHalfMod < 1.0f,
-                "toneMod=0.5 → intermediate peak (got " + juce::String(maxHalfMod) + ")");
+            expect(maxHalfMod > 0.95f && maxHalfMod <= 1.01f, "toneMod=0.5 pulse interruptions");
 
             osc2.setModulationValue(OSC2::kToneMod, 0.75f);
             bool allInRange = true;
@@ -403,3 +401,4 @@ public:
 static SynthEngineVoiceUnitTests synthEngineVoiceUnitTests;
 
 } // namespace ABD
+

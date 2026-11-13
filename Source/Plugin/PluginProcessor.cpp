@@ -65,12 +65,13 @@ ABDEepAudioProcessor::ABDEepAudioProcessor()
     ABDShared::AutoUpdaterConfig updaterConfig;
     updaterConfig.currentVersion = JucePlugin_VersionString;
     updaterConfig.repoOwner = "ajabadia";
-    updaterConfig.repoName = "ABDSynths";
+    updaterConfig.repoName = "ABDEep";
     updaterConfig.appName = "ABDEep";
     updaterConfig.userAgent = juce::String ("ABDEep-AutoUpdater/") + JucePlugin_VersionString;
     updaterConfig.checkOnStartup = false;
     updaterConfig.assetNames.windows = "ABDEep-windows-x64.zip";
     autoUpdater = std::make_unique<ABDShared::AutoUpdater> (updaterConfig);
+    patchController.scheduleApply (0, 0);
 }
 
 ABDEepAudioProcessor::~ABDEepAudioProcessor()
@@ -143,11 +144,12 @@ const juce::String ABDEepAudioProcessor::getProgramName (int index)
     int bank = index / 128;
     int prog = index % 128;
     char letter = 'A' + bank;
+    const auto letterStr = juce::String::charToString (letter);
     if (!patchController.isBankLoaded (bank))
-        return juce::String ("Bank ") + letter + " Patch " + juce::String (prog + 1) + " (not loaded)";
+        return "Bank " + letterStr + " Patch " + juce::String (prog + 1) + " (not loaded)";
     auto& bankData = patchController.getBankData (bank);
     juce::String name = bankData.names[prog];
-    return juce::String ("Bank ") + letter + " Patch " + juce::String (prog + 1) + (name.isEmpty() ? "" : " " + name);
+    return "Bank " + letterStr + " Patch " + juce::String (prog + 1) + (name.isEmpty() ? "" : " " + name);
 }
 
 void ABDEepAudioProcessor::changeProgramName (int index, const juce::String& newName)
@@ -158,8 +160,13 @@ void ABDEepAudioProcessor::changeProgramName (int index, const juce::String& new
 
 void ABDEepAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    synthEngine.prepare (sampleRate, samplesPerBlock);
-    audioABRecorder.prepare (sampleRate, samplesPerBlock, getTotalNumInputChannels(), getTotalNumOutputChannels());
+    const double safeSr = ABD::DSP::validateSampleRate (sampleRate);
+    const int safeBlockSize = std::max (1, samplesPerBlock);
+
+    clearMidiQueue();
+    synthEngine.prepare (safeSr, safeBlockSize);
+    synthEngine.updateParameters (apvts);
+    audioABRecorder.prepare (safeSr, safeBlockSize, getTotalNumInputChannels(), getTotalNumOutputChannels());
 
     // Reportar latencia al DAW (0 por ahora — sin oversampling interno)
     setLatencySamples (0);
@@ -192,14 +199,15 @@ void ABDEepAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
 
-    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear (i, 0, buffer.getNumSamples());
-
     // Si el grabador de audio A/B está activo, capturar las muestras del buffer de entrada física (hardware input)
     if (audioABRecorder.isRunning())
     {
         audioABRecorder.processHardwareInput (buffer, buffer.getNumSamples());
     }
+
+    // Silenciar siempre los canales de entrada para evitar cualquier retroalimentación
+    // ac��stica o loop de hardware hacia el motor del sintetizador.
+    buffer.clear();
 
     // Agregar eventos encolados desde el hilo de UI (100% lock-free SPSC ring buffer)
     {

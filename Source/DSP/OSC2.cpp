@@ -9,23 +9,29 @@ OSC2::OSC2() {}
 
 void OSC2::prepare(double sampleRate)
 {
-    currentSampleRate = sampleRate;
+    currentSampleRate = DSP::validateSampleRate(sampleRate);
     phase = 0.0;
     phaseInc = 0.0;
-    currentDuty = 0.5;
-    dutySlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kDutySlewTauSec, sampleRate);
+    currentDuty = 0.5f;
+    dutySlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kDutySlewTauSec, currentSampleRate);
 }
 
 void OSC2::setFrequency(double hz)
 {
-    baseFrequency = hz;
+    if (!std::isfinite(hz))
+        return;
+    const double maxHz = (currentSampleRate > 0.0) ? (currentSampleRate * 0.49) : 21600.0;
+    baseFrequency = std::clamp(hz, 0.1, maxHz);
 }
 
 void OSC2::setModulationValue(int destination, float value)
 {
+    if (!std::isfinite(value))
+        return;
+
     if (destination == kPitchMod)
     {
-        pitchModValue = value;
+        pitchModValue = std::clamp(value, -120.0f, 120.0f);
     }
     else if (destination == kToneMod)
     {
@@ -40,46 +46,78 @@ float OSC2::nextSample()
 
     // --- Phase advance ---
     double modHz = (pitchModValue == 0.0f) ? baseFrequency : (baseFrequency * std::pow(2.0, pitchModValue / 12.0));
-    double dt = modHz / currentSampleRate;
+    if (!std::isfinite(modHz))
+        modHz = baseFrequency;
+    double dt = std::clamp(modHz / currentSampleRate, 0.0, 0.49);
     phase += dt;
-    bool phaseWrapped = (phase >= 1.0);
-    if (phaseWrapped)
-        phase -= 1.0;
+    if (!std::isfinite(phase))
+        phase = 0.0;
+    if (phase >= 1.0 || phase < 0.0)
+        phase -= std::floor(phase);
 
     phaseInc = dt;
 
-    // --- Duty cycle with slew limiting (prevents clicks on Tone Mod changes) ---
-    float targetDuty = 0.5f + toneModValue * 0.465f;
-    targetDuty = std::clamp(targetDuty, 0.01f, 0.99f);
-    currentDuty = DSP::slewLimit(currentDuty, targetDuty, dutySlewCoeff);
+    // --- OSC2 Tone Mod Waveform Generation ---
+    // DeepMind 12 Hardware Architecture:
+    // OSC2 generates a square wave where the Tone Mod fader/parameter introduces a symmetrical
+    // pulse interruption into each half-cycle:
+    //   - First half-cycle [0, 0.5): nominal +1, interrupted by a negative pulse [-1] of width w.
+    //   - Second half-cycle [0.5, 1.0): nominal -1, interrupted by a positive pulse [+1] of width w.
+    // The interruption is centered within each half-cycle at phase 0.25 and 0.75:
+    //   - At Tone Mod = 0% (fader 0): w = 0 (pure symmetrical square wave).
+    //   - At Tone Mod = 50% (fader 128): w = 1/6 (interruption width equals 1/3 of the half cycle,
+    //     producing 3 equal sub-pulses per cycle; 3rd harmonic peak, hollow metallic timbre).
+    //   - At Tone Mod = 100% (fader 255): w = 1/3 (interruption takes up 2/3 of the half cycle).
+    // All 6 transition edges are band-limited using 2nd-order PolyBLEP residuals.
+    const float blepDt = static_cast<float>(dt);
+    const float p = static_cast<float>(phase);
 
-    // --- Generate square/pulse with PolyBLEP (DC-centered) ---
-    float square = ((phase < currentDuty) ? 1.0f : -1.0f) - (2.0f * currentDuty - 1.0f);
-    float blepDt = static_cast<float>(dt);
+    float outSample = (p < 0.5f) ? 1.0f : -1.0f;
 
-    // PolyBLEP at phase wrap — RISING edge (-1 → +1)
-    // polyBlep2 handles both sides: t≈0 (after wrap, +1 side) and t≈1 (before wrap, -1 side)
-    square += DSP::polyBlep2(static_cast<float>(phase), blepDt);
+    // PolyBLEP at primary square wave edges:
+    // Phase wrap (p=0.0): RISING edge (-1 -> +1)
+    outSample += DSP::polyBlep2(p, blepDt);
+    // Half cycle (p=0.5): FALLING edge (+1 -> -1)
+    float distHalf = p - 0.5f;
+    if (distHalf < 0.0f)
+        distHalf += 1.0f;
+    outSample -= DSP::polyBlep2(distHalf, blepDt);
 
-    // PolyBLEP at duty edge — FALLING edge (+1 → -1), so subtract
-    float distFromEdge = static_cast<float>(phase) - currentDuty;
-    if (distFromEdge < 0.0f)
-        distFromEdge += 1.0f;
-    square -= DSP::polyBlep2(distFromEdge, blepDt);
-
-    // --- Tone Mod (HW forensic Block 5.C): analog wave-folding overdrive (~203.9% max THD) ---
-    float outSample = square;
-
-    if (toneModValue > 0.01f)
+    // Tone Mod pulse interruptions
+    if (toneModValue > 0.005f)
     {
-        float tri = 1.0f - 2.0f * std::abs(static_cast<float>(phase) - 0.5f);
-        float tmCurve = toneModValue * std::sqrt(toneModValue);  // t^1.5
-        float foldDrive = 1.0f + tmCurve * 6.25f;
-        float waveFold = std::sin(tri * foldDrive);
+        const float w = toneModValue * (1.0f / 3.0f);
+        const float t1 = 0.25f - 0.5f * w;
+        const float t2 = 0.25f + 0.5f * w;
+        const float t3 = 0.75f - 0.5f * w;
+        const float t4 = 0.75f + 0.5f * w;
 
-        float mixed = square * (1.0f - 0.5f * toneModValue) + waveFold * (0.5f * toneModValue);
-        float gainComp = 1.0f - toneModValue * 0.16f;
-        outSample = std::clamp(mixed * gainComp, -0.99f, 0.99f);
+        // Apply pulse interruption values
+        if (p >= t1 && p < t2)
+            outSample = -1.0f;
+        else if (p >= t3 && p < t4)
+            outSample = 1.0f;
+
+        // PolyBLEP band-limiting on interruption edges:
+        // Edge 1 (t1): FALLING (+1 -> -1)
+        float d1 = p - t1;
+        if (d1 < 0.0f) d1 += 1.0f;
+        outSample -= DSP::polyBlep2(d1, blepDt);
+
+        // Edge 2 (t2): RISING (-1 -> +1)
+        float d2 = p - t2;
+        if (d2 < 0.0f) d2 += 1.0f;
+        outSample += DSP::polyBlep2(d2, blepDt);
+
+        // Edge 3 (t3): RISING (-1 -> +1)
+        float d3 = p - t3;
+        if (d3 < 0.0f) d3 += 1.0f;
+        outSample += DSP::polyBlep2(d3, blepDt);
+
+        // Edge 4 (t4): FALLING (+1 -> -1)
+        float d4 = p - t4;
+        if (d4 < 0.0f) d4 += 1.0f;
+        outSample -= DSP::polyBlep2(d4, blepDt);
     }
 
     return outSample;

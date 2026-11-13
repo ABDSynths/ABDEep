@@ -31,14 +31,17 @@ namespace ABD
         void setSawCurvature(float curve) { sawCurve = std::max(0.0f, std::min(curve, 1.0f)); }
 
         float nextSample() override;
-        void resetPhase() override { phase = 0.0; }
+        void resetPhase() override { phase = 0.0; wrappedThisSample = false; }
         double getPhase() const override { return phase; }
+        double getPhaseInc() const noexcept { return phaseInc; }
+        bool didWrap() const noexcept { return wrappedThisSample; }
 
     private:
         double currentSampleRate = 44100.0;
         double baseFrequency = 440.0;
         double phase = 0.0;
         double phaseInc = 0.0;          // track phase increment for PolyBLEP
+        bool wrappedThisSample = false;
 
         float pitchModValue = 0.0f;
         float pwmModValue = 0.5f;

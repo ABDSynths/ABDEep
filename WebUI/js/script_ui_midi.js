@@ -122,7 +122,7 @@ function initMidiRouter() {
             if (paramId === 'patch_name' && typeof val === 'string') {
                 window._twText = val.toUpperCase();
                 window._twBank = (window.currentActiveBank || '').toUpperCase();
-            } else if (paramId !== 'seq_current_value' && paramId !== 'seq_current_step' && paramId !== 'seq_current_step_skip') {
+            } else if (!window._isApplyingPresetDump && paramId !== 'seq_current_value' && paramId !== 'seq_current_step' && paramId !== 'seq_current_step_skip') {
                 const midiInfo = window.MIDI_NRPN_MAP && window.MIDI_NRPN_MAP[paramId]
                     ? window.MIDI_NRPN_MAP[paramId]
                     : 'MIDI CONTROLLER';
@@ -139,7 +139,9 @@ function initMidiRouter() {
                 }
             }
 
-            _updateHexByteForParam(paramId, val);
+            if (!window._isApplyingPresetDump) {
+                _updateHexByteForParam(paramId, val);
+            }
         });
     }
 

@@ -72,10 +72,10 @@ private:
 
     juce::AudioBuffer<float> hardwareBuffer;
     juce::AudioBuffer<float> softwareBuffer;
-    int hardwareWritePos = 0;
+    std::atomic<int> hardwareWritePos { 0 };
     juce::String patchSnapshotJson;
     juce::Time startedAt;
-    bool running = false;
+    std::atomic<bool> running { false };
 
     bool writeWav(const juce::File& file, const juce::AudioBuffer<float>& buffer,
                   double sampleRate, int bitDepth);

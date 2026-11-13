@@ -20,7 +20,7 @@ window.applyFxPreset = function (presetData, slotNumber) {
 
   const selectEl = document.querySelector('.fx-type-select[data-slot="' + slotNumber + '"]');
   if (selectEl) {
-    const typeVal = Math.round(presetData.type * 56.0);
+    const typeVal = Math.round(presetData.type * 49.0);
     selectEl.value = typeVal;
     const displayEl = document.getElementById('fx' + slotNumber + '-type-mini-display');
     if (displayEl) {

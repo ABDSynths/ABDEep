@@ -103,12 +103,13 @@ void PatchController::applyPatch(int bankIdx, int progIdx)
     if (!bankData.loaded)
     {
         char letter = BankFileReader::indexToLetter(bankIdx);
+        const auto letterStr = juce::String::charToString(letter);
         if (!BankFileReader::loadBankFile(letter, bankData))
         {
-            DBG("[PatchController] No se pudo cargar banco " + juce::String(letter));
+            DBG("[PatchController] No se pudo cargar banco " + letterStr);
             // Notificar UI de error de carga
             if (onBankLoadFailed)
-                onBankLoadFailed(bankIdx, "Archivo de banco no encontrado: " + juce::String(letter) + ".syx");
+                onBankLoadFailed(bankIdx, "Archivo de banco no encontrado: " + letterStr + ".syx");
             return;
         }
     }
@@ -137,7 +138,8 @@ void PatchController::applyPatch(int bankIdx, int progIdx)
     currentProgram = progIdx;
     currentPatchName =
         patchName.isEmpty()
-            ? (juce::String("Bank ") + BankFileReader::indexToLetter(bankIdx) + " Patch " + juce::String(progIdx + 1))
+            ? ("Bank " + juce::String::charToString(BankFileReader::indexToLetter(bankIdx)) + " Patch "
+               + juce::String(progIdx + 1))
             : patchName;
 
     // Host preset name
@@ -148,8 +150,8 @@ void PatchController::applyPatch(int bankIdx, int progIdx)
     if (onProgramChanged)
         onProgramChanged(currentBank, currentProgram, currentPatchName);
 
-    DBG("[PatchController] Aplicado: Bank " + juce::String(BankFileReader::indexToLetter(currentBank)) + " Prog "
-        + juce::String(currentProgram + 1) + " (" + currentPatchName + ")");
+    DBG("[PatchController] Aplicado: Bank " + juce::String::charToString(BankFileReader::indexToLetter(currentBank))
+        + " Prog " + juce::String(currentProgram + 1) + " (" + currentPatchName + ")");
 }
 
 }  // namespace ABD
