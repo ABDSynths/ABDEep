@@ -8,7 +8,7 @@ namespace ABD
 //   amount_hw      in [-128, 127] <- sysEx / UI / presets
 // Escala estandar: hwByteToBipolar = (hwByte - 128) / 128; bipolarToHwByte = clamp(c * 128 + 128, 0, 255).
 inline constexpr float HW_BIPOLAR_SCALE = 1.0f / 128.0f;
-inline constexpr float HW_BYTE_ZERO     = 128.0f; // byte neutro == 0.0 bipolar
+inline constexpr float HW_BYTE_ZERO = 128.0f;  // byte neutro == 0.0 bipolar
 
 [[nodiscard]] inline float hwByteToBipolar(float hwByte) noexcept
 {
@@ -26,7 +26,7 @@ struct ModRoute
 {
     ModSource source = ModSource::kNone;
     ModDestination destination = ModDestination::kNone;
-    float amount = 0.0f; // Bipolar: [-1.0f, 1.0f], en unidades del destino
+    float amount = 0.0f;  // Bipolar: [-1.0f, 1.0f], en unidades del destino
 };
 
 }  // namespace ABD

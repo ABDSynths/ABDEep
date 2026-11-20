@@ -1,7 +1,7 @@
-#include "SynthEngine.h"
 #include <algorithm>
 #include <cmath>
 #include "DSPHelpers.h"
+#include "SynthEngine.h"
 
 namespace ABD
 {
@@ -12,11 +12,16 @@ static ModDestination destinoFxParametros(int hueco)
 {
     switch (hueco)
     {
-    case 0:  return ModDestination::kFx1Parameters;
-    case 1:  return ModDestination::kFx2Parameters;
-    case 2:  return ModDestination::kFx3Parameters;
-    case 3:  return ModDestination::kFx4Parameters;
-    default: return ModDestination::kNone;
+    case 0:
+        return ModDestination::kFx1Parameters;
+    case 1:
+        return ModDestination::kFx2Parameters;
+    case 2:
+        return ModDestination::kFx3Parameters;
+    case 3:
+        return ModDestination::kFx4Parameters;
+    default:
+        return ModDestination::kNone;
     }
 }
 
@@ -24,15 +29,20 @@ static ModDestination destinoFxNivel(int hueco)
 {
     switch (hueco)
     {
-    case 0:  return ModDestination::kFx1Level;
-    case 1:  return ModDestination::kFx2Level;
-    case 2:  return ModDestination::kFx3Level;
-    case 3:  return ModDestination::kFx4Level;
-    default: return ModDestination::kNone;
+    case 0:
+        return ModDestination::kFx1Level;
+    case 1:
+        return ModDestination::kFx2Level;
+    case 2:
+        return ModDestination::kFx3Level;
+    case 3:
+        return ModDestination::kFx4Level;
+    default:
+        return ModDestination::kNone;
     }
 }
 
-void SynthEngine::fillLeadVoiceSources(float* sources) const noexcept
+void SynthEngine::fillLeadVoiceSources(float *sources) const noexcept
 {
     int leadVoiceIdx = lastAllocatedVoiceIndex;
     if (leadVoiceIdx < 0 || leadVoiceIdx >= kNumVoices || !voices[leadVoiceIdx].isActive())
@@ -50,7 +60,8 @@ void SynthEngine::fillLeadVoiceSources(float* sources) const noexcept
 
     if (leadVoiceIdx >= 0)
     {
-        sources[(int) ModSource::kNoteNumber] = (static_cast<float>(voices[leadVoiceIdx].getMidiNote()) - 48.0f) / 12.0f;
+        sources[(int) ModSource::kNoteNumber] =
+            (static_cast<float>(voices[leadVoiceIdx].getMidiNote()) - 48.0f) / 12.0f;
         sources[(int) ModSource::kVelocity] = voices[leadVoiceIdx].getVelocity();
         sources[(int) ModSource::kVoiceNumber] = voices[leadVoiceIdx].getVoiceIndexNormalized();
         sources[(int) ModSource::kUniVoice] = voices[leadVoiceIdx].getVoiceIndexNormalized();
@@ -60,7 +71,7 @@ void SynthEngine::fillLeadVoiceSources(float* sources) const noexcept
     }
 }
 
-void SynthEngine::injectBusTone(juce::AudioBuffer<float>& buffer,
+void SynthEngine::injectBusTone(juce::AudioBuffer<float> &buffer,
                                 int numSamples,
                                 DiagnosticTonePoint diagPoint,
                                 DiagnosticTonePoint targetPoint,
@@ -81,12 +92,12 @@ void SynthEngine::injectBusTone(juce::AudioBuffer<float>& buffer,
     }
 }
 
-void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float>& buffer,
+void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float> &buffer,
                                               int numSamples,
                                               DiagnosticTonePoint diagPoint,
                                               float diagFreq,
                                               float diagLevel,
-                                              int& outActiveCount)
+                                              int &outActiveCount)
 {
     // 2.5. HPF global post-VCA (hardware: VCF → VCA → SUM → HPF → FX, docs vca.md:38).
     {
@@ -133,14 +144,12 @@ void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float>& buffer,
         for (int h = 0; h < 4; ++h)
             fxParamMod[h] = modMatrix.getModulationValue(destinoFxParametros(h), commonSources);
 
-        const bool fxLevelModActive[4] = {
-            modMatrix.hasDestination(ModDestination::kFx1Level),
-            modMatrix.hasDestination(ModDestination::kFx2Level),
-            modMatrix.hasDestination(ModDestination::kFx3Level),
-            modMatrix.hasDestination(ModDestination::kFx4Level)
-        };
-        const bool anyFxLevelMod = fxLevelModActive[0] || fxLevelModActive[1]
-                                || fxLevelModActive[2] || fxLevelModActive[3];
+        const bool fxLevelModActive[4] = {modMatrix.hasDestination(ModDestination::kFx1Level),
+                                          modMatrix.hasDestination(ModDestination::kFx2Level),
+                                          modMatrix.hasDestination(ModDestination::kFx3Level),
+                                          modMatrix.hasDestination(ModDestination::kFx4Level)};
+        const bool anyFxLevelMod =
+            fxLevelModActive[0] || fxLevelModActive[1] || fxLevelModActive[2] || fxLevelModActive[3];
         const bool hpfModActive = modMatrix.hasDestination(ModDestination::kFilterHPFCutoff);
 
         for (int h = 0; h < 4; ++h)
@@ -179,9 +188,10 @@ void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float>& buffer,
 
                 if (hpfModActive)
                 {
-                    const float hpfCutoffMod = modMatrix.getModulationValue(ModDestination::kFilterHPFCutoff, commonSources);
-                    const float hpfCutoffHz =
-                        std::clamp(globalHpfCutoffHz + hpfCutoffMod * globalHpfModScaleHz, globalHpfMinHz, globalHpfMaxHz);
+                    const float hpfCutoffMod =
+                        modMatrix.getModulationValue(ModDestination::kFilterHPFCutoff, commonSources);
+                    const float hpfCutoffHz = std::clamp(
+                        globalHpfCutoffHz + hpfCutoffMod * globalHpfModScaleHz, globalHpfMinHz, globalHpfMaxHz);
                     if (hpfCutoffHz != lastGlobalHpfCutoffHz)
                     {
                         for (int ch = 0; ch < numCh; ++ch)
@@ -197,7 +207,7 @@ void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float>& buffer,
         {
             for (int ch = 0; ch < numCh; ++ch)
             {
-                auto* chData = buffer.getWritePointer(ch);
+                auto *chData = buffer.getWritePointer(ch);
                 for (int s = 0; s < numSamples; ++s)
                     chData[s] = globalHpf[ch].process(chData[s]);
             }

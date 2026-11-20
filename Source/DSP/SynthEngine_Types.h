@@ -1,8 +1,8 @@
 #pragma once
 
+#include <SynthCore/AudioThreadSnapshot.h>
 #include <cstdint>
 #include "Core/DiagnosticSnapshots.h"
-#include <SynthCore/AudioThreadSnapshot.h>
 
 namespace ABD
 {
@@ -56,7 +56,7 @@ struct SynthEngineLfoSyncState
     float slew1 = 0.0f, slew2 = 0.0f;
     int shape1 = 0, shape2 = 0;
     bool keySync1 = false, keySync2 = false;
-    bool envChanged[3] = { false, false, false };
+    bool envChanged[3] = {false, false, false};
 };
 
 struct SynthEngineCachedModSlot

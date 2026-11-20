@@ -1,12 +1,12 @@
-#include "SynthEngine.h"
 #include <algorithm>
 #include "DSPHelpers.h"
+#include "SynthEngine.h"
 
 namespace ABD
 {
 
-void SynthEngine::processSubBlock(juce::AudioBuffer<float>& buffer,
-                                  const juce::MidiBuffer& midiMessages,
+void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
+                                  const juce::MidiBuffer &midiMessages,
                                   int chunkStart,
                                   int totalBlockSamples,
                                   bool isLastChunk)
@@ -69,7 +69,7 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float>& buffer,
     }
 
     // Pre-calcular buffer del ControlSequencer y pulsos de avance de paso (Seq Step trigger)
-    const uint8_t* seqTrigPtr = nullptr;
+    const uint8_t *seqTrigPtr = nullptr;
     if (seqOn)
     {
         for (int s = 0; s < numSamples; ++s)
@@ -95,7 +95,7 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float>& buffer,
 
     // 2. Procesar eventos MIDI en orden cronológico con timing a nivel de muestra.
     int renderPos = 0;
-    const float* seqPtr = controlSeqBuffer.getRawDataPointer();
+    const float *seqPtr = controlSeqBuffer.getRawDataPointer();
 
     auto renderSegment = [&](int endPos)
     {
@@ -128,7 +128,7 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float>& buffer,
             const int segOrigin = renderPos;
             const int segLen = endPos - renderPos;
             arpeggiator.generate(segLen,
-                                 [&](const Arpeggiator::NoteEvent& ev)
+                                 [&](const Arpeggiator::NoteEvent &ev)
                                  {
                                      const int absSample = std::clamp(segOrigin + ev.sampleOffset, segOrigin, endPos);
                                      renderSegment(absSample);

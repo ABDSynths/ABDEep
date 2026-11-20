@@ -10,8 +10,8 @@ void SynthEngine::readCommonSynthParams(juce::AudioProcessorValueTreeState &apvt
                                         SynthVoice::VoiceParams &commonParams)
 {
     auto getFloat = [&](const char *id) noexcept { return getApvtsFloat(apvts, id); };
-    auto getBool  = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
-    auto getInt   = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
+    auto getBool = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
+    auto getInt = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
 
     // OSC 1
     commonParams.osc1SawEnable = getBool("osc1_saw_enable");
@@ -103,8 +103,8 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
                                                        const LfoBlockSyncState &syncState)
 {
     auto getFloat = [&](const char *id) noexcept { return getApvtsFloat(apvts, id); };
-    auto getBool  = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
-    auto getInt   = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
+    auto getBool = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
+    auto getInt = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
 
     // Voice Mode y Unison
     voiceMode = std::clamp(getInt("voice_mode"), 0, 12);
@@ -208,18 +208,24 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
 
         if (syncState.envChanged[0])
         {
-            voices[i].env1VCA.setParameters(lastEnvs[0].attSec, lastEnvs[0].decSec, lastEnvs[0].susLvl, lastEnvs[0].relSec);
-            voices[i].env1VCA.setCurves(lastEnvs[0].attCurve, lastEnvs[0].decCurve, lastEnvs[0].susCurve, lastEnvs[0].relCurve);
+            voices[i].env1VCA.setParameters(
+                lastEnvs[0].attSec, lastEnvs[0].decSec, lastEnvs[0].susLvl, lastEnvs[0].relSec);
+            voices[i].env1VCA.setCurves(
+                lastEnvs[0].attCurve, lastEnvs[0].decCurve, lastEnvs[0].susCurve, lastEnvs[0].relCurve);
         }
         if (syncState.envChanged[1])
         {
-            voices[i].env2VCF.setParameters(lastEnvs[1].attSec, lastEnvs[1].decSec, lastEnvs[1].susLvl, lastEnvs[1].relSec);
-            voices[i].env2VCF.setCurves(lastEnvs[1].attCurve, lastEnvs[1].decCurve, lastEnvs[1].susCurve, lastEnvs[1].relCurve);
+            voices[i].env2VCF.setParameters(
+                lastEnvs[1].attSec, lastEnvs[1].decSec, lastEnvs[1].susLvl, lastEnvs[1].relSec);
+            voices[i].env2VCF.setCurves(
+                lastEnvs[1].attCurve, lastEnvs[1].decCurve, lastEnvs[1].susCurve, lastEnvs[1].relCurve);
         }
         if (syncState.envChanged[2])
         {
-            voices[i].env3MOD.setParameters(lastEnvs[2].attSec, lastEnvs[2].decSec, lastEnvs[2].susLvl, lastEnvs[2].relSec);
-            voices[i].env3MOD.setCurves(lastEnvs[2].attCurve, lastEnvs[2].decCurve, lastEnvs[2].susCurve, lastEnvs[2].relCurve);
+            voices[i].env3MOD.setParameters(
+                lastEnvs[2].attSec, lastEnvs[2].decSec, lastEnvs[2].susLvl, lastEnvs[2].relSec);
+            voices[i].env3MOD.setCurves(
+                lastEnvs[2].attCurve, lastEnvs[2].decCurve, lastEnvs[2].susCurve, lastEnvs[2].relCurve);
         }
 
         voices[i].lfo1.setRate(syncState.rateHz1);

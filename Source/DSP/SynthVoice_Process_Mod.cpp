@@ -1,26 +1,29 @@
-#include "SynthVoice.h"
-#include "DSPHelpers.h"
 #include <algorithm>
 #include <cmath>
+#include "DSPHelpers.h"
+#include "SynthVoice.h"
 
 namespace ABD
 {
 
 void SynthVoice::updateModulationSources(int sampleIndex,
-                                         const float* globalLfo1,
-                                         const float* globalLfo2,
-                                         const float* controlSeqBuffer,
-                                         const uint8_t* controlSeqTriggerBuffer)
+                                         const float *globalLfo1,
+                                         const float *globalLfo2,
+                                         const float *controlSeqBuffer,
+                                         const uint8_t *controlSeqTriggerBuffer)
 {
     if (controlSeqBuffer != nullptr)
-        modSources[(int)ModSource::kControlSequencer] = controlSeqBuffer[sampleIndex];
+        modSources[(int) ModSource::kControlSequencer] = controlSeqBuffer[sampleIndex];
 
     // Seq Step trigger para envolventes (modo 4)
     if (controlSeqTriggerBuffer != nullptr && controlSeqTriggerBuffer[sampleIndex] != 0)
     {
-        if (params.env1TriggerMode == 4 || params.triggerMode == 4) env1VCA.trigger();
-        if (params.env2TriggerMode == 4 || params.triggerMode == 4) env2VCF.trigger();
-        if (params.env3TriggerMode == 4 || params.triggerMode == 4) env3MOD.trigger();
+        if (params.env1TriggerMode == 4 || params.triggerMode == 4)
+            env1VCA.trigger();
+        if (params.env2TriggerMode == 4 || params.triggerMode == 4)
+            env2VCF.trigger();
+        if (params.env3TriggerMode == 4 || params.triggerMode == 4)
+            env3MOD.trigger();
     }
 
     // Arp Sync: si está activo, override del rate del LFO con la división de la tabla de Clock Divide
@@ -31,61 +34,67 @@ void SynthVoice::updateModulationSources(int sampleIndex,
     //    raw=0 → Poly (LFO local independiente, comportamiento por defecto)
     //    raw=1 → Mono (usa valor del LFO global — misma salida para todas las voces)
     //    raw≥2 → Spread (LFO local con offset de fase inicial fijado en startNote)
-    int rawLfo1MM = std::min(255, std::max(0, (int)std::round(lfo1MonoMode * 255.0f)));
+    int rawLfo1MM = std::min(255, std::max(0, (int) std::round(lfo1MonoMode * 255.0f)));
     if (rawLfo1MM == 0)
     {
-        modSources[(int)ModSource::kLFO1] = lfo1.nextSample();
+        modSources[(int) ModSource::kLFO1] = lfo1.nextSample();
     }
     else if (rawLfo1MM == 1 && globalLfo1 != nullptr)
     {
         // Mono: usar el valor precalculado del LFO global (mismo para todas las voces)
-        modSources[(int)ModSource::kLFO1] = globalLfo1[sampleIndex];
+        modSources[(int) ModSource::kLFO1] = globalLfo1[sampleIndex];
     }
     else
     {
         // Spread: el offset de fase ya se fijó en startNote, solo avanzar
-        modSources[(int)ModSource::kLFO1] = lfo1.nextSample();
+        modSources[(int) ModSource::kLFO1] = lfo1.nextSample();
     }
-    modSources[(int)ModSource::kLFO1Uni] = modSources[(int)ModSource::kLFO1] * 0.5f + 0.5f;
-    modSources[(int)ModSource::kLFO1Fade] = lfo1.getFadeGain();
+    modSources[(int) ModSource::kLFO1Uni] = modSources[(int) ModSource::kLFO1] * 0.5f + 0.5f;
+    modSources[(int) ModSource::kLFO1Fade] = lfo1.getFadeGain();
 
     // Arp Sync para LFO2 (tabla de Clock Divide, rate propio)
     if (params.lfo2ArpSync)
         lfo2.setRate(lfo2ArpSyncHz);
 
     // 2. Decidir LFO2: mismo esquema que LFO1
-    int rawLfo2MM = std::min(255, std::max(0, (int)std::round(lfo2MonoMode * 255.0f)));
+    int rawLfo2MM = std::min(255, std::max(0, (int) std::round(lfo2MonoMode * 255.0f)));
     if (rawLfo2MM == 0)
     {
-        modSources[(int)ModSource::kLFO2] = lfo2.nextSample();
+        modSources[(int) ModSource::kLFO2] = lfo2.nextSample();
     }
     else if (rawLfo2MM == 1 && globalLfo2 != nullptr)
     {
-        modSources[(int)ModSource::kLFO2] = globalLfo2[sampleIndex];
+        modSources[(int) ModSource::kLFO2] = globalLfo2[sampleIndex];
     }
     else
     {
-        modSources[(int)ModSource::kLFO2] = lfo2.nextSample();
+        modSources[(int) ModSource::kLFO2] = lfo2.nextSample();
     }
-    modSources[(int)ModSource::kLFO2Uni] = modSources[(int)ModSource::kLFO2] * 0.5f + 0.5f;
-    modSources[(int)ModSource::kLFO2Fade] = lfo2.getFadeGain();
+    modSources[(int) ModSource::kLFO2Uni] = modSources[(int) ModSource::kLFO2] * 0.5f + 0.5f;
+    modSources[(int) ModSource::kLFO2Fade] = lfo2.getFadeGain();
 
     // Detectar zero-crossing de LFOs para re-trigger de envolventes
     // (LFO trigger modes 1=LFO1, 2=LFO2)
-    float lfo1Sample = modSources[(int)ModSource::kLFO1];
-    float lfo2Sample = modSources[(int)ModSource::kLFO2];
+    float lfo1Sample = modSources[(int) ModSource::kLFO1];
+    float lfo2Sample = modSources[(int) ModSource::kLFO2];
 
     if (prevLfo1Sample < 0.0f && lfo1Sample >= 0.0f)
     {
-        if (params.env1TriggerMode == 1) env1VCA.trigger();
-        if (params.env2TriggerMode == 1) env2VCF.trigger();
-        if (params.env3TriggerMode == 1) env3MOD.trigger();
+        if (params.env1TriggerMode == 1)
+            env1VCA.trigger();
+        if (params.env2TriggerMode == 1)
+            env2VCF.trigger();
+        if (params.env3TriggerMode == 1)
+            env3MOD.trigger();
     }
     if (prevLfo2Sample < 0.0f && lfo2Sample >= 0.0f)
     {
-        if (params.env1TriggerMode == 2) env1VCA.trigger();
-        if (params.env2TriggerMode == 2) env2VCF.trigger();
-        if (params.env3TriggerMode == 2) env3MOD.trigger();
+        if (params.env1TriggerMode == 2)
+            env1VCA.trigger();
+        if (params.env2TriggerMode == 2)
+            env2VCF.trigger();
+        if (params.env3TriggerMode == 2)
+            env3MOD.trigger();
     }
     prevLfo1Sample = lfo1Sample;
     prevLfo2Sample = lfo2Sample;
@@ -93,21 +102,21 @@ void SynthVoice::updateModulationSources(int sampleIndex,
     // 4. Avanzar drift analógico una muestra
     drift.nextSample();
 
-    modSources[(int)ModSource::kEnv1VCA] = env1VCA.nextSample();
-    modSources[(int)ModSource::kEnv2VCF] = env2VCF.nextSample();
-    modSources[(int)ModSource::kEnv3MOD] = env3MOD.nextSample();
+    modSources[(int) ModSource::kEnv1VCA] = env1VCA.nextSample();
+    modSources[(int) ModSource::kEnv2VCF] = env2VCF.nextSample();
+    modSources[(int) ModSource::kEnv3MOD] = env3MOD.nextSample();
 }
 
-void SynthVoice::applySampleModulation(const ModulationMatrix& matrix, float driftEnvScale)
+void SynthVoice::applySampleModulation(const ModulationMatrix &matrix, float driftEnvScale)
 {
     if (matrix.hasLfoMod())
     {
-        const float lfo1RateMod  = getDestMod(ModDestination::kLfo1Rate);
+        const float lfo1RateMod = getDestMod(ModDestination::kLfo1Rate);
         const float lfo1DelayMod = getDestMod(ModDestination::kLfo1Delay);
-        const float lfo1SlewMod  = getDestMod(ModDestination::kLfo1Slew);
-        const float lfo2RateMod  = getDestMod(ModDestination::kLfo2Rate);
+        const float lfo1SlewMod = getDestMod(ModDestination::kLfo1Slew);
+        const float lfo2RateMod = getDestMod(ModDestination::kLfo2Rate);
         const float lfo2DelayMod = getDestMod(ModDestination::kLfo2Delay);
-        const float lfo2SlewMod  = getDestMod(ModDestination::kLfo2Slew);
+        const float lfo2SlewMod = getDestMod(ModDestination::kLfo2Slew);
 
         lfo1.setRateScale((lfo1RateMod != 0.0f) ? ABD::DSP::fastExp2(lfo1RateMod * 4.0f) : 1.0f);
         lfo1.setDelayScale(std::max(0.01f, 1.0f + lfo1DelayMod));
@@ -135,23 +144,45 @@ void SynthVoice::applySampleModulation(const ModulationMatrix& matrix, float dri
     if (matrix.hasEnvRateMod())
     {
         const float allEnvRatesMod = getDestMod(ModDestination::kAllEnvRates);
-        const float allAttackMod   = getDestMod(ModDestination::kAllAttack);
-        const float allDecayMod    = getDestMod(ModDestination::kAllDecay);
-        const float allRelMod      = getDestMod(ModDestination::kAllRelease);
+        const float allAttackMod = getDestMod(ModDestination::kAllAttack);
+        const float allDecayMod = getDestMod(ModDestination::kAllDecay);
+        const float allRelMod = getDestMod(ModDestination::kAllRelease);
 
-        auto stageTimeScale = [&](Envelope::Stage st, ModDestination kAtt, ModDestination kDec, ModDestination kRel, ModDestination kEnvRates) noexcept -> float
+        auto stageTimeScale = [&](Envelope::Stage st,
+                                  ModDestination kAtt,
+                                  ModDestination kDec,
+                                  ModDestination kRel,
+                                  ModDestination kEnvRates) noexcept -> float
         {
             float timeMod = allEnvRatesMod + getDestMod(kEnvRates);
-            if (st == Envelope::Stage::kAttack)       timeMod += allAttackMod + getDestMod(kAtt);
-            else if (st == Envelope::Stage::kDecay)   timeMod += allDecayMod  + getDestMod(kDec);
-            else if (st == Envelope::Stage::kRelease) timeMod += allRelMod    + getDestMod(kRel);
+            if (st == Envelope::Stage::kAttack)
+                timeMod += allAttackMod + getDestMod(kAtt);
+            else if (st == Envelope::Stage::kDecay)
+                timeMod += allDecayMod + getDestMod(kDec);
+            else if (st == Envelope::Stage::kRelease)
+                timeMod += allRelMod + getDestMod(kRel);
             // En hardware un amount positivo alarga la etapa (menor scale = fase más lenta)
             return (timeMod != 0.0f) ? ABD::DSP::fastExp2(-timeMod * 2.0f) : 1.0f;
         };
 
-        env1VCA.setTimeScale(driftEnvScale * stageTimeScale(env1VCA.getCurrentStage(), ModDestination::kEnv1Attack, ModDestination::kEnv1Decay, ModDestination::kEnv1Release, ModDestination::kEnv1Rates));
-        env2VCF.setTimeScale(driftEnvScale * stageTimeScale(env2VCF.getCurrentStage(), ModDestination::kEnv2Attack, ModDestination::kEnv2Decay, ModDestination::kEnv2Release, ModDestination::kEnv2Rates));
-        env3MOD.setTimeScale(driftEnvScale * stageTimeScale(env3MOD.getCurrentStage(), ModDestination::kEnv3Attack, ModDestination::kEnv3Decay, ModDestination::kEnv3Release, ModDestination::kEnv3Rates));
+        env1VCA.setTimeScale(driftEnvScale
+                             * stageTimeScale(env1VCA.getCurrentStage(),
+                                              ModDestination::kEnv1Attack,
+                                              ModDestination::kEnv1Decay,
+                                              ModDestination::kEnv1Release,
+                                              ModDestination::kEnv1Rates));
+        env2VCF.setTimeScale(driftEnvScale
+                             * stageTimeScale(env2VCF.getCurrentStage(),
+                                              ModDestination::kEnv2Attack,
+                                              ModDestination::kEnv2Decay,
+                                              ModDestination::kEnv2Release,
+                                              ModDestination::kEnv2Rates));
+        env3MOD.setTimeScale(driftEnvScale
+                             * stageTimeScale(env3MOD.getCurrentStage(),
+                                              ModDestination::kEnv3Attack,
+                                              ModDestination::kEnv3Decay,
+                                              ModDestination::kEnv3Release,
+                                              ModDestination::kEnv3Rates));
     }
     else
     {
@@ -164,23 +195,35 @@ void SynthVoice::applySampleModulation(const ModulationMatrix& matrix, float dri
     {
         // Modulación dinámica de curvatura de envolventes (Destinos 29-31 globales y 36-39, 44-47, 52-55 específicos)
         const float env1CurvesMod = getDestMod(ModDestination::kEnv1Curves);
-        env1VCA.setCurveModulation(Envelope::Stage::kAttack,  env1CurvesMod + getDestMod(ModDestination::kEnv1AttackCurve));
-        env1VCA.setCurveModulation(Envelope::Stage::kDecay,   env1CurvesMod + getDestMod(ModDestination::kEnv1DecayCurve));
-        env1VCA.setCurveModulation(Envelope::Stage::kSustain, env1CurvesMod + getDestMod(ModDestination::kEnv1SustainCurve));
-        env1VCA.setCurveModulation(Envelope::Stage::kRelease, env1CurvesMod + getDestMod(ModDestination::kEnv1ReleaseCurve));
+        env1VCA.setCurveModulation(Envelope::Stage::kAttack,
+                                   env1CurvesMod + getDestMod(ModDestination::kEnv1AttackCurve));
+        env1VCA.setCurveModulation(Envelope::Stage::kDecay,
+                                   env1CurvesMod + getDestMod(ModDestination::kEnv1DecayCurve));
+        env1VCA.setCurveModulation(Envelope::Stage::kSustain,
+                                   env1CurvesMod + getDestMod(ModDestination::kEnv1SustainCurve));
+        env1VCA.setCurveModulation(Envelope::Stage::kRelease,
+                                   env1CurvesMod + getDestMod(ModDestination::kEnv1ReleaseCurve));
 
         const float env2CurvesMod = getDestMod(ModDestination::kEnv2Curves);
-        env2VCF.setCurveModulation(Envelope::Stage::kAttack,  env2CurvesMod + getDestMod(ModDestination::kEnv2AttackCurve));
-        env2VCF.setCurveModulation(Envelope::Stage::kDecay,   env2CurvesMod + getDestMod(ModDestination::kEnv2DecayCurve));
-        env2VCF.setCurveModulation(Envelope::Stage::kSustain, env2CurvesMod + getDestMod(ModDestination::kEnv2SustainCurve));
-        env2VCF.setCurveModulation(Envelope::Stage::kRelease, env2CurvesMod + getDestMod(ModDestination::kEnv2ReleaseCurve));
+        env2VCF.setCurveModulation(Envelope::Stage::kAttack,
+                                   env2CurvesMod + getDestMod(ModDestination::kEnv2AttackCurve));
+        env2VCF.setCurveModulation(Envelope::Stage::kDecay,
+                                   env2CurvesMod + getDestMod(ModDestination::kEnv2DecayCurve));
+        env2VCF.setCurveModulation(Envelope::Stage::kSustain,
+                                   env2CurvesMod + getDestMod(ModDestination::kEnv2SustainCurve));
+        env2VCF.setCurveModulation(Envelope::Stage::kRelease,
+                                   env2CurvesMod + getDestMod(ModDestination::kEnv2ReleaseCurve));
 
         const float env3CurvesMod = getDestMod(ModDestination::kEnv3Curves);
-        env3MOD.setCurveModulation(Envelope::Stage::kAttack,  env3CurvesMod + getDestMod(ModDestination::kEnv3AttackCurve));
-        env3MOD.setCurveModulation(Envelope::Stage::kDecay,   env3CurvesMod + getDestMod(ModDestination::kEnv3DecayCurve));
-        env3MOD.setCurveModulation(Envelope::Stage::kSustain, env3CurvesMod + getDestMod(ModDestination::kEnv3SustainCurve));
-        env3MOD.setCurveModulation(Envelope::Stage::kRelease, env3CurvesMod + getDestMod(ModDestination::kEnv3ReleaseCurve));
+        env3MOD.setCurveModulation(Envelope::Stage::kAttack,
+                                   env3CurvesMod + getDestMod(ModDestination::kEnv3AttackCurve));
+        env3MOD.setCurveModulation(Envelope::Stage::kDecay,
+                                   env3CurvesMod + getDestMod(ModDestination::kEnv3DecayCurve));
+        env3MOD.setCurveModulation(Envelope::Stage::kSustain,
+                                   env3CurvesMod + getDestMod(ModDestination::kEnv3SustainCurve));
+        env3MOD.setCurveModulation(Envelope::Stage::kRelease,
+                                   env3CurvesMod + getDestMod(ModDestination::kEnv3ReleaseCurve));
     }
 }
 
-} // namespace ABD
+}  // namespace ABD

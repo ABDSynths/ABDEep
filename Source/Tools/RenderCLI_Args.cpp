@@ -68,76 +68,177 @@ int parseRenderCliArgs(int argc, char *argv[], Options &opt, bool &helpRequested
         }
         else if (arg == "--bank")
         {
-            if (!getNext(arg)) return 2;
+            if (!getNext(arg))
+                return 2;
             std::string b = argv[i];
             if (!b.empty())
                 opt.bankLetter = static_cast<char>(std::toupper(static_cast<unsigned char>(b[0])));
         }
-        else if (arg == "--program")   { if (!getNext(arg)) return 2; opt.program = std::stoi(argv[i]); }
-        else if (arg == "--syx")       { if (!getNext(arg)) return 2; opt.syxPath = argv[i]; }
-        else if (arg == "--raw-bin")   { if (!getNext(arg)) return 2; opt.rawBinPath = argv[i]; }
-        else if (arg == "--raw-hex")   { if (!getNext(arg)) return 2; opt.rawHex = argv[i]; }
-        else if (arg == "--calib")     { if (!getNext(arg)) return 2; opt.calibPath = argv[i]; }
-        else if (arg == "--out")       { if (!getNext(arg)) return 2; opt.outBase = argv[i]; }
-        else if (arg == "--note")      { if (!getNext(arg)) return 2; opt.note = std::stoi(argv[i]); }
-        else if (arg == "--vel")       { if (!getNext(arg)) return 2; opt.vel = std::stoi(argv[i]); }
-        else if (arg == "--hold")      { if (!getNext(arg)) return 2; opt.hold = std::stod(argv[i]); }
-        else if (arg == "--tail")      { if (!getNext(arg)) return 2; opt.tail = std::stod(argv[i]); }
-        else if (arg == "--sr")        { if (!getNext(arg)) return 2; opt.sr = std::stod(argv[i]); }
-        else if (arg == "--block")     { if (!getNext(arg)) return 2; opt.blockSize = std::stoi(argv[i]); }
-        else if (arg == "--json-meta") { opt.jsonMeta = true; }
+        else if (arg == "--program")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.program = std::stoi(argv[i]);
+        }
+        else if (arg == "--syx")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.syxPath = argv[i];
+        }
+        else if (arg == "--raw-bin")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.rawBinPath = argv[i];
+        }
+        else if (arg == "--raw-hex")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.rawHex = argv[i];
+        }
+        else if (arg == "--calib")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.calibPath = argv[i];
+        }
+        else if (arg == "--out")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.outBase = argv[i];
+        }
+        else if (arg == "--note")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.note = std::stoi(argv[i]);
+        }
+        else if (arg == "--vel")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.vel = std::stoi(argv[i]);
+        }
+        else if (arg == "--hold")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.hold = std::stod(argv[i]);
+        }
+        else if (arg == "--tail")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.tail = std::stod(argv[i]);
+        }
+        else if (arg == "--sr")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.sr = std::stod(argv[i]);
+        }
+        else if (arg == "--block")
+        {
+            if (!getNext(arg))
+                return 2;
+            opt.blockSize = std::stoi(argv[i]);
+        }
+        else if (arg == "--json-meta")
+        {
+            opt.jsonMeta = true;
+        }
         else if (arg == "--patch")
         {
-            if (!getNext(arg)) return 2;
+            if (!getNext(arg))
+                return 2;
             std::string spec = argv[i];
             auto eq = spec.find('=');
-            if (eq == std::string::npos) { std::cerr << "Error: --patch expects OFF=VAL, got: " << spec << "\n"; return 2; }
+            if (eq == std::string::npos)
+            {
+                std::cerr << "Error: --patch expects OFF=VAL, got: " << spec << "\n";
+                return 2;
+            }
             int off = std::stoi(spec.substr(0, eq), nullptr, 0);
             int val = std::stoi(spec.substr(eq + 1), nullptr, 0);
-            if (off < 0 || off >= 242 || val < 0 || val > 255) { std::cerr << "Error: --patch out of range: off=" << off << " val=" << val << "\n"; return 2; }
+            if (off < 0 || off >= 242 || val < 0 || val > 255)
+            {
+                std::cerr << "Error: --patch out of range: off=" << off << " val=" << val << "\n";
+                return 2;
+            }
             opt.patches.emplace_back(off, val);
         }
         else if (arg == "--cc-at")
         {
-            if (!getNext(arg)) return 2;
+            if (!getNext(arg))
+                return 2;
             std::string spec = argv[i];
             auto colon = spec.find(':');
             auto eq = spec.find('=');
-            if (colon == std::string::npos || eq == std::string::npos || colon >= eq) { std::cerr << "Error: --cc-at expects T:CC=VAL, got: " << spec << "\n"; return 2; }
-            opt.timedEvents.push_back({std::stod(spec.substr(0, colon)), "cc", std::stoi(spec.substr(colon + 1, eq - colon - 1)), std::stoi(spec.substr(eq + 1))});
+            if (colon == std::string::npos || eq == std::string::npos || colon >= eq)
+            {
+                std::cerr << "Error: --cc-at expects T:CC=VAL, got: " << spec << "\n";
+                return 2;
+            }
+            opt.timedEvents.push_back({std::stod(spec.substr(0, colon)),
+                                       "cc",
+                                       std::stoi(spec.substr(colon + 1, eq - colon - 1)),
+                                       std::stoi(spec.substr(eq + 1))});
         }
         else if (arg == "--cc-ramp")
         {
-            if (!getNext(arg)) return 2;
+            if (!getNext(arg))
+                return 2;
             std::string spec = argv[i];
             const auto c1 = spec.find(':');
             const auto c2 = (c1 == std::string::npos) ? c1 : spec.find(':', c1 + 1);
             const auto eq = (c2 == std::string::npos) ? c2 : spec.find('=', c2 + 1);
             const auto gt = (eq == std::string::npos) ? eq : spec.find('>', eq + 1);
             const auto c3 = (gt == std::string::npos) ? gt : spec.find(':', gt + 1);
-            if (c1 == std::string::npos || c2 == std::string::npos || eq == std::string::npos || gt == std::string::npos || c3 == std::string::npos)
-            { std::cerr << "Error: --cc-ramp expects T0:T1:CC=V0>V1:STEPS, got: " << spec << "\n"; return 2; }
+            if (c1 == std::string::npos || c2 == std::string::npos || eq == std::string::npos || gt == std::string::npos
+                || c3 == std::string::npos)
+            {
+                std::cerr << "Error: --cc-ramp expects T0:T1:CC=V0>V1:STEPS, got: " << spec << "\n";
+                return 2;
+            }
             const double t0 = std::stod(spec.substr(0, c1));
             const double t1 = std::stod(spec.substr(c1 + 1, c2 - c1 - 1));
             const int cc = std::stoi(spec.substr(c2 + 1, eq - c2 - 1));
             const int v0 = std::stoi(spec.substr(eq + 1, gt - eq - 1));
             const int v1 = std::stoi(spec.substr(gt + 1, c3 - gt - 1));
             const int steps = std::stoi(spec.substr(c3 + 1));
-            if (cc < 0 || cc > 127 || v0 < 0 || v0 > 127 || v1 < 0 || v1 > 127 || steps < 2 || steps > 1024 || t1 < t0 || t0 < 0.0)
-            { std::cerr << "Error: --cc-ramp out of range: " << spec << "\n"; return 2; }
+            if (cc < 0 || cc > 127 || v0 < 0 || v0 > 127 || v1 < 0 || v1 > 127 || steps < 2 || steps > 1024 || t1 < t0
+                || t0 < 0.0)
+            {
+                std::cerr << "Error: --cc-ramp out of range: " << spec << "\n";
+                return 2;
+            }
             for (int sIdx = 0; sIdx < steps; ++sIdx)
             {
                 const double u = static_cast<double>(sIdx) / static_cast<double>(steps - 1);
-                opt.timedEvents.push_back({t0 + (t1 - t0) * u, "cc", cc, std::clamp(static_cast<int>(std::lround(v0 + (v1 - v0) * u)), 0, 127)});
+                opt.timedEvents.push_back({t0 + (t1 - t0) * u,
+                                           "cc",
+                                           cc,
+                                           std::clamp(static_cast<int>(std::lround(v0 + (v1 - v0) * u)), 0, 127)});
             }
         }
         else if (arg == "--aftertouch-at" || arg == "--pitchbend-at")
         {
-            if (!getNext(arg)) return 2;
+            if (!getNext(arg))
+                return 2;
             std::string spec = argv[i];
             auto colon = spec.find(':');
-            if (colon == std::string::npos) { std::cerr << "Error: " << arg << " expects T:VAL, got: " << spec << "\n"; return 2; }
-            opt.timedEvents.push_back({std::stod(spec.substr(0, colon)), (arg == "--aftertouch-at") ? "at" : "pb", std::stoi(spec.substr(colon + 1)), 0});
+            if (colon == std::string::npos)
+            {
+                std::cerr << "Error: " << arg << " expects T:VAL, got: " << spec << "\n";
+                return 2;
+            }
+            opt.timedEvents.push_back({std::stod(spec.substr(0, colon)),
+                                       (arg == "--aftertouch-at") ? "at" : "pb",
+                                       std::stoi(spec.substr(colon + 1)),
+                                       0});
         }
         else
         {
@@ -155,7 +256,10 @@ int loadPatchFromOptions(const Options &opt, std::array<std::uint8_t, 242> &patc
     {
         ABD::BankFileReader::BankData bankData;
         if (!ABD::BankFileReader::loadBankFile(opt.bankLetter, bankData))
-        { std::cerr << "Error: Failed to load bank " << opt.bankLetter << "\n"; return 1; }
+        {
+            std::cerr << "Error: Failed to load bank " << opt.bankLetter << "\n";
+            return 1;
+        }
         patchBytes = bankData.patches[opt.program];
         patchName = bankData.names[opt.program].toStdString();
         return 0;
@@ -163,7 +267,11 @@ int loadPatchFromOptions(const Options &opt, std::array<std::uint8_t, 242> &patc
     if (!opt.syxPath.empty())
     {
         juce::File f(opt.syxPath);
-        if (!f.existsAsFile()) { std::cerr << "Error: SysEx file does not exist: " << opt.syxPath << "\n"; return 1; }
+        if (!f.existsAsFile())
+        {
+            std::cerr << "Error: SysEx file does not exist: " << opt.syxPath << "\n";
+            return 1;
+        }
         juce::MemoryBlock mb;
         f.loadFileAsData(mb);
         const auto *rawData = static_cast<const std::uint8_t *>(mb.getData());
@@ -184,22 +292,35 @@ int loadPatchFromOptions(const Options &opt, std::array<std::uint8_t, 242> &patc
                 }
             }
         }
-        if (sz == 242) { std::memcpy(patchBytes.data(), rawData, 242); return 0; }
+        if (sz == 242)
+        {
+            std::memcpy(patchBytes.data(), rawData, 242);
+            return 0;
+        }
         std::cerr << "Error: Unrecognized SysEx file format (size: " << sz << " bytes)\n";
         return 1;
     }
     if (!opt.rawBinPath.empty())
     {
         std::ifstream bf(opt.rawBinPath, std::ios::binary);
-        if (!bf) { std::cerr << "Error: Cannot open raw binary: " << opt.rawBinPath << "\n"; return 1; }
+        if (!bf)
+        {
+            std::cerr << "Error: Cannot open raw binary: " << opt.rawBinPath << "\n";
+            return 1;
+        }
         bf.read(reinterpret_cast<char *>(patchBytes.data()), 242);
-        if (bf.gcount() == 242) return 0;
+        if (bf.gcount() == 242)
+            return 0;
         std::cerr << "Error: Raw binary must be 242 bytes (got " << bf.gcount() << ")\n";
         return 1;
     }
     if (!opt.rawHex.empty())
     {
-        if (opt.rawHex.length() != 484) { std::cerr << "Error: Raw hex must be 484 hex characters (242 bytes)\n"; return 1; }
+        if (opt.rawHex.length() != 484)
+        {
+            std::cerr << "Error: Raw hex must be 484 hex characters (242 bytes)\n";
+            return 1;
+        }
         for (size_t i = 0; i < 242; ++i)
             patchBytes[i] = static_cast<std::uint8_t>(std::stoul(opt.rawHex.substr(i * 2, 2), nullptr, 16));
         return 0;
@@ -213,8 +334,13 @@ int loadPatchFromOptions(const Options &opt, std::array<std::uint8_t, 242> &patc
     }
     else
     {
-        patchBytes[39] = 255; patchBytes[40] = 0; patchBytes[18] = 255;
-        patchBytes[49] = 0;   patchBytes[50] = 0; patchBytes[51] = 255; patchBytes[52] = 20;
+        patchBytes[39] = 255;
+        patchBytes[40] = 0;
+        patchBytes[18] = 255;
+        patchBytes[49] = 0;
+        patchBytes[50] = 0;
+        patchBytes[51] = 255;
+        patchBytes[52] = 20;
     }
     return 0;
 }

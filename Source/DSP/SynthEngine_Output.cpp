@@ -1,12 +1,12 @@
-#include "SynthEngine.h"
 #include <algorithm>
 #include <cmath>
 #include "DSPHelpers.h"
+#include "SynthEngine.h"
 
 namespace ABD
 {
 
-void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float>& buffer,
+void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float> &buffer,
                                            int numSamples,
                                            DiagnosticTonePoint diagPoint,
                                            float diagFreq,
@@ -40,7 +40,7 @@ void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float>& buffer,
             std::pow(10.0f, (masterSoftclipHeadroom * DSP::kMasterSoftclipMaxHeadroomDb) / DSP::kDbPerVoltageRatio);
         for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         {
-            auto* channelData = buffer.getWritePointer(ch);
+            auto *channelData = buffer.getWritePointer(ch);
             for (int s = 0; s < numSamples; ++s)
                 channelData[s] = DSP::masterSoftClip(channelData[s], headroom);
         }
@@ -53,7 +53,7 @@ void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float>& buffer,
         const int numCh = juce::jmin(2, buffer.getNumChannels());
         for (int ch = 0; ch < numCh; ++ch)
         {
-            auto* channelData = buffer.getWritePointer(ch);
+            auto *channelData = buffer.getWritePointer(ch);
             for (int s = 0; s < numSamples; ++s)
             {
                 float sample = channelData[s];
