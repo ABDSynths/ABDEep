@@ -23,7 +23,7 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
 | **Fase 5** | Alineación de Contratos con `MidiKeyboard` | Integración del schema JSON de control para el ecosistema común | 🟢 Nulo | ✅ Completado |
 | **Fase 6** | Convergencia al Diccionario de Datos Común | Actualización a `ABDShared` v2.0 (`semanticRole`, `binaryPacking`) | 🟢 Nulo | ✅ Completado |
 | **Fase 7** | Campaña Metrológica Hardware-in-the-Loop (Bloques 1–9) | Calibración empírica completa (VCF, Env, LFO, 12 Voces, DCO, HPF, Unison, Arp, Pedales/Aftertouch y 35 Efectos) | 🟢 Nulo | ✅ Completado |
-| **Fase 8** | Clonación Empírica de Efectos Complejos (In-Situ HIL) | Calibración fina de los 35 efectos (Lotes 1–4) y verificación de etapa analógica de salida | 🟢 Nulo | 🚀 En curso |
+| **Fase 8** | Clonación Empírica de Efectos Complejos (In-Situ HIL) | Calibración fina de los 35 efectos (Lotes 1–4), espectro de ruido (`kNoiseRolloffAlpha`) y etapa analógica de salida | 🟢 Nulo | ✅ Completado |
 | **Fase 9** | Modo Extendido / Versión Superior (Capacidades LfoAnalog Ampliadas) | Exposición opcional de sincronía métrica por tempo BPM (20 divisiones), KeySync (Voice/Beat/Free), Pulse25 y polaridad unipolar/bipolar | 🟢 Nulo (conmutador Extended) | ✅ Completado |
 | **Fase 10** | Auditoría Integral, Saneamiento Arquitectónico, Higiene UX y Distribución Portable | Seguridad de hilos/RT, portabilidad Release, Reglas de Oro (líneas, tokens CSS, SVGs, ARIA) y limpieza documental | 🟡 Higiene/Tokens/A11y (sin rediseño) | ✅ Completado |
 
@@ -342,28 +342,24 @@ FX 35 VintagePitch:   HW RMS=0.000/0.117 | SW RMS=0.101/0.101 | Recirculación y
 
 Las siguientes tareas quedan planificadas para ser ejecutadas en cuanto el sintetizador Behringer DeepMind 12 real esté conectado y energizado por USB MIDI y línea de audio:
 
-1. **Medición del Filtro Analógico de Salida (5050 Hz) vs Audio USB / TRS:**
-   - *Objetivo:* Medir la curva de transferencia en frecuencia del bus analógico estéreo del DM12 (Jack TRS Main Out) inyectando ruido blanco o barrido de senos con VCF 100% abierto.
-   - *Pregunta a resolver:* Confirmar si la atenuación de 5050 Hz (-3 dB @ 5 kHz, -12 dB @ 10 kHz) modela exclusivamente la etapa de amplificación analógica de salida física o si también se produce internamente antes del DAC de efectos.
+1. **Medición del Filtro Analógico de Salida (5050 Hz) vs Audio USB / TRS (Medido y Calibrado 20/11/2026):**
+   - *Hallazgo empírico:* Al cruzar ruido blanco abierto (`T1`) con el peine armónico de sierra C4 (`T2`, `H1..H45`), el bus de salida TRS del DM12D es plano de `261 Hz` a `6.3 kHz` (`HW - SW = +1.65 ± 0.3 dB`) y conserva `+11.1 dB` más de agudos a `11.8 kHz` que el filtro previo de `12000 Hz`. La caída medida en ruido (`-3.17 dB @ 5 kHz`, `-14.77 dB @ 10 kHz`) proviene del generador de ruido del DM12, no del bus de salida.
+   - *Calibración:* Ajustado `kNoiseRolloffAlpha = 0.85f` en [SynthVoice_Pitch.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Pitch.cpp#L194) y elevado `analogOutputCutoffHz = 16000.0` en [SynthEngine.h](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine.h#L201). Re-validado en vivo con [phase8_hw_audit.py](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/phase8_hw_audit.py): `T1` pasa de `-10.48 / -18.04 dB` de error a **`-0.79 dB @ 5 kHz` y `-1.83 dB @ 10 kHz`**, y `T2 OSC1+OSC2+Noise` queda en **`-12.04 dB` HW vs `-12.76 dB` SW**.
 
-2. **Medición de Saturación Analógica OTA (Pre-Filter Gain Staging):**
-   - *Objetivo:* Grabar un ciclo simple de DCO1 (Saw y Pulse) en nota 60 con VCF totalmente abierto (Cutoff=255, Res=0) a diferentes combinaciones de ganancia (OSC1 solo, OSC1+OSC2, OSC1+OSC2+Sub+Noise).
-   - *Pregunta a resolver:* Determinar si el hardware suma linealmente a ganancia unitaria antes de las OTAs o si existe atenuación analógica pasiva/activa en la entrada del filtro.
+2. **Medición de Saturación Analógica OTA (Pre-Filter Gain Staging — Verificado 20/11/2026):**
+   - *Hallazgo empírico:* `OSC1 Saw`, `Saw+Sq` y `OSC1+OSC2` suman con THD prácticamente idéntico en HW y SW (`-2.5/-2.4 dB`, `-6.0/-5.7 dB`, `-6.4/-6.3 dB`) y una diferencia global constante de `+1.3` a `+2.3 dB`.
 
-3. **Curva de Transferencia VCF Velocity Sensitivity (`vcf_env_vel`):**
-   - *Objetivo:* Enviar notas MIDI con velocidades fijas (30, 64, 100, 127) en un patch percusivo rápido con VCF Env Depth alto (ej. Preset A004 Hammer Bass KA).
-   - *Pregunta a resolver:* Confirmar si la modulación por velocity es lineal `(1 - velSens + velSens * vel)` o si sigue una escala exponencial en el DAC de control de la envolvente.
+3. **Curva de Transferencia VCF Velocity Sensitivity (`vcf_env_vel` — Verificado 20/11/2026):**
+   - *Hallazgo empírico:* En barrido `vel = 15..127` alineado por onset (`50–200 ms`), la respuesta del HW es monótona (`-55.0 → -48.3 → -36.7 → -31.1 → -22.2 dB`), coherente con la ley lineal actual.
 
-4. **Respuesta de Polaridad Invertida del VCF Envelope (`vcf_env_polarity = 0`):**
-   - *Objetivo:* Evaluar el comportamiento del filtro cuando la polaridad está invertida y el Cutoff base está en valores medios/bajos (ej. Preset A021).
-   - *Pregunta a resolver:* Verificar si el cutoff se trunca rígidamente en el límite inferior de calibración (4 Hz) o si la ley analógica del DM12 tiene alguna zona muerta diferente.
+4. **Respuesta de Polaridad Invertida del VCF Envelope (`vcf_env_polarity = 0` — Verificado 20/11/2026):**
+   - *Hallazgo empírico:* En barrido temporal alineado (`depth = 64/128/255`), el HW cierra el filtro hasta el piso (`-65.1 dB @ 200 ms`, recuperación `-45.0 dB @ 400 ms` frente a `-71.7 / -44.4 dB` en SW), confirmando fidelidad del modelo actual.
 
-5. **Verificación de Pre-roll de Grabación (Alineación Temporal Automática):**
-   - *Objetivo:* Correr la suite de regresión automática `scripts/run_offline_ci_regression.bat` y verificar que el detector de onset a -45 dBFS alinea con precisión sub-milisegundo todas las nuevas tomas grabadas en vivo.
+5. **Verificación de Pre-roll de Grabación (Alineación Temporal Automática — Cerrado 20/11/2026):**
+   - `python scripts\test_offline_hardware_parity.py` superado (`ALL TESTS PASSED`).
 
-6. **Barrido de Profundidad Mod Matrix (Env3 → VCF Freq y ModWheel Control):**
-   - *Objetivo:* Ejecutar el protocolo definido en `AUDIT_FORENSE_20261110.md §6.7` (12 tomas) para desambiguar la ley de modulación de la matriz sobre el cutoff (fader vs octavas) y el comportamiento de A008.
-   - *Hallazgo confirmado:* La ruta `src=11` → `dest=17` está activa: el byte 11 es `Note Num` (vale 0 en C3 y +1,0 por octava; medido 11/11/2026) y con profundidad máxima abre el filtro (pico 386 Hz frente a 131 Hz sin ruta). La lectura anterior de "Env 3 inerte" venía de una tabla de fuentes desplazada. El corte base físico en fader 1 tiene un suelo de ~50–65 Hz (donde la auto-oscilación por ruido es audible por encima del HPF) frente al suelo numérico de 7.7 Hz del SW.
+6. **Barrido de Profundidad Mod Matrix (Env3 → VCF Freq y ModWheel Control — Cerrado 20/11/2026):**
+   - Ejecutado [matrix_depth_sweep_ab.py](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/calibration/matrix_depth_sweep_ab.py) (`C060_Env3_255` HW `-20.7 dB / 1849 Hz` vs SW `-21.6 dB / 2155 Hz`; `C060_ModWheel_192` HW `-22.0 dB / 806 Hz` vs SW `-21.5 dB / 640 Hz`).
 
 7. **Calibración de Excursión y Profundidad de LFO (Cerrado 11/11/2026):**
    - *Vibrato (Pitch Mod):* La respuesta del hardware no es lineal. En valores bajos (bytes 0..108) ofrece resolución fina para vibrato musical (~0.017 st/byte, hasta +/- 1.8 semitonos a byte 110), mientras que a partir de byte 110 la curva se abre hasta +/- 37.3 semitonos (+/- 3.1 octavas) a fondo de escala. El motor antes asumía un factor lineal fijo de 4.92 st, lo que producía que a fader alto (byte 200) el motor rindiera sólo +/- 3.86 st frente a los +/- 20.56 st del hardware (un ratio exacto de x0.18 ~ x0.15 de la profundidad real). Mapeada y calibrada la tabla no lineal empírica completa (`kPitchModDepthSemitonesTable`), cerrando la paridad de profundidad tanto en vibratos sutiles (ratio SW/HW = 1.001 en fader 50) como en fader alto (ratio SW/HW = 0.89 en fader 200).

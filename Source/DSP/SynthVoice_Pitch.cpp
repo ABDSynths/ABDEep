@@ -190,8 +190,8 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     noiseSeed = noiseSeed * 1664525u + 1013904223u;
     float digitalWhiteNoise = -1.0f + 2.0f * ((float) (noiseSeed & 0xFFFF) / 65535.0f);
 
-    // HW forensic (Bloque 5 / Battery 5.A): 2-pole RC Zener + preamp rolloff (~8924 Hz 85% rolloff)
-    static constexpr float kNoiseRolloffAlpha = 0.335f;
+    // HW forensic (Fase 8): 2-pole noise rolloff calibrated to DM12D (-3.17 dB @ 5 kHz, -14.77 dB @ 10 kHz, -19.2 dBFS)
+    static constexpr float kNoiseRolloffAlpha = 0.85f;
     static constexpr float kNoiseMakeupGain = 1.85f;
     noiseFilterState += kNoiseRolloffAlpha * (digitalWhiteNoise - noiseFilterState);
     noiseFilterState2 += kNoiseRolloffAlpha * (noiseFilterState - noiseFilterState2);

@@ -198,7 +198,7 @@ private:
 
     abd::dsp::FilterTpt analogOutputFilter[2];
     bool analogOutputFilterEnabled = true;
-    double analogOutputCutoffHz = 12000.0;
+    double analogOutputCutoffHz = 16000.0;
     abd::dsp::FilterTpt analogOutputAcFilter[2];
     bool analogOutputAcFilterEnabled = true;
     double analogOutputAcCutoffHz = 15.0;
