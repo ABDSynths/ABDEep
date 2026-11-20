@@ -26,10 +26,10 @@ RoundTripViewComponent::RoundTripViewComponent()
     hideExactToggle.onClick = [this] { applyFilters(); };
 
     // Etiquetas de estado
-    statusLabel.setFont (juce::Font (16.0f, juce::Font::bold));
+    statusLabel.setFont (juce::Font (juce::FontOptions (16.0f, juce::Font::bold)));
     addAndMakeVisible (statusLabel);
 
-    countsLabel.setFont (juce::Font (13.0f));
+    countsLabel.setFont (juce::Font (juce::FontOptions (13.0f)));
     addAndMakeVisible (countsLabel);
 
     table.setModel (this);
@@ -93,7 +93,7 @@ void RoundTripViewComponent::paintCell (juce::Graphics& g, int rowNumber, int co
     if (rowNumber >= (int)filteredEntries.size()) return;
     const auto& entry = filteredEntries[(size_t)rowNumber];
 
-    g.setFont (13.0f);
+    g.setFont (juce::Font (juce::FontOptions (13.0f)));
     
     // Color por clasificación (VAL-01D)
     juce::Colour textColour = rowIsSelected ? juce::Colours::white : juce::Colours::lightgrey;

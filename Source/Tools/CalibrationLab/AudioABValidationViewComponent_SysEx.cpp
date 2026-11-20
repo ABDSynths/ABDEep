@@ -7,9 +7,17 @@
 
 void AudioABValidationViewComponent::chooseSysExFile()
 {
-    juce::File currentFile(__FILE__);
-    juce::File defaultDir = currentFile.getParentDirectory().getParentDirectory()
+    juce::File defaultDir = juce::File::getSpecialLocation(juce::File::currentExecutableFile)
         .getParentDirectory().getChildFile("resources").getChildFile("banks");
+
+#if JUCE_DEBUG
+    if (!defaultDir.exists())
+    {
+        juce::File currentFile(__FILE__);
+        defaultDir = currentFile.getParentDirectory().getParentDirectory()
+            .getParentDirectory().getChildFile("resources").getChildFile("banks");
+    }
+#endif
 
     fileChooser = std::make_unique<juce::FileChooser>(
         "Select Test Preset SysEx file",

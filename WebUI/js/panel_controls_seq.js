@@ -23,7 +23,7 @@ window.bindPanelSeqControls = function(container, state, titleEl) {
         const _badgeClass_ = _forced_ ? 'seq-mode-badge free-forced' : (_klVal_ === 0 ? 'seq-mode-badge free' : (_klVal_ === 1 ? 'seq-mode-badge key' : 'seq-mode-badge loop'));
         _panelSeqBadge = ' <span class=\"' + _badgeClass_ + '\"' + _badgeTooltip_ + '>' + _badgeLabel_ + '</span>';
     }
-    titleEl.innerHTML = 'Control Sequencer' + (window._seqSimMode ? ' ⚡SIM' : '') + _panelSeqBadge;
+    titleEl.innerHTML = 'Control Sequencer' + (window._seqSimMode ? ' <span class="badge-sim">SIM</span>' : '') + _panelSeqBadge;
     container.innerHTML = window.PANEL_TEMPLATES.SEQ();
 
     // ── Initialize SEQ step editor from panel_seq_editor.js ──
@@ -110,7 +110,7 @@ window.bindPanelSeqControls = function(container, state, titleEl) {
                 }
                 const _badgeClass2_ = _frc2_ ? 'seq-mode-badge free-forced' : (_klv2_ === 0 ? 'seq-mode-badge free' : (_klv2_ === 1 ? 'seq-mode-badge key' : 'seq-mode-badge loop'));
                 const _nwBadge_ = ' <span class=\"' + _badgeClass2_ + '\"' + _klTooltip_ + '>' + _lb2_ + '</span>';
-                titleEl.innerHTML = 'Control Sequencer' + (window._seqSimMode ? ' ⚡SIM' : '') + _nwBadge_;
+                titleEl.innerHTML = 'Control Sequencer' + (window._seqSimMode ? ' <span class="badge-sim">SIM</span>' : '') + _nwBadge_;
             }
         });
     }

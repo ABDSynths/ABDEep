@@ -54,7 +54,7 @@ var Logger = globalThis.Logger || console;
             const raw = localStorage.getItem('abd-eep-midi-learn');
             if (raw) {
                 this.midiLearnMappings = JSON.parse(raw);
-                Logger.log('[MIDI Learn] 📥 Loaded ' + Object.keys(this.midiLearnMappings).length + ' mappings from storage');
+                Logger.log('[MIDI Learn] Loaded ' + Object.keys(this.midiLearnMappings).length + ' mappings from storage');
             }
             if (this.isJuce && window.juce && typeof window.juce.getMidiLearnState === 'function') {
                 const self = this;

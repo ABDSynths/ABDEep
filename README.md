@@ -128,7 +128,7 @@ cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 
 # Los ejecutables se generan en:
-# - build/ABDEep_artefacts/Release/ (Plugin VST3/Standalone)
+# - build/ABDEep_Standalone_artefacts/Release/Standalone/ y build/ABDEep_Standalone_artefacts/Release/VST3/ (Plugin VST3/Standalone)
 # - build/ABDEepCalibrationLab_artefacts/Release/ (Laboratorio de Diagnóstico)
 # - build/ABDEep_Render_artefacts/Release/ABDEep_Render.exe (Renderer CLI)
 # - build/ABDEep_UnitTests_artefacts/Release/ABDEep_UnitTests.exe (Suite de Tests C++)
@@ -177,7 +177,7 @@ ABDEep/
 │       └── UnitTests/             # Batería completa de pruebas unitarias C++
 ├── WebUI/                         # Frontend modular en Vanilla JS/CSS y esquemas JSON
 │   ├── schemas/                   # Esquemas JSON para contratos de calibración y manifiestos
-│   ├── src/                       # Store, bridges MIDI y componentes de interfaz
+│   ├── js/                        # Store, bridges MIDI, audio WASM y componentes de interfaz
 │   └── tests/                     # Suite de pruebas Vitest (5,145 tests)
 ├── resources/                     # Bancos de fábrica SysEx (.syx) y calibración base JSON
 └── scripts/

@@ -24,9 +24,9 @@ namespace ABD
             case 3:  engine_.setFactorLNorm(val);   break;
             case 4:  engine_.setFactorRNorm(val);   break;
             case 5:  engine_.setOffsetNorm(val);    break;
-            case 6:  break; // LoCut almacenado
+            case 6:  engine_.setLoCutNorm(val);    break;
             case 7:  engine_.setHiCutNorm(val);     break;
-            case 8:  break; // FeedLC almacenado
+            case 8:  engine_.setFeedLCNorm(val);    break;
             case 9:  engine_.setFeedbackLNorm(val); break;
             case 10: engine_.setFeedbackRNorm(val); break;
             case 11: break; // FeedHC / Spread almacenado (no sobrescribir HiCut del índice 7)

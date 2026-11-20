@@ -48,10 +48,10 @@ LiveValidationViewComponent::LiveValidationViewComponent (ABD::SynthEngine* shar
     };
 
     // Labels
-    statusLabel.setFont (juce::Font (16.0f, juce::Font::bold));
+    statusLabel.setFont (juce::Font (juce::FontOptions (16.0f, juce::Font::bold)));
     addAndMakeVisible (statusLabel);
 
-    countsLabel.setFont (juce::Font (13.0f));
+    countsLabel.setFont (juce::Font (juce::FontOptions (13.0f)));
     addAndMakeVisible (countsLabel);
 
     // Table Setup

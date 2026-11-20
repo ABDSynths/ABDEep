@@ -1,0 +1,77 @@
+/* ===============================================================
+   colors_dump.css — Colores por región SysEx del Dump Viewer
+   =============================================================== */
+
+:root {
+    --dump-reg-lfo-bg:     #1a2a3a;
+    --dump-reg-lfo-fg:     #7fc8ff;
+    --dump-reg-osc-bg:     #2a1a3a;
+    --dump-reg-osc-fg:     #c87fff;
+    --dump-reg-noise-bg:   #1a1a2a;
+    --dump-reg-noise-fg:   #7f7fff;
+    --dump-reg-porta-bg:   #1a2a1a;
+    --dump-reg-porta-fg:   #7fff7f;
+    --dump-reg-vcf-bg:     #1a3a2a;
+    --dump-reg-vcf-fg:     #7fffaf;
+    --dump-reg-env-bg:     #3a2a1a;
+    --dump-reg-env-fg:     #ffc87f;
+    --dump-reg-vca-bg:     #2a3a1a;
+    --dump-reg-vca-fg:     #afff7f;
+    --dump-reg-voice-bg:   #2a1a1a;
+    --dump-reg-voice-fg:   #ff7f7f;
+    --dump-reg-modmat-bg: #1a1a3a;
+    --dump-reg-modmat-fg: #7f7fff;
+    --dump-reg-seq-bg:     #2a2a1a;
+    --dump-reg-seq-fg:     #ffff7f;
+    --dump-reg-arp-bg:     #1a2a2a;
+    --dump-reg-arp-fg:     #7fffff;
+    --dump-reg-fx-bg:      #2a1a2a;
+    --dump-reg-fx-fg:      #ff7fff;
+    --dump-reg-name-bg:    #1a1a1a;
+    --dump-reg-name-fg:    #cccccc;
+    --dump-reg-tail-bg:    #1e1a14;
+    --dump-reg-tail-fg:    #998866;
+    --dump-reg-fw-bg:      #141e28;
+    --dump-reg-fw-fg:      #88aacc;
+    --dump-reg-unknown-bg: #1a1a1a;
+    --dump-reg-unknown-fg: #666666;
+    --dump-reg-default-bg: #111111;
+    --dump-reg-default-fg: #888888;
+}
+
+body[data-theme="light"] {
+    --dump-reg-lfo-bg:     #dbeafe;
+    --dump-reg-lfo-fg:     #1e40af;
+    --dump-reg-osc-bg:     #ede9fe;
+    --dump-reg-osc-fg:     #5b21b6;
+    --dump-reg-noise-bg:   #e0e7ff;
+    --dump-reg-noise-fg:   #3730a3;
+    --dump-reg-porta-bg:   #dcfce7;
+    --dump-reg-porta-fg:   #166534;
+    --dump-reg-vcf-bg:     #ccfbf1;
+    --dump-reg-vcf-fg:     #115e59;
+    --dump-reg-env-bg:     #ffedd5;
+    --dump-reg-env-fg:     #9a3412;
+    --dump-reg-vca-bg:     #ecfccb;
+    --dump-reg-vca-fg:     #3f6212;
+    --dump-reg-voice-bg:   #fee2e2;
+    --dump-reg-voice-fg:   #991b1b;
+    --dump-reg-modmat-bg: #e0e7ff;
+    --dump-reg-modmat-fg: #312e81;
+    --dump-reg-seq-bg:     #fef9c3;
+    --dump-reg-seq-fg:     #854d0e;
+    --dump-reg-arp-bg:     #cffafe;
+    --dump-reg-arp-fg:     #155e75;
+    --dump-reg-fx-bg:      #fae8ff;
+    --dump-reg-fx-fg:      #86198f;
+    --dump-reg-name-bg:    #e2e8f0;
+    --dump-reg-name-fg:    #1e293b;
+    --dump-reg-tail-bg:    #f5f5f4;
+    --dump-reg-tail-fg:    #57534e;
+    --dump-reg-fw-bg:      #e0f2fe;
+    --dump-reg-fw-fg:      #075985;
+    --dump-reg-unknown-bg: #f1f5f9;
+    --dump-reg-unknown-fg: #475569;
+    --dump-reg-default-bg: #e2e8f0;
+    --dump-reg-default-fg: #334155;
+}

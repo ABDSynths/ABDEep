@@ -1,0 +1,176 @@
+
+.debug-note {
+    font-size: var(--text-2xs);
+    color: var(--text-faint);
+    text-align: center;
+    padding: 6px 8px;
+    background: var(--bg-deepest);
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-dim);
+    font-style: italic;
+    line-height: 1.4;
+}
+
+/* --- Debug Panel: VU Meter --- */
+
+.debug-vumeter {
+    background: var(--bg-deepest);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    border: 1px solid var(--border-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.debug-vumeter-title {
+    font-size: var(--text-2xs);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-faint);
+    margin-bottom: 2px;
+}
+
+.debug-vumeter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 20px;
+}
+
+.debug-vumeter-track {
+    flex: 1;
+    height: 16px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.debug-vumeter-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.05s linear, background 0.1s;
+    min-width: 0px;
+}
+
+/* CLIP indicator — hidden by default, shows briefly when peak > 0.9 */
+.debug-vumeter-clip {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    font-size: 7px;
+    font-weight: 900;
+    color: var(--text-on-dark);
+    background: var(--color-danger);
+    padding: 0 3px;
+    border-radius: 2px;
+    line-height: 12px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 2;
+}
+
+/* Zone markers (optional segments overlay) */
+.debug-vumeter-segments {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* --- Debug Panel: MIDI Controllers --- */
+
+.debug-controllers {
+    background: var(--bg-deepest);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    border: 1px solid var(--border-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.debug-controllers-title {
+    font-size: var(--text-2xs);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-faint);
+    margin-bottom: 2px;
+}
+
+.debug-controller-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 16px;
+}
+
+.debug-ctrl-label {
+    font-size: var(--text-2xs);
+    font-weight: 800;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    min-width: 28px;
+    text-align: right;
+    letter-spacing: 0.3px;
+}
+
+.debug-ctrl-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.debug-ctrl-fill {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 3px;
+    transition: all 0.08s linear;
+}
+
+.debug-ctrl-center {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 100%;
+    background: var(--border-strong);
+    opacity: 0.6;
+}
+
+.debug-ctrl-value {
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    font-family: 'Share Tech Mono', monospace;
+    min-width: 36px;
+    text-align: right;
+    color: var(--text-secondary);
+    transition: color 0.1s;
+}
+
+/* Custom scrollbar */
+.debug-content::-webkit-scrollbar {
+    width: 4px;
+}
+.debug-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+.debug-content::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 2px;
+}

@@ -16,8 +16,10 @@ window.drawPanelGraphic = function() {
     const state = window.panelEditState || {};
     const currentPanelMode = state.currentPanelMode || 'LFO';
 
-    // Obtener color activo de la marca desde CSS variables de forma segura
-    const brandColor = getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim() || '#ff9900';
+    // Obtener color activo de la marca desde tokens CSS de forma segura
+    const brandColor = typeof window.getThemeToken === 'function'
+        ? window.getThemeToken('--brand-accent')
+        : getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim();
 
     // Obtener colores del osciloscopio en tiempo real para coherencia visual completa
     let colors = null;

@@ -90,7 +90,7 @@ CalibrationLabPage.prototype.renderDrawer = function (store) {
     <div class="cal-drawer">
       <div class="cal-drawer-header">
         <span class="cal-drawer-title">Param Trace <span class="cal-badge cal-badge-dsp">LIVE</span></span>
-        <button class="cal-drawer-close" id="cal-drawer-close" type="button">✕</button>
+        <button class="cal-drawer-close" id="cal-drawer-close" type="button" aria-label="Close trace drawer"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg></button>
       </div>
       <div class="cal-drawer-body">
         <div class="cal-drawer-row">

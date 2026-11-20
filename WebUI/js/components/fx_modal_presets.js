@@ -17,6 +17,10 @@
         return [];
     }
 
+    function _getPresets() {
+        return typeof window._loadAllFxPresets === 'function' ? window._loadAllFxPresets() : _loadAllFxPresets();
+    }
+
     function _saveAllFxPresets(arr) {
         try { localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(arr)); }
         catch (e) { /* quota */ }
@@ -34,10 +38,8 @@
     }
 
     function _applyFxPresetToSlot(slot, presetIndex) {
-        const allPresets = typeof window._loadAllFxPresets === 'function' ? window._loadAllFxPresets() : _loadAllFxPresets();
-        const preset = allPresets[presetIndex];
+        const preset = _getPresets()[presetIndex];
         if (!preset) { return; }
-
         if (typeof window.applyFxPreset === 'function') {
             window.applyFxPreset(preset, slot);
             return;
@@ -49,7 +51,6 @@
 
         state[`fx${slot}.effect`] = effectIndex;
         sendParamToSynth(`fx${slot}.effect`, effectIndex);
-
         state[`fx${slot}.gain`] = preset.gain;
         sendParamToSynth(`fx${slot}.gain`, preset.gain);
 
@@ -61,14 +62,10 @@
 
         const sel = document.querySelector(`.fx-type-select[data-slot="${slot}"]`);
         if (sel) { sel.value = effectIndex; }
-
         const display = document.getElementById(`fx${slot}-type-mini-display`);
         const labels = window.FX_TYPE_LABELS || {};
         if (display) { display.textContent = labels[effectIndex] || '---'; }
-
-        if (typeof window.syncFxSlotFromState === 'function') {
-            window.syncFxSlotFromState(slot);
-        }
+        if (typeof window.syncFxSlotFromState === 'function') { window.syncFxSlotFromState(slot); }
     }
 
     function _saveFxPresetFromSlot(slot) {
@@ -92,13 +89,7 @@
         };
 
         const allPresets = _loadAllFxPresets();
-        let existingIdx = -1;
-        for (let j = 0; j < allPresets.length; j++) {
-            if (allPresets[j].name === preset.name && allPresets[j].slot === slot) {
-                existingIdx = j;
-                break;
-            }
-        }
+        const existingIdx = allPresets.findIndex((p) => p.name === preset.name && p.slot === slot);
         if (existingIdx >= 0) { allPresets[existingIdx] = preset; }
         else { allPresets.push(preset); }
 
@@ -107,7 +98,7 @@
     }
 
     function _deleteFxPresetByIndex(presetIndex) {
-        const allPresets = typeof window._loadAllFxPresets === 'function' ? window._loadAllFxPresets() : _loadAllFxPresets();
+        const allPresets = _getPresets();
         const preset = allPresets[presetIndex];
         if (!preset) { return; }
 
@@ -116,7 +107,6 @@
             _loadPresetDropdowns();
             return;
         }
-
         if (!confirm('Delete this preset?')) { return; }
         allPresets.splice(presetIndex, 1);
         _saveAllFxPresets(allPresets);
@@ -124,17 +114,16 @@
     }
 
     function _loadPresetDropdowns() {
-        const allPresets = typeof window._loadAllFxPresets === 'function' ? window._loadAllFxPresets() : _loadAllFxPresets();
-        document.querySelectorAll('.fx-preset-select').forEach(sel => {
-            const slot = parseInt(sel.dataset.slot);
+        const allPresets = _getPresets();
+        document.querySelectorAll('.fx-preset-select').forEach((sel) => {
+            const slot = parseInt(sel.dataset.slot, 10);
             const typeSelect = document.querySelector(`.fx-type-select[data-slot="${slot}"]`);
             let currentEffect = 0;
             if (typeSelect && typeSelect.value !== '') {
-                currentEffect = parseInt(typeSelect.value);
+                currentEffect = parseInt(typeSelect.value, 10);
             } else if (typeof window._readFxParamValue === 'function') {
                 const offsetType = slot === 1 ? 166 : (slot === 2 ? 179 : (slot === 3 ? 192 : 205));
-                const normVal = window._readFxParamValue(`fx${slot}_type`, offsetType, 0.0);
-                currentEffect = Math.round(normVal * 56.0);
+                currentEffect = Math.round(window._readFxParamValue(`fx${slot}_type`, offsetType, 0.0) * 56.0);
             }
 
             const prev = sel.value;
@@ -142,13 +131,7 @@
 
             let count = 0;
             allPresets.forEach((preset, idx) => {
-                let presetEffect = 0;
-                if (preset.type <= 1.0) {
-                    presetEffect = Math.round(preset.type * 56.0);
-                } else {
-                    presetEffect = Math.round(preset.type);
-                }
-
+                const presetEffect = preset.type <= 1.0 ? Math.round(preset.type * 56.0) : Math.round(preset.type);
                 if (presetEffect !== currentEffect) { return; }
                 const opt = document.createElement('option');
                 opt.value = idx;
@@ -164,10 +147,7 @@
                 opt.textContent = '(No presets for this FX)';
                 sel.appendChild(opt);
             }
-
-            if (prev !== '' && sel.querySelector(`option[value="${prev}"]`)) {
-                sel.value = prev;
-            }
+            if (prev !== '' && sel.querySelector(`option[value="${prev}"]`)) { sel.value = prev; }
         });
     }
 
@@ -177,19 +157,15 @@
         input.accept = '.json';
         input.onchange = (e) => {
             const file = e.target.files && e.target.files[0];
-            if (!file) {return;}
+            if (!file) { return; }
             const reader = new FileReader();
             reader.onload = (evt) => {
                 try {
                     const data = JSON.parse(evt.target.result);
                     const preset = Array.isArray(data) ? data[0] : data;
                     if (preset && preset.name && preset.params) {
-                        if (typeof window.applyFxPreset === 'function') {
-                            window.applyFxPreset(preset, slot);
-                        }
-                        if (typeof window.saveFxPreset === 'function') {
-                            window.saveFxPreset(preset.name, slot);
-                        }
+                        if (typeof window.applyFxPreset === 'function') { window.applyFxPreset(preset, slot); }
+                        if (typeof window.saveFxPreset === 'function') { window.saveFxPreset(preset.name, slot); }
                         _loadPresetDropdowns();
                         alert(`Preset "${preset.name}" cargado e importado correctamente.`);
                     } else {
@@ -204,13 +180,15 @@
         input.click();
     }
 
-    window._loadAllFxPresets = _loadAllFxPresets;
-    window._saveAllFxPresets = _saveAllFxPresets;
-    window._readCurrentFxSlotState = _readCurrentFxSlotState;
-    window._applyFxPresetToSlot = _applyFxPresetToSlot;
-    window._saveFxPresetFromSlot = _saveFxPresetFromSlot;
-    window._deleteFxPresetByIndex = _deleteFxPresetByIndex;
-    window._loadPresetDropdowns = _loadPresetDropdowns;
-    window._importFxPresetFromFile = _importFxPresetFromFile;
-    window.syncFxPresetDropdowns = function() { _loadPresetDropdowns(); };
+    Object.assign(window, {
+        _loadAllFxPresets,
+        _saveAllFxPresets,
+        _readCurrentFxSlotState,
+        _applyFxPresetToSlot,
+        _saveFxPresetFromSlot,
+        _deleteFxPresetByIndex,
+        _loadPresetDropdowns,
+        _importFxPresetFromFile,
+        syncFxPresetDropdowns: function() { _loadPresetDropdowns(); },
+    });
 })();

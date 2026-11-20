@@ -54,22 +54,22 @@ window.updateRealScopeHeight = function() {
         realScopeScreenEl.style.height = '0px';
         realScopeScreenEl.style.borderBottomWidth = '0px';
         if (isJuce) {
-            realScopeToggleBtn.innerHTML = '🔴 DSP SCOPE (off)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--accent-red)"></span> DSP SCOPE (off)';
         } else if (hasWebAudio) {
-            realScopeToggleBtn.innerHTML = '🔴 WEB SCOPE (off)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--accent-red)"></span> WEB SCOPE (off)';
         } else {
-            realScopeToggleBtn.innerHTML = '⚫ DSP SCOPE (no engine)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--text-faint)"></span> DSP SCOPE (no engine)';
         }
         if (toolbar) {toolbar.style.display = 'none';}
     } else {
         realScopeScreenEl.style.height = '113px';
         realScopeScreenEl.style.borderBottomWidth = '1.5px';
         if (isJuce) {
-            realScopeToggleBtn.innerHTML = '🟢 DSP SCOPE (live)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--accent-green)"></span> DSP SCOPE (live)';
         } else if (hasWebAudio) {
-            realScopeToggleBtn.innerHTML = '🟢 WEB SCOPE (live)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--accent-green)"></span> WEB SCOPE (live)';
         } else {
-            realScopeToggleBtn.innerHTML = '⚫ DSP SCOPE (no engine)';
+            realScopeToggleBtn.innerHTML = '<span class="ui-dot" style="color:var(--text-faint)"></span> DSP SCOPE (no engine)';
         }
         if (toolbar) {toolbar.style.display = 'flex';}
     }

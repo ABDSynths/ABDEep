@@ -31,7 +31,13 @@ public:
         int validPatchCount = 0;
     };
 
-    /** Carga "Synth Bank <bankLetterAtoH>.syx" desde las rutas conocidas. */
+    using EmbeddedBankLookupFn = const char* (*)(const char* fileNameUtf8, int& outSize);
+
+    /** Registra un lookup opcional a BinaryData para distribución sin archivos externos en disco. */
+    static void setEmbeddedBankLookup (EmbeddedBankLookupFn fn) noexcept;
+    static EmbeddedBankLookupFn getEmbeddedBankLookup() noexcept;
+
+    /** Carga "Synth Bank <bankLetterAtoH>.syx" desde las rutas conocidas o fallback embebido. */
     static bool loadBankFile (char bankLetterAtoH, BankData& outBank);
 
     /** Parsea un buffer .syx completo (uno o más Program Dumps concatenados).

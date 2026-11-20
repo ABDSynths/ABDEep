@@ -126,14 +126,14 @@ void CalibrationEditorViewComponent::parseJsonObjectRecursively (const juce::var
                 if (isFirstInGroup)
                 {
                     ctrl->groupHeaderLabel = std::make_unique<juce::Label> (meta->group + "_header", "  " + meta->group.toUpperCase());
-                    ctrl->groupHeaderLabel->setFont (juce::Font (13.0f, juce::Font::bold));
+                    ctrl->groupHeaderLabel->setFont (juce::Font (juce::FontOptions (13.0f, juce::Font::bold)));
                     ctrl->groupHeaderLabel->setColour (juce::Label::textColourId, juce::Colours::cyan);
                     ctrl->groupHeaderLabel->setColour (juce::Label::backgroundColourId, juce::Colours::darkgrey.withAlpha(0.2f));
                 }
 
                 // Etiqueta del par�metro limpia
                 ctrl->label = std::make_unique<juce::Label> (nextPath, "  " + meta->label);
-                ctrl->label->setFont (juce::Font (12.0f, juce::Font::plain));
+                ctrl->label->setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::plain)));
                 ctrl->label->setColour (juce::Label::textColourId, juce::Colours::lightgrey);
                 ctrl->label->setTooltip (detailedTooltip);
 
@@ -147,7 +147,7 @@ void CalibrationEditorViewComponent::parseJsonObjectRecursively (const juce::var
 
                 // Etiqueta de valor actual
                 ctrl->valueLabel = std::make_unique<juce::Label> (nextPath + "_val", juce::String ((double)val, 4));
-                ctrl->valueLabel->setFont (juce::Font (12.0f, juce::Font::bold));
+                ctrl->valueLabel->setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
                 ctrl->valueLabel->setColour (juce::Label::textColourId, juce::Colours::cyan);
 
                 paramControls.push_back (std::move (ctrl));

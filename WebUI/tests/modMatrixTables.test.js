@@ -459,9 +459,9 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
         hasta: cubiertos[cubiertos.length - 1],
         cuenta: cubiertos.length,
       };
-      expect(medido.cuenta, 'el enum cubre exactamente las 46 entradas declaradas').toBe(46);
+      expect(medido.cuenta, 'el enum cubre exactamente las 89 entradas declaradas').toBe(89);
       expect(medido.desde).toBe(0);
-      expect(medido.hasta).toBe(81);
+      expect(medido.hasta).toBe(89);
 
       const afirmacion = text.match(
         /Los destinos (\d+)\s*[–-]\s*(\d+)\s*\((\d+)\s*índices?\)\s*(?:no )?los cubre el motor/,
@@ -583,8 +583,8 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
       expect(codigoDe('kArpGate')).toBe(71);
       expect(codigoDe('kSeqSlew')).toBe(72);
 
-      // El tope declarado en el motor es kMaxDestinations = 82
-      expect(entries.maxDestinations).toBe(82);
+      // El tope declarado en el motor es kMaxDestinations = 90
+      expect(entries.maxDestinations).toBe(90);
     });
 
     it('la tabla del dato nombra el bloque comun y los destinos de fx en los mismos codigos', () => {
@@ -699,22 +699,22 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
           `el motor ejecuta ${nombreEnum} en el ${codigo}`)
           .toBe(nombreEnum);
       }
-      expect(entries.entradas.length).toBe(46);
+      expect(entries.entradas.length).toBe(89);
     });
 
     it('informa de los destinos del byte que el motor cubre', () => {
       const entries = dsp.destEntries;
 
-      // El tope declarado en el motor es kMaxDestinations = 82
-      expect(entries.maxDestinations).toBe(82);
+      // El tope declarado en el motor es kMaxDestinations = 90
+      expect(entries.maxDestinations).toBe(90);
 
       // Número total de enumeradores declarados en C++
-      expect(entries.entradas.length).toBe(46);
+      expect(entries.entradas.length).toBe(89);
 
-      // Ningún código está fuera del rango [0, 81]
+      // Ningún código está fuera del rango [0, 89]
       for (const e of entries.entradas) {
         expect(e.codigo).toBeGreaterThanOrEqual(0);
-        expect(e.codigo).toBeLessThan(82);
+        expect(e.codigo).toBeLessThan(90);
       }
     });
   });

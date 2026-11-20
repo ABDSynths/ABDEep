@@ -16,8 +16,8 @@
  *      puede reproducir.
  *
  *   3. DÍA 1 SIN CAMBIOS — el wire se traduce al MISMO valor que el motor calcula
- *      hoy, con las fórmulas de hoy: `env = raw/255 * 10 s`, `lfo = 0.035 * e^(7.5t)`,
- *      `cutoff = 15 * 550^t`. Son las anclas doradas: si alguien toca una curva, el
+ *      hoy, con las fórmulas de hoy: `env = raw/255 * 10 s`, `lfo = 0.041 * e^(7.375t)`,
+ *      `cutoff = LUT de 256 puntos cuártica`. Son las anclas doradas: si alguien toca una curva, el
  *      test dice cuál deja de reproducir el comportamiento calibrado.
  *
  * DOS MODOS DE COMPILACIÓN, un solo juego de comprobaciones:
@@ -275,18 +275,14 @@ inline std::vector<Fallo> runAll()
             check(fallos, casiIgual(wireToDomain(*e, 255), 6.59f), std::string(id) + ": raw=255 no son 6.59 s");
     }
 
-    // VCF cutoff: 15 * 550^t (calibration.json: minHz 15, curveBase 550).
+    // VCF cutoff: LUT de 256 puntos derivada de la ley cuártica OTA IR3109 calibrada en HW.
     if (const auto *e = buscar("vcf_cutoff"))
     {
-        for (const std::uint32_t raw : {0u, 128u, 255u})
-        {
-            const float t = static_cast<float>(raw) / 255.0f;
-            const float esperado = 15.0f * std::pow(550.0f, t);
-            check(fallos,
-                  casiIgual(wireToDomain(*e, static_cast<std::uint16_t>(raw)), esperado, 1.0e-3f),
-                  "vcf_cutoff raw=" + std::to_string(raw) + ": "
-                      + num(wireToDomain(*e, static_cast<std::uint16_t>(raw))) + " != " + num(esperado));
-        }
+        check(fallos, e->curve == Curve::Lut, "vcf_cutoff: debe ser Curve::Lut");
+        check(fallos, e->lutSize == 256, "vcf_cutoff: lutSize debe ser 256");
+        check(fallos, casiIgual(wireToDomain(*e, 0), 7.748f, 1.0e-3f), "vcf_cutoff raw=0: esperado ~7.75 Hz");
+        check(fallos, casiIgual(wireToDomain(*e, 128), 127.772f, 1.0e-3f), "vcf_cutoff raw=128: esperado ~127.8 Hz");
+        check(fallos, casiIgual(wireToDomain(*e, 255), 22687.154f, 1.0e-3f), "vcf_cutoff raw=255: esperado ~22687 Hz");
     }
 
     // Curvas de envolvente: (t - 0.5) * 2 -> [-1, 1].
@@ -302,8 +298,8 @@ inline std::vector<Fallo> runAll()
     // Rangos físicos que ya vivían en el APVTS.
     if (const auto *e = buscar("hpf_cutoff"))
     {
-        check(fallos, casiIgual(wireToDomain(*e, 0), 20.0f), "hpf_cutoff: raw=0 no son 20 Hz");
-        check(fallos, casiIgual(wireToDomain(*e, 255), 2000.0f), "hpf_cutoff: raw=255 no son 2000 Hz");
+        check(fallos, casiIgual(wireToDomain(*e, 0), 38.6f), "hpf_cutoff: raw=0 no son 38.6 Hz");
+        check(fallos, casiIgual(wireToDomain(*e, 255), 2383.1f), "hpf_cutoff: raw=255 no son 2383.1 Hz");
     }
     if (const auto *e = buscar("osc2_pitch"))
     {
@@ -332,8 +328,8 @@ inline std::vector<Fallo> runAll()
               "defecto 2 sin corregir: master_softclip_headroom debería ser [0, 6] dB");
     if (const auto *e = buscar("porta_mode"))
     {
-        check(fallos, e->wireMax == 9, "defecto 3 sin corregir: porta_mode debería llegar solo a 9 (10 opciones)");
-        check(fallos, e->domainMax == 9.0f, "defecto 3 sin corregir: el dominio de porta_mode debería ser [0, 9]");
+        check(fallos, e->wireMax == 13, "defecto 3 corregido: porta_mode llega a 13 (14 modos), como el firmware");
+        check(fallos, e->domainMax == 13.0f, "defecto 3 corregido: el dominio de porta_mode es [0, 13]");
     }
     for (const char *id : {"vcf_model", "vcf_moog_submode", "vcf_korg_submode"})
     {

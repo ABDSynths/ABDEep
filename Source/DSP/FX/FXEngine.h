@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FXSlot.h"
+#include "../ApvtsParamCache.h"
 #include <JuceHeader.h>
 
 namespace ABD
@@ -82,6 +83,13 @@ namespace ABD
         static constexpr int kNumSlots = 4;
         FXSlot slots[kNumSlots];
 
+        ApvtsParamCache<128> paramCache;
+        int lastSlotType[kNumSlots] = { -1, -1, -1, -1 };
+        float lastSlotGain[kNumSlots] = { -1.0f, -1.0f, -1.0f, -1.0f };
+        float lastSlotMix[kNumSlots] = { -1.0f, -1.0f, -1.0f, -1.0f };
+        float lastSlotParams[kNumSlots][12] = {};
+        bool slotParamsInitialized[kNumSlots] = { false, false, false, false };
+
         int fxRouting = 0;   // 0-9 modo de ruteo
         int fxMode = 0;      // 0=Insert, 1=Send, 2=Bypass
 
@@ -113,6 +121,11 @@ namespace ABD
 
         void copyExternalModulatorData(const float* modL, const float* modR, int numSamples);
 
+        const float* slotLevelMod[kNumSlots] = {};
+        int slotLevelModSamples[kNumSlots] = {};
+        float slotParamMod[kNumSlots] = {};
+
+        void processSubBlock(juce::AudioBuffer<float>& buffer, int numSamples);
         void ensureBuffers(int numChannels, int numSamples);
         void processSeries(juce::AudioBuffer<float>& buffer, int numSamples);
         void processParallel2x2(juce::AudioBuffer<float>& buffer, int numSamples);

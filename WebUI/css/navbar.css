@@ -1,7 +1,7 @@
 /* --- MENU SUPERIOR / NAVIGATION BAR --- */
 
 #top-bar {
-    height: 32px;
+    height: var(--topbar-h);
     background: var(--bg-elevated);
     border-bottom: 2.5px solid var(--border);
     display: flex;
@@ -13,14 +13,14 @@
     color: var(--text-secondary);
     user-select: none;
     position: relative;
-    z-index: 99999 !important;
+    z-index: var(--z-navbar);
 }
 
 .menu-nav {
     display: flex;
     gap: 25px;
     position: relative;
-    z-index: 999999 !important;
+    z-index: var(--z-dropdown);
 }
 
 .menu-item {
@@ -28,11 +28,19 @@
     cursor: pointer;
     padding: 6px 0;
     transition: color 0.15s ease;
-    z-index: 999999 !important;
+    z-index: var(--z-dropdown);
 }
 
-.menu-item:hover {
+.menu-item:hover,
+.menu-item:focus-visible,
+.menu-item.is-open {
     color: var(--brand-accent);
+    outline: none;
+}
+
+.menu-item:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .dropdown {
@@ -45,7 +53,7 @@
     width: 190px;
     display: none;
     flex-direction: column;
-    z-index: 9999999 !important;
+    z-index: var(--z-dropdown);
     box-shadow: var(--shadow-dropdown);
     padding: 5px 0;
     margin: 0;
@@ -61,10 +69,34 @@
     font-size: var(--text-base);
 }
 
-.dropdown li:hover {
+.dropdown li:hover,
+.dropdown li:focus-visible {
     background: var(--brand-accent);
-    color: #000;
+    color: var(--text-on-accent);
     font-weight: bold;
+    outline: none;
+}
+
+.dropdown li.is-active {
+    color: var(--brand-accent);
+    font-weight: bold;
+}
+
+.dropdown li.is-active::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 8px;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: rotate(45deg);
+    margin-right: 8px;
+    vertical-align: 1px;
+}
+
+.dropdown li.is-active:hover,
+.dropdown li.is-active:focus-visible {
+    color: var(--text-on-accent);
 }
 
 .dropdown .divider {
@@ -74,7 +106,9 @@
     pointer-events: none;
 }
 
-.menu-item:hover .dropdown {
+.menu-item:hover .dropdown,
+.menu-item:focus-within .dropdown,
+.menu-item.is-open .dropdown {
     display: flex;
 }
 

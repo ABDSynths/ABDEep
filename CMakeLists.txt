@@ -1,14 +1,30 @@
 cmake_minimum_required(VERSION 3.22)
+
 if(APPLE AND NOT DEFINED CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build Universal Binary for macOS (Intel + Apple Silicon)" FORCE)
 endif()
 project(ABDEep VERSION 0.1.0 LANGUAGES CXX)
 
+# Enlace estático del CRT de MSVC (/MT en Release, /MTd en Debug) para distribución
+# portable de Standalone y VST3 sin requerir Microsoft Visual C++ Redistributable.
+# Debe ir DESPUÉS de project() porque MSVC solo existe tras detectar el compilador.
+option(ABD_STATIC_CRT "Enlazar estáticamente el CRT de MSVC (/MT) para distribución portable" ON)
+if(MSVC AND ABD_STATIC_CRT)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(JUCE_USE_WIN_WEBVIEW2 ON CACHE BOOL "Use WebView2 on Windows" FORCE)
-if(MSVC)
-    add_compile_options(/MP4)
+# /MP (compilación multiproceso de cl.exe) provoca fallos intermitentes
+# (C1083 Permission denied / D8040) al compilar los TUs grandes de JUCE con
+# Windows Defender activo: los procesos hijos chocan por los .obj.
+# Queda desactivado por defecto para que el build sea determinista sin pasar
+# -p:MultiProcessorCompilation=false por línea de comandos. Se puede reactivar
+# explícitamente con -DABD_ENABLE_MSVC_MP=ON.
+option(ABD_ENABLE_MSVC_MP "Habilitar /MP de MSVC (inestable junto a antivirus)" OFF)
+if(MSVC AND ABD_ENABLE_MSVC_MP)
+    add_compile_options(/MP)
 endif()
 
 # ============================================================
@@ -161,6 +177,7 @@ set(ABDEEP_RC_LIB_SOURCES
 
     # ── Plugin Sources ──
     ${SRC_ROOT}/Plugin/PluginProcessor.cpp
+    ${SRC_ROOT}/Plugin/PluginProcessor_State.cpp
     ${SRC_ROOT}/Plugin/PluginEditor.cpp
     ${SRC_ROOT}/Plugin/PluginEditor_NativeFunctions.cpp
     ${SRC_ROOT}/Plugin/PluginEditor_ResourceProvider.cpp
@@ -202,6 +219,7 @@ else()
         "WebUI/*.png"
         "WebUI/*.jpg"
         "WebUI/*.ttf"
+        "WebUI/*.woff2"
         "WebUI/*.json"
     )
     message(WARNING
@@ -261,6 +279,8 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ABDShared::AudioComparator
         ABDShared::AutoUpdater
         ABDShared::WebView2Bridge
+        ABDShared::ScopeCoreHeaders
+        ABDShared::ScopeCore
         juce::juce_audio_devices
         juce::juce_audio_utils
         ABDEep_WebUI
@@ -268,32 +288,6 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
 
     # Ensure factory calibration.json is copied to build/resources
     add_dependencies(ABDEep_Standalone copy_calibration)
-
-    # Also configure VST3 target (created by juce_add_plugin FORMATS)
-    if(TARGET ABDEep_VST3)
-        juce_generate_juce_header(ABDEep_VST3)
-        target_sources(ABDEep_VST3 PRIVATE ${ABDEEP_RC_LIB_SOURCES})
-        target_include_directories(ABDEep_VST3 PRIVATE
-            ${SRC_ROOT}
-            ${SRC_ROOT}/Plugin
-            ${SRC_ROOT}/Core
-            ${SRC_ROOT}/DSP
-            ${SRC_ROOT}/Calibration
-        )
-        target_link_libraries(ABDEep_VST3 PRIVATE
-            juce::juce_dsp
-            ABDShared::SynthCore
-            ABDShared::DspCore
-            ABDShared::DspEffects
-            ABDShared::AudioComparator
-            ABDShared::AutoUpdater
-            ABDShared::WebView2Bridge
-            juce::juce_audio_devices
-            juce::juce_audio_utils
-            ABDEep_WebUI
-        )
-        add_dependencies(ABDEep_VST3 copy_calibration)
-    endif()
 
 endif()
 
@@ -339,6 +333,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ABDShared::DspCore
         ABDShared::DspEffects
         ABDShared::AudioComparator
+        ABDShared::ScopeCoreHeaders
         juce::juce_gui_basics
         juce::juce_gui_extra
         juce::juce_events
@@ -428,6 +423,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ABDShared::DspCore
         ABDShared::DspEffects
         ABDShared::AudioComparator
+        ABDShared::ScopeCoreHeaders
         juce::juce_gui_basics
         juce::juce_gui_extra
         juce::juce_events
@@ -475,6 +471,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ABDShared::DspCore
         ABDShared::DspEffects
         ABDShared::AudioComparator
+        ABDShared::ScopeCoreHeaders
         juce::juce_gui_basics
         juce::juce_gui_extra
         juce::juce_events
@@ -509,6 +506,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
     target_sources(ABDEep_Render PRIVATE
         ${ABDEEP_CORE_SOURCES}
         ${SRC_ROOT}/Tools/RenderCLI.cpp
+        ${SRC_ROOT}/Tools/RenderCLI_Args.cpp
     )
 
     target_link_libraries(ABDEep_Render PRIVATE
@@ -517,6 +515,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ABDShared::DspCore
         ABDShared::DspEffects
         ABDShared::AudioComparator
+        ABDShared::ScopeCoreHeaders
         juce::juce_gui_basics
         juce::juce_gui_extra
         juce::juce_events

@@ -37,6 +37,7 @@ namespace ABD
         void setPoleMode(int mode); // 0 = 4-Pole (24dB), 1 = 2-Pole (12dB)
         void setOversample(int factor); // 1x/2x/4x
         void setMode(JunoVCF_ZDF::Mode mode);
+        void setVoicing(const abd::dsp::VcfVoicing& voicing) { mFilter.setVoicing(voicing); }
 
         float process(float sample) override;
 
@@ -51,7 +52,7 @@ namespace ABD
 
     /**
      * HPF: JunoHPF hybrid — J6 continuous HPF + J106 bass boost.
-     * Two independent controls: HPF cutoff (38.6–1394.2 Hz) + bass boost gain.
+     * Two independent controls: HPF cutoff (38.6–2383.1 Hz) + bass boost gain.
      */
     class HPF : public Filter
     {

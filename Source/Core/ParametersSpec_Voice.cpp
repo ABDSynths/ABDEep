@@ -26,7 +26,7 @@ std::vector<ParametersSpec::ParamInfo> ParametersSpec::getVoiceSpecs()
         // GLOBAL (no direct NRPN equivalent)
         { "global_volume", "Global Volume", "performance", "float", 0.0f, 1.0f, 0.8f, 7, -1, {} },
         { "master_softclip_bypass", "Master Soft Clip Bypass", "performance", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
-        { "master_softclip_headroom", "Master Soft Clip Headroom", "performance", "float", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "master_softclip_headroom", "Master Soft Clip Headroom", "performance", "float", 0.0f, 1.0f, 0.85f, -1, -1, {} },
         { "global_tune", "Global Tune", "performance", "float", -128.0f, 127.0f, 0.0f, -1, -1, {} },
         { "transpose", "Transpose", "performance", "float", -48.0f, 48.0f, 0.0f, -1, -1, {} },
     };

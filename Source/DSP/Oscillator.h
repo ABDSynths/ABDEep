@@ -40,6 +40,11 @@ namespace ABD
         virtual void resetPhase() = 0;
 
         /**
+         * Fija la fase del oscilador en rango [0, 1).
+         */
+        virtual void setPhase(double newPhase) { (void)newPhase; }
+
+        /**
          * Retorna la fase actual del oscilador en rango [0, 1).
          */
         virtual double getPhase() const = 0;

@@ -103,7 +103,13 @@
         "spectral_flatness_delta": { "type": "NUMBER" },
         "low_band_delta_db": { "type": "NUMBER" },
         "mid_band_delta_db": { "type": "NUMBER" },
-        "high_band_delta_db": { "type": "NUMBER" }
+        "high_band_delta_db": { "type": "NUMBER" },
+        "spectral_correlation": { "type": "NUMBER" },
+        "sub_signed_delta_db": { "type": "NUMBER" },
+        "low_signed_delta_db": { "type": "NUMBER" },
+        "mid_signed_delta_db": { "type": "NUMBER" },
+        "high_signed_delta_db": { "type": "NUMBER" },
+        "air_signed_delta_db": { "type": "NUMBER" }
       }
     },
     "verdict": {

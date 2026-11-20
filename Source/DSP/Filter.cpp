@@ -13,9 +13,8 @@ namespace ABD
     // ==========================================
 
     VCF::VCF()
+        : mFilter(JunoVCF_ZDF::Mode::DeepMind)
     {
-        // JunoVCF_ZDF already defaults to DeepMind in its constructor.
-        // No override needed — single source of truth.
     }
 
     void VCF::prepare(double newSampleRate)

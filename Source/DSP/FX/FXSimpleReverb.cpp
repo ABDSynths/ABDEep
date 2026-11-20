@@ -37,6 +37,13 @@ namespace ABD
         // cinco numeros (un decay negativo NO implica invertir el izquierdo), y
         // sin esto la variante Reverse saldria sin su decorrelacion.
         engine.setInvertLeft (variant->invertLeft);
+        if (reverbType == 2) // PlateRev: HW medido -6.38 dB vs HallRev
+            engine.setHardwareWetScale (0.48f);
+        if (reverbType == 22) // tcDeepVerb: escala húmeda y cola base calibradas contra HW
+        {
+            engine.setHardwareWetScale (0.24f);
+            engine.setHardwareDecayFloor (0.35f);
+        }
         engine.setDecay (decay);
         engine.setDamping (damping);
         engine.setDiffusion (diffusion);
@@ -60,6 +67,13 @@ namespace ABD
         // fijarlos: el motor recien construido trae sus propios valores por
         // defecto (0.5 / 0.5 / 0.5 / 0.5 / 0.0), no los de la variante.
         engine.setInvertLeft (variant->invertLeft);
+        if (reverbType == 2) // PlateRev: HW medido -6.38 dB vs HallRev
+            engine.setHardwareWetScale (0.48f);
+        if (reverbType == 22) // tcDeepVerb: escala húmeda y cola base calibradas contra HW
+        {
+            engine.setHardwareWetScale (0.24f);
+            engine.setHardwareDecayFloor (0.35f);
+        }
         engine.setDecay (decay);
         engine.setDamping (damping);
         engine.setDiffusion (diffusion);
@@ -110,9 +124,25 @@ namespace ABD
             preDelayTime = value;
             updateFilters();
         }
+        else if (reverbType == 22 && engine.isHardwareCalibratedMode() && index == 0)
+        {
+            // tcDeepVerb Preset (0..10): ajusta cola y brillo según mediciones HW (P1 larga, P3 media-corta, P5 brillante)
+            const int presetIdx = std::clamp(static_cast<int>(std::round(value * 10.0f)), 0, 10);
+            float decayFloor = 0.35f;
+            if (presetIdx == 1)      decayFloor = 0.72f;
+            else if (presetIdx == 3) decayFloor = 0.44f;
+            else if (presetIdx == 5) decayFloor = 0.60f;
+            engine.setHardwareDecayFloor(decayFloor);
+        }
+        else if (reverbType == 22 && engine.isHardwareCalibratedMode() && index == 2)
+        {
+            // tcDeepVerb Tone bipolar (0..1, 0.5 neutro): 0=oscuro (damping 0.70), 1=brillante (damping 0.15)
+            damping = 0.70f - 0.55f * value;
+            updateCombParams();
+        }
         else if (index == variant->paramIndexDecay)
         {
-            decay = value;
+            decay = (reverbType == 22 && engine.isHardwareCalibratedMode()) ? (value * 0.77f) : value;
             updateCombParams();
         }
         else if (index == variant->paramIndexRoomSize)

@@ -48,8 +48,10 @@ def ensure_scratch_dir():
 
 def get_patch_name(patch_bytes: bytes | bytearray) -> str:
     if len(patch_bytes) >= 239:
-        raw_name = bytes(patch_bytes[223:239])
-        return raw_name.decode("ascii", errors="replace").strip()
+        raw = bytes(patch_bytes[223:239])
+        if b"\x00" in raw:
+            raw = raw.split(b"\x00", 1)[0]
+        return raw.decode("ascii", errors="replace").strip()
     return "Unknown"
 
 

@@ -25,6 +25,8 @@ describe('WasmBridge Operating Modes & AudioWorklet Manager', () => {
 
         const code = fs.readFileSync(path.resolve(__dirname, '../js/wasm_bridge.js'), 'utf-8');
         eval(code);
+        const rtCode = fs.readFileSync(path.resolve(__dirname, '../js/wasm_bridge_runtime.js'), 'utf-8');
+        eval(rtCode);
     });
 
     it('initializes default mode to abyssmind_pro when no stored preference', () => {
@@ -57,6 +59,8 @@ describe('WasmBridge Operating Modes & AudioWorklet Manager', () => {
         eval(mcCode);
         const code = fs.readFileSync(path.resolve(__dirname, '../js/wasm_bridge.js'), 'utf-8');
         eval(code);
+        const rtCode = fs.readFileSync(path.resolve(__dirname, '../js/wasm_bridge_runtime.js'), 'utf-8');
+        eval(rtCode);
 
         expect(window.wasmBridge.getCapabilities()).not.toBeNull();
         expect(window.wasmBridge.getCapabilities().model).toBe('abyssmind_pro');
@@ -84,5 +88,31 @@ describe('WasmBridge Operating Modes & AudioWorklet Manager', () => {
     it('capabilities stay null (sin lanzar) cuando ModelCapabilities no está cargado', () => {
         // El mock window de beforeEach NO tiene ModelCapabilities → null sin error.
         expect(window.wasmBridge.getCapabilities()).toBeNull();
+    });
+
+    it('hides Web/WASM-only controls when running inside native JUCE WebView2', () => {
+        const audioBtn = { style: { display: 'inline-flex' } };
+        const standaloneOption = { hidden: false, disabled: false };
+        const standaloneMenuItem = { style: { display: '' }, classList: { toggle() {} } };
+        const selector = {
+            value: 'deepmind_web_standalone',
+            querySelector: (q) => (q === 'option[value="deepmind_web_standalone"]' ? standaloneOption : null),
+        };
+        const elems = {
+            'wasm-audio-toggle-btn': audioBtn,
+            'app-operating-mode-select': selector,
+            'menu-mode-standalone': standaloneMenuItem,
+        };
+        window.document.getElementById = (id) => elems[id] || null;
+        window.__JUCE__ = { backend: {} };
+        window.wasmBridge.currentMode = 'deepmind_web_standalone';
+
+        window.wasmBridge._updateModeUI();
+
+        expect(window.wasmBridge.getMode()).toBe('abyssmind_pro');
+        expect(audioBtn.style.display).toBe('none');
+        expect(standaloneMenuItem.style.display).toBe('none');
+        expect(standaloneOption.hidden).toBe(true);
+        expect(standaloneOption.disabled).toBe(true);
     });
 });

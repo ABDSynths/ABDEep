@@ -1,12 +1,29 @@
 #include "BankFileReader.h"
 #include <algorithm>
+#include <atomic>
 #include "MidiTranslationEngine.h"
 #include "RoundTripValidator.h"
 
 namespace ABD
 {
 
-// Rutas de búsqueda (mirror de BridgeActions_File.cpp:15-67)
+namespace
+{
+std::atomic<BankFileReader::EmbeddedBankLookupFn> gEmbeddedBankLookup { nullptr };
+}
+
+void BankFileReader::setEmbeddedBankLookup(EmbeddedBankLookupFn fn) noexcept
+{
+    gEmbeddedBankLookup.store(fn, std::memory_order_release);
+}
+
+BankFileReader::EmbeddedBankLookupFn BankFileReader::getEmbeddedBankLookup() noexcept
+{
+    return gEmbeddedBankLookup.load(std::memory_order_acquire);
+}
+
+#if JUCE_DEBUG
+// Rutas de búsqueda en desarrollo (mirror de BridgeActions_File.cpp)
 static juce::File getDevResourcesBanksDir()
 {
     juce::File currentFile(__FILE__);
@@ -16,6 +33,7 @@ static juce::File getDevResourcesBanksDir()
         .getChildFile("resources")
         .getChildFile("banks");
 }
+#endif
 
 static juce::File getInstallResourcesBanksDir()
 {
@@ -48,7 +66,7 @@ static bool tryLoadSyxFile(const juce::File &syxFile, std::vector<std::uint8_t> 
 
 bool BankFileReader::loadBankFile(char bankLetterAtoH, BankData &outBank)
 {
-    const char letter = std::toupper(bankLetterAtoH);
+    const char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(bankLetterAtoH)));
     if (letter < 'A' || letter > 'H')
         return false;
 
@@ -60,8 +78,11 @@ bool BankFileReader::loadBankFile(char bankLetterAtoH, BankData &outBank)
             .getChildFile("banks")
             .getChildFile("Factory Banks V1.1.2")
             .getChildFile(fileName),
+       #if JUCE_DEBUG
         getDevResourcesBanksDir().getChildFile("Factory Banks V1.1.2").getChildFile(fileName),
+       #endif
         getInstallResourcesBanksDir().getChildFile("Factory Banks V1.1.2").getChildFile(fileName),
+        getInstallResourcesBanksDir().getChildFile(fileName),
         getUserDataBanksDir().getChildFile(fileName)};
 
     for (const auto &f : candidates)
@@ -74,7 +95,20 @@ bool BankFileReader::loadBankFile(char bankLetterAtoH, BankData &outBank)
         }
     }
 
-    DBG("[BankFileReader] Banco " + fileName + " NO encontrado en rutas dev/install/user");
+    if (auto *lookup = getEmbeddedBankLookup())
+    {
+        int embeddedSize = 0;
+        if (const char *embeddedData = lookup(fileName.toRawUTF8(), embeddedSize);
+            embeddedData != nullptr && embeddedSize > 0)
+        {
+            DBG("[BankFileReader] Cargado banco " + fileName + " desde recurso embebido");
+            return parseBankSyxBuffer(reinterpret_cast<const std::uint8_t *>(embeddedData),
+                                      static_cast<size_t>(embeddedSize),
+                                      outBank);
+        }
+    }
+
+    DBG("[BankFileReader] Banco " + fileName + " NO encontrado en rutas dev/install/user ni embebido");
     return false;
 }
 

@@ -30,7 +30,7 @@ button:not(.no-btn-style):not(.key):not([class*="menu"]) {
 button:not(.no-btn-style):not(.key):not([class*="menu"]):hover {
     background: var(--accent-primary);
     border-color: var(--accent-primary);
-    color: #000;
+    color: var(--text-on-accent);
 }
 
 
@@ -67,7 +67,7 @@ button:not(.no-btn-style):not(.key):not([class*="menu"]):hover {
 .btn-solid {
     background: var(--accent-color, var(--accent-primary));
     border-color: var(--accent-color, var(--accent-primary));
-    color: #000;
+    color: var(--text-on-accent);
     font-weight: bold;
 }
 

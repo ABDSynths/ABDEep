@@ -1,0 +1,90 @@
+/* ── LCD TEXT HELPERS ── */
+.lcd-text-xl {
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+}
+
+.lcd-text-lg {
+    font-size: 14px;
+}
+
+.lcd-text-sub {
+    font-size: 7px;
+    color: var(--text-faint);
+    letter-spacing: 0.5px;
+}
+
+.lcd-scroll-text {
+    font-size: 16px;
+    color: var(--text-primary);
+    letter-spacing: 1px;
+}
+
+.lcd-text-sub-sm {
+    font-size: 8px;
+    color: var(--text-dim);
+}
+
+.lcd-text-18 { font-size: 18px; color: var(--brand-accent); letter-spacing: 1px; }
+.lcd-text-11 { font-size: 11px; color: var(--text-dim); }
+.lcd-text-10 { font-size: 10px; color: var(--text-dim); }
+
+/* ── LCD LABELS ── */
+.lcd-label {
+    font-size: 10px;
+    opacity: 0.6;
+}
+
+.lcd-value {
+    font-size: 15px;
+    color: var(--fx-rack-gold);
+}
+
+.lcd-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+.lcd-sub-sm {
+    font-size: 9px;
+    color: var(--text-dim);
+}
+
+/* ── LCD COLOR HELPERS ── */
+.lcd-color-green { color: var(--accent-green); }
+.lcd-color-pink  { color: var(--accent-pink); }
+.lcd-color-blue  { color: var(--accent-blue); }
+.lcd-color-orange { color: var(--accent-orange); }
+.lcd-color-yellow { color: var(--accent-yellow); }
+.lcd-color-red    { color: var(--color-danger); }
+.lcd-color-faint  { color: var(--text-faint); }
+.lcd-color-gold   { color: var(--color-gold); }
+.lcd-color-danger { color: var(--color-danger); }
+.lcd-color-cyan { color: var(--accent-cyan); }
+.lcd-color-teal { color: var(--accent-teal); }
+
+.lcd-clip-badge {
+    font-size: 10px;
+    color: var(--color-danger);
+    font-weight: bold;
+}
+
+.lcd-dbg-badge { float: right; font-size: 6px; color: var(--color-danger); border: 1px solid var(--color-danger); padding: 0 2px; border-radius: 1px; line-height: 10px; }
+
+/* ── LCD SEQUENCER DEBUG ── */
+.lcd-seq-debug-header { font-size: 9px; opacity: 0.6; }
+.lcd-seq-debug-info { display: block; font-size: 7px; color: var(--text-dim); margin-bottom: 2px; }
+.lcd-seq-slew-info { display: block; font-size: 6px; color: var(--text-dim); margin-bottom: 1px; opacity: 0.7; }
+.lcd-seq-debug-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; font-size: 6.5px; font-family: monospace; color: var(--text-faint); line-height: 1.3; }
+.lcd-seq-debug-cell-active { color: var(--text-primary); background: color-mix(in srgb, var(--accent-pink) 18%, transparent); outline: 1px solid color-mix(in srgb, var(--accent-pink) 40%, transparent); }
+
+.lcd-seq-mode-badge-free-forced { color: var(--accent-yellow); font-weight: bold; font-size: 8px; cursor: help; }
+.lcd-seq-mode-badge-free { color: var(--accent-green); font-size: 8px; }
+.lcd-seq-mode-badge-key { color: var(--accent-blue); font-size: 8px; }
+.lcd-seq-mode-badge-loop { color: var(--accent-teal); font-size: 8px; }
+
+.lcd-seq-skip-text { color: var(--color-danger); font-weight: bold; font-size: 9px; }
+.lcd-seq-val-skip { font-size: 8px; color: var(--color-danger); margin-left: 4px; }
+.lcd-seq-val-norm { font-size: 8px; color: var(--accent-pink); margin-left: 4px; }
+.lcd-seq-bars { font-size: 8px; letter-spacing: 0; color: var(--text-faint); }

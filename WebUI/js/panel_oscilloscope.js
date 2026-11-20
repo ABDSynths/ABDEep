@@ -24,10 +24,17 @@ window.drawRealScope = function(targetCanvasId) {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
+    const tok = function(k) { return typeof window.getThemeToken === 'function' ? window.getThemeToken(k) : 'var(' + k + ')'; };
     const bridge = getBridge();
     const isJuce = bridge && bridge.isJuce;
     const colors = typeof window._getScopeColors === 'function' ? window._getScopeColors()
-        : { grid: 'rgba(51,51,51,0.2)', center: 'rgba(102,102,102,0.3)', trigger: 'rgba(255,200,0,0.5)', waveform: '#00ffcc', text: 'rgba(200,200,200,0.7)' };
+        : {
+            grid: tok('--scope-default-grid'),
+            center: tok('--scope-default-center'),
+            trigger: tok('--scope-default-trigger'),
+            waveform: tok('--scope-default-wave'),
+            text: tok('--scope-default-text'),
+        };
     const state = window.panelEditState || {};
     const viewMode = state._scopeViewMode || 0; // 0=DUAL, 1=WAVE, 2=SPC
 
@@ -94,7 +101,7 @@ window.drawRealScope = function(targetCanvasId) {
 
     // ── No engine at all ──
     if (!hasWaveData && !hasFreqData && !hasAudioEngine) {
-        window._drawPlaceholder(ctx, w, h, { text: 'rgba(102,102,102,0.5)' }, 'NO DSP ENGINE', '(MIDI controller mode)');
+        window._drawPlaceholder(ctx, w, h, { text: tok('--scope-placeholder-text') }, 'NO DSP ENGINE', '(MIDI controller mode)');
     }
 };
 

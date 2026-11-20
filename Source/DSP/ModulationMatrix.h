@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include "SynthCore/ModMatrix.h"
 
 namespace ABD
@@ -38,6 +39,9 @@ enum class ModSource
     kCC_X,             // Eje X
     kCC_Y,             // Eje Y
     kCC_Z,             // Eje Z
+    kLFO1Fade,         // LFO 1 (Fade) - HW Source 16
+    kLFO2Fade,         // LFO 2 (Fade) - HW Source 17
+    kUniVoice,         // Unison Voice - HW Source 19
     kMaxSources
 };
 
@@ -97,6 +101,47 @@ enum class ModDestination
     kEnv3Sustain,
     kEnv3Release,
 
+    // CURVAS Y GRUPOS DE ENVOLVENTES + DESTINOS DEDICADOS DE VOZ/GLOBALES (36..70)
+    kEnv1AttackCurve  = 36,
+    kEnv1DecayCurve   = 37,
+    kEnv1SustainCurve = 38,
+    kEnv1ReleaseCurve = 39,
+    kAllEnvRates      = 40,
+    kAllAttack        = 41,
+    kAllDecay         = 42,
+    kAllSustain       = 43,
+    kEnv2AttackCurve  = 44,
+    kEnv2DecayCurve   = 45,
+    kEnv2SustainCurve = 46,
+    kEnv2ReleaseCurve = 47,
+    kAllRelease       = 48,
+    kEnv1Rates        = 49,
+    kEnv2Rates        = 50,
+    kEnv3Rates        = 51,
+    kEnv3AttackCurve  = 52,
+    kEnv3DecayCurve   = 53,
+    kEnv3SustainCurve = 54,
+    kEnv3ReleaseCurve = 55,
+    kEnv1Curves       = 56,
+    kEnv2Curves       = 57,
+    kEnv3Curves       = 58,
+    kOscBothPitch     = 59,
+    kOsc1PmDepth      = 60,
+    kOsc2PmDepth      = 61,
+    kPortaTime        = 62,
+    kUnisonDetune     = 63,
+    kVcaEnvDepth      = 64,
+
+    // Destinos que el hardware sí ejerce y que caían en kNone. Ocupan los
+    // huecos 65..70 del enum (73 sigue libre) para no mover ningún código que
+    // ya usen presets, pruebas o la UI.
+    kLfo1Shape      = 65, // hwDest 4  — desplazamiento discreto de la forma (0..6)
+    kLfo2Shape      = 66, // hwDest 8
+    kAmpLevelActive = 67, // hwDest 57 — VCA solo mientras la nota sigue sostenida
+    kOscDrift       = 68, // hwDest 65
+    kParamDrift     = 69, // hwDest 66
+    kDriftRate      = 70, // hwDest 67
+
     // BUS DE EFECTOS (FX). Los ocho destinos que nombra el manual del
     // DeepMind 12 — `Fx 1..4 Parameters` y `Fx 1..4 Level` — y NUMERADOS
     // COMO EL MANUAL (74-81), no con el correlativo del enum.
@@ -127,6 +172,16 @@ enum class ModDestination
     kFx3Level     = 80,
     kFx4Level     = 81,
 
+    // META-MODULACIÓN DE SLOTS DE MATRIZ (HW Dest 70..77 -> Mod Depth 1..8)
+    kModDepth1     = 82,
+    kModDepth2     = 83,
+    kModDepth3     = 84,
+    kModDepth4     = 85,
+    kModDepth5     = 86,
+    kModDepth6     = 87,
+    kModDepth7     = 88,
+    kModDepth8     = 89,
+
     /**
         El número de códigos que cubre el enum, no el número de destinos.
 
@@ -135,96 +190,17 @@ enum class ModDestination
         eso los bucles que-barren destinos tienen que ir hasta aquí y no
         hasta "cuántos hay".
     */
-    kMaxDestinations = 82
+    kMaxDestinations = 90
 };
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Ruta y escala bipolar unificada del repo
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//
-// `amount` se escribe y se lee en UNIDADES DEL DESTINO (semitonos, Hz, %,
-// ganancia lineal...), NO en "cucharadas de hardware".
-//
-// La regla del repo, adoptada por todas las EMULACIONES (DeepMind 12 / MS-2000
-// / Neural) y por el motor compartido `abd::synth::ModMatrixT`, es:
-//
-//      amount_bipolar ∈ [-1, 1]   ← lo que guarda la matriz y lo que lee el lazo
-//      amount_hw      ∈ [-128, 127] ← lo que viaja por sysEx / UI / presets
-//
-//      amount_bipolar = amount_hw / 128.0f        (entrada EE.UU./hardware → motor)
-//      amount_hw      = clamp(amount_bipolar,-1,1) * 128.0f   (salida motor → hardware)
-//
-// Punto de decisión: **escala bipolar unificada del repo = /128.0f**.
-// - Es la escala que ya usa el descriptor de deepmind (byte 0..255 a cantidad
-//   bipolar) y la que figura en los README de sesión anteriores.
-// - El valor 128, no 127, es intencional: hace que ±1.0 del motor vuelva a
-//   ±128 del byte y que el cero del byte (128) vuelva a 0.0 del motor, sin
-//   sesgo de cuantización en la mitad.
-// - El motor compartido `abd::synth::ModMatrixT` amontona en bipolar crudo
-//   (clamp a ±1) y elabnda de escala: la conversión /128.0f se hace en la
-//   frontera de proyecto → shared, nunca dentro del lazo de suma.
-//
-// Quien lee este header para usar la matriz DEBE:
-//   1. Normalizar cualquier cantidad que venga de un byte / UI / preset con
-//      /128.0f antes de llamar a setRoute.
-//   2. Interpretar el float que devuelve getModulationValue como cantidad del
-//      destino en unidades del destino, sin escalar otra vez.
-//
-// El adapter de abajo hace exactamente eso: expone `setRoute` y
-// `getModulationValue` con las firmas y semánticas que ya esperan los tests y
-// SynthVoice, pero delegando en `abd::synth::ModMatrixT<N>` inerte en el 0.
+} // namespace ABD
 
-// Bytes → bipolar: el conversor estándar del repo.
-inline constexpr float HW_BIPOLAR_SCALE = 1.0f / 128.0f;
-inline constexpr float HW_BYTE_ZERO     = 128.0f; // byte neutro == 0.0 bipolar
+#include "ModulationMatrix_Scale.h"
 
-[[nodiscard]] inline float hwByteToBipolar(float hwByte) noexcept
+namespace ABD
 {
-    // hwByte ∈ [-128,127] en teoría; en la práctica la UI recorta a
-    // [0,255] y el byte neutro es 128. Esta función es la frontera de proyecto
-    // → shared y por tanto es donde se aplica la escala /128.0f.
-    return (hwByte - HW_BYTE_ZERO) * HW_BIPOLAR_SCALE;
-}
 
-[[nodiscard]] inline float bipolarToHwByte(float bipolar) noexcept
-{
-    // Clamped para garantizar salida siempre en rango válido de byte [0.0f, 255.0f].
-    // Evita el desbordamiento a 256.0f cuando bipolar == 1.0f.
-    const float c = (bipolar < -1.0f) ? -1.0f : (bipolar > 1.0f ? 1.0f : bipolar);
-    const float raw = c * 128.0f + HW_BYTE_ZERO;
-    return (raw > 255.0f) ? 255.0f : ((raw < 0.0f) ? 0.0f : raw);
-}
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Ruta: firma compatible con el descriptor compartido (source/dest opacos,
-// amount bipolar). Se construye desde el enum local dentro del adapter.
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-struct ModRoute
-{
-    ModSource source = ModSource::kNone;
-    ModDestination destination = ModDestination::kNone;
-    float amount = 0.0f; // Bipolar: [-1.0f, 1.0f], en unidades del destino
-};
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Clase de Matriz de Modulación — adapter delgado sobre el template compartido.
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//
-// Esta clase NO implementa la suma: delega en `abd::synth::ModMatrixT<kNumSlots>`
-// (ABDSharedCode/SynthCore/ModMatrix.h). El objetivo es que Deep sea una capa de
-// política (enum, nombres, escala HW, fuerza de inerte en 0) sobre un motor único
-// para toda la suite.
-//
-// Contrato público preservado (no cambia para los callers existentes):
-//   -  getModulationValue(dest, sourceValues)  → float bipolar en unidades del destino
-//   -  setRoute(slot, src, dest, amount)      → amount bipolar en [-1,1]
-//   -  clear()
-//   -  kNumSlots (en tiempo de compilación, 8 para DM12, 32 para AbyssMind Pro)
-//
-// Fuente de verdad del número de slots: el #ifdef DEEP_TARGET_MODEL del header
-// histórico. Se conserva el mismo mecanismo para que la same binary sirva a DM12
-// (8) y a AbyssMind Pro (32) sin tocar este archivo.
-//
+// Adapter delgado sobre `abd::synth::ModMatrixT<kNumSlots>` (ver ModulationMatrix.cpp).
 class ModulationMatrix
 {
 public:
@@ -243,42 +219,53 @@ public:
 
     void clear() noexcept;
 
-    /**
-     * Escribe una ruta en un slot.
-     *
-     * `amount` es bipolar en [-1,1]. El adapter lo clampa idénticamente a como
-     * lo hacía la impl previa (Paradigm 0.5.x) y a como lo hace el shared, para
-     * que una tabla con un slot de más o una ruta mal clipeada no pueda romper
-     * el audio. `slotIndex` fuera de rango se ignora en silencio (misma política).
-     *
-     * No hace nada si src o dest son kNone (en-USO LOCAL del enum; el shared ya
-     * trata el id 0 como inerte, pero aquí lo reafirmamos para que la semántica
-     * del enum sea explícita en este archivo).
-     */
+    /** Escribe una ruta en `slotIndex` con amount bipolar en [-1, 1]; kNone limpia el slot. */
     void setRoute(int slotIndex, ModSource src, ModDestination dest, float amount) noexcept;
 
-    /**
-     * @brief Suma de todas las rutas que apuntan a `dest`, por esta consulta.
-     *
-     * `sourceValues` es un array de float, INDEXADO POR EL ID DE LA FUENTE LOCAL
-     * (es decir, sourceValues[0] == fuente kNone == 0.0 siempre, y
-     * sourceValues[ModSource::kLFO1] == valor de LFO1).
-     *
-     * El valor devuelto es la suma bipolar de las rutas en UNIDADES DEL DESTINO,
-     * sin ningún escalado extra. Es exactamente lo que consumen SynthVoice.*
-     * (pitch en semitonos, cutoff en Hz, level en línea, etc.).
-     *
-     * Si `sourceValues` es nullptr o `dest` es kNone, devuelve 0.0f (misma
-     * guarda que la impl previa).
-     */
-    [[nodiscard]] float getModulationValue(ModDestination dest, const float* sourceValues) const noexcept;
+    /** Suma bipolar de rutas activas para `dest` en unidades del destino (0.0f si inactivo/kNone). */
+    [[nodiscard]] inline float getModulationValue(ModDestination dest, const float* sourceValues) const noexcept
+    {
+        if (activeSlotCount_ == 0 || dest == ModDestination::kNone || sourceValues == nullptr)
+            return 0.0f;
+        const auto dIdx = static_cast<std::size_t>(dest);
+        if (dIdx >= destActiveCount_.size() || destActiveCount_[dIdx] == 0)
+            return 0.0f;
+        return getModulationValueActive(dest, sourceValues);
+    }
+
+    /** Evalúa todas las rutas activas en una pasada hacia `outDestValues[0..kMaxDestinations-1]`. */
+    void evaluateAll(const float* sourceValues, float* outDestValues) const noexcept;
+
+    [[nodiscard]] bool hasAnyRoute() const noexcept { return activeSlotCount_ > 0; }
+    [[nodiscard]] bool hasLfoMod() const noexcept { return hasLfoMod_; }
+    [[nodiscard]] bool hasEnvSustainMod() const noexcept { return hasEnvSustainMod_; }
+    [[nodiscard]] bool hasEnvRateMod() const noexcept { return hasEnvRateMod_; }
+    [[nodiscard]] bool hasEnvCurveMod() const noexcept { return hasEnvCurveMod_; }
+    [[nodiscard]] bool hasDriftMod() const noexcept { return hasDriftMod_; }
+
+    [[nodiscard]] bool hasDestination(ModDestination dest) const noexcept
+    {
+        const auto idx = static_cast<size_t>(dest);
+        return idx < destActiveCount_.size() && destActiveCount_[idx] > 0;
+    }
 
     const abd::synth::ModMatrixT<kNumSlots, true>& getUnderlying() const noexcept { return matrix; }
     abd::synth::ModMatrixT<kNumSlots, true>& getUnderlying() noexcept { return matrix; }
 
 private:
-    // El motor real: template compartido alojado por valor (zero-alloc, zero-indirection)
+    [[nodiscard]] float getModulationValueActive(ModDestination dest, const float* sourceValues) const noexcept;
+    void rebuildRoutingIndex() noexcept;
+
     abd::synth::ModMatrixT<kNumSlots, true> matrix;
+    bool hasMetaMod_ = false;
+    bool hasLfoMod_ = false;
+    bool hasEnvSustainMod_ = false;
+    bool hasEnvRateMod_ = false;
+    bool hasEnvCurveMod_ = false;
+    bool hasDriftMod_ = false;
+    std::array<std::uint8_t, static_cast<size_t>(ModDestination::kMaxDestinations)> destActiveCount_ {};
+    std::array<std::uint8_t, static_cast<size_t>(kNumSlots)> activeSlots_ {};
+    std::uint8_t activeSlotCount_ = 0;
 };
 
 } // namespace ABD

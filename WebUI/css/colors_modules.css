@@ -1,0 +1,124 @@
+/* ===============================================================
+   colors_modules.css — Rack FX aislado + Tema Juno-106
+   Extraído de colors.css (modularización P4.4).
+   =============================================================== */
+
+/* Efectos (Aislados del cambio de tema para emular clones de HW) */
+#fx-modal-backdrop {
+    --bg-deepest:  #070709 !important;
+    --bg-surface:  #0f1013 !important;
+    --bg-elevated: #141518 !important;
+    --bg-header:   #1c1d22 !important;
+    --bg-hover:    #23252a !important;
+
+    --border-dim:    #1f2228 !important;
+    --border:        #2e313a !important;
+    --border-strong: #444854 !important;
+
+    --text-primary:   #ffffff !important;
+    --text-secondary: #c5c6c7 !important;
+    --text-dim:       #888888 !important;
+    --text-faint:     #555555 !important;
+
+    --accent-primary: #ff9900 !important;
+    --accent-blue:    #00ccff !important;
+    --accent-green:   #00ff66 !important;
+    --accent-teal:    #00ffcc !important;
+    --accent-pink:    #ff00cc !important;
+    --accent-red:     #ff0066 !important;
+    --color-danger:   #e74c3c !important;
+    --color-gold:     #ffcc00 !important;
+
+    --brand-accent:       var(--accent-blue) !important;
+    --brand-accent-glow:  0 0 12px rgba(0, 204, 255, 0.8) !important;
+
+    --text-on-accent:     #000000 !important;
+    --text-on-dark:       #ffffff !important;
+    --surface-subtle:     rgba(255, 255, 255, 0.04) !important;
+    --surface-glass:      rgba(255, 255, 255, 0.08) !important;
+    --border-subtle:      rgba(255, 255, 255, 0.15) !important;
+    --shadow-soft:        rgba(0, 0, 0, 0.6) !important;
+    --fx-knob-bg:         #24252c !important;
+    --fx-knob-border:     #434552 !important;
+    --fx-rack-orange:     #ff5500 !important;
+    --fx-rack-red:        #ff2200 !important;
+    --fx-rack-red-dark:   #661100 !important;
+    --fx-rack-red-deep:   #050000 !important;
+    --fx-rack-blue:       #0088ff !important;
+    --fx-rack-purple:     #7b5ea7 !important;
+    --fx-rack-gold:       #f0c040 !important;
+    --fx-led-green-dim:   #4a8a4a !important;
+    --fx-led-red-dim:     #8a4a4a !important;
+    --fx-led-blue-dim:    #3a6a9a !important;
+    --fx-led-gold-dim:    #8a6a3a !important;
+    --fx-option-bg:       #12161f !important;
+}
+
+#fx-modal-backdrop .handle {
+    filter: none !important;
+}
+
+#fx-modal-backdrop .led.active {
+    filter: none !important;
+    box-shadow: 0 0 12px rgba(0, 204, 255, 0.8), 0 0 4px #ffffff !important;
+}
+
+/* TEMA: JUNO-106 (Classic Analog Aesthetic) */
+body[data-theme="juno-106"] {
+    --bg-deepest:  #090a0f;
+    --bg-surface:  #14161d;
+    --bg-elevated: #1a1d26;
+    --bg-header:   #222633;
+    --bg-hover:    #2e3345;
+
+    --border-dim:    #11131a;
+    --border:        #2d3244;
+    --border-strong: #4a5270;
+
+    --text-primary:   #ffffff;
+    --text-secondary: #c5cdd8;
+    --text-dim:       #8a94a6;
+    --text-faint:     #555d6e;
+
+    --accent-primary: #ea212d;
+    --accent-blue:    #2a6bcc;
+    --accent-green:   #00ff66;
+    --accent-teal:    #00ffcc;
+    --accent-pink:    #ff00cc;
+    --accent-red:     #ea212d;
+
+    --color-danger: #ea212d;
+    --color-gold:   #ff9900;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 10px rgba(234, 33, 45, 0.6);
+
+    --module-border: #2d3244;
+}
+
+/* Cabeceras por sección Juno-106 */
+body[data-theme="juno-106"] lfo-section .module,
+body[data-theme="juno-106"] vcf-section .module,
+body[data-theme="juno-106"] arp-seq-section .module {
+    --module-header-bg: #2a6bcc;
+    --module-header-text: #ffffff;
+    --module-header-padding: 3px 8px;
+    --module-header-radius: var(--radius-sm);
+}
+
+body[data-theme="juno-106"] osc-section .module,
+body[data-theme="juno-106"] hpf-section .module,
+body[data-theme="juno-106"] env-section .module {
+    --module-header-bg: #ea212d;
+    --module-header-text: #ffffff;
+    --module-header-padding: 3px 8px;
+    --module-header-radius: var(--radius-sm);
+}
+
+body[data-theme="juno-106"] vca-section .module,
+body[data-theme="juno-106"] poly-section .module {
+    --module-header-bg: #4a5270;
+    --module-header-text: #ffffff;
+    --module-header-padding: 3px 8px;
+    --module-header-radius: var(--radius-sm);
+}

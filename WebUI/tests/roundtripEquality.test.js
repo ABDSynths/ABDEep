@@ -18,23 +18,33 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import registry from '../js/registry.gen.js';
-// El corpus A-H necesita `fs` real: se carga el MISMO modulo por ESM (el interop
-// de Vitest expone module.exports como exportaciones nombradas). Con require()
-// bajo type:module el namespace sale vacio y loadCorpusFromBanks no existiria.
+// Cargar sub-módulos UMD antes del ensamblador roundtrip_equality.js
+import '../js/roundtrip_equality_codec.js';
+import '../js/roundtrip_equality_levels.js';
+import '../js/roundtrip_equality_fuzz.js';
 import * as RTE_NODE from '../js/roundtrip_equality.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
 
 // ── Cargar módulos UMD (mismo sandbox que el resto de la suite) ──
-function loadJsGlobal(relPath) {
-  const code = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+function loadJsGlobal(relPathOrList) {
+  const paths = Array.isArray(relPathOrList) ? relPathOrList : [relPathOrList];
   const sandbox = { window: {} };
-  const fn = new Function('window', code + '\n;return window;');
-  return fn(sandbox.window);
+  for (const relPath of paths) {
+    const code = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+    const fn = new Function('window', code + '\n;return window;');
+    fn(sandbox.window);
+  }
+  return sandbox.window;
 }
 
-const RTE = loadJsGlobal('WebUI/js/roundtrip_equality.js').RoundTripEquality;
+const RTE = loadJsGlobal([
+  'WebUI/js/roundtrip_equality_codec.js',
+  'WebUI/js/roundtrip_equality_levels.js',
+  'WebUI/js/roundtrip_equality_fuzz.js',
+  'WebUI/js/roundtrip_equality.js',
+]).RoundTripEquality;
 const PACKER = loadJsGlobal('WebUI/js/browser_packer.js');
 
 // ── Corpus A–H (disponible en local y en CI roundtrip-corpus) ──

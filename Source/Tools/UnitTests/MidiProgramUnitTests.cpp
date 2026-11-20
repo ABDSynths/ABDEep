@@ -234,6 +234,84 @@ private:
             expectEquals (bank.validPatchCount, 1);
             expectEquals (bank.names[5], juce::String ()); // nombre vacío (bytes 223+ son 0)
         }
+
+        beginTest ("BankFileReader — fallback embebido cuando no hay archivos en disco");
+        {
+            static std::vector<std::uint8_t> embeddedSyx;
+            embeddedSyx.clear();
+            embeddedSyx.reserve (128 * 291);
+
+            for (int prog = 0; prog < 128; ++prog)
+            {
+                BankFileReader::PatchBytes patchBytes {};
+                for (int k = 0; k < 242; ++k)
+                    patchBytes[k] = static_cast<std::uint8_t> ((prog * 19 + k * 7) & 0xFF);
+
+                std::fill (patchBytes.begin() + 223, patchBytes.begin() + 239, static_cast<std::uint8_t> (' '));
+                juce::String patchName = "EmbPatch" + juce::String (prog + 1);
+                for (int k = 0; k < 16 && k < patchName.length(); ++k)
+                    patchBytes[223 + k] = static_cast<std::uint8_t> (patchName[k]);
+
+                auto packed = RoundTripValidator::pack8to7 (patchBytes.data(), 242);
+                std::vector<std::uint8_t> frame (291, 0);
+                frame[0] = 0xF0; frame[1] = 0x00; frame[2] = 0x20; frame[3] = 0x32; frame[4] = 0x20;
+                frame[5] = 0x00; frame[6] = 0x02; frame[7] = 0x07; frame[8] = 7; frame[9] = static_cast<std::uint8_t> (prog);
+                std::copy (packed.begin(), packed.end(), frame.begin() + 10);
+                frame[288] = 0x00; frame[289] = 0x00; frame[290] = 0xF7;
+                embeddedSyx.insert (embeddedSyx.end(), frame.begin(), frame.end());
+            }
+
+            struct ScopedLookupAndCwdGuard
+            {
+                BankFileReader::EmbeddedBankLookupFn prevLookup;
+                juce::File prevCwd;
+                juce::File tempDir;
+
+                ScopedLookupAndCwdGuard (BankFileReader::EmbeddedBankLookupFn nextFn, const juce::File& dir)
+                    : prevLookup (BankFileReader::getEmbeddedBankLookup()),
+                      prevCwd (juce::File::getCurrentWorkingDirectory()),
+                      tempDir (dir)
+                {
+                    BankFileReader::setEmbeddedBankLookup (nextFn);
+                    tempDir.createDirectory();
+                    tempDir.setAsCurrentWorkingDirectory();
+                }
+
+                ~ScopedLookupAndCwdGuard()
+                {
+                    BankFileReader::setEmbeddedBankLookup (prevLookup);
+                    prevCwd.setAsCurrentWorkingDirectory();
+                    tempDir.deleteRecursively();
+                }
+            };
+
+            const juce::File emptyTempDir = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                                .getChildFile ("abdeep_bank_embedded_test");
+            ScopedLookupAndCwdGuard guard (
+                +[] (const char* fileNameUtf8, int& outSize) -> const char*
+                {
+                    if (fileNameUtf8 != nullptr && juce::String::fromUTF8 (fileNameUtf8) == "Synth Bank H.syx")
+                    {
+                        outSize = static_cast<int> (embeddedSyx.size());
+                        return reinterpret_cast<const char*> (embeddedSyx.data());
+                    }
+                    outSize = 0;
+                    return nullptr;
+                },
+                emptyTempDir);
+
+            BankFileReader::BankData bank;
+            const bool ok = BankFileReader::loadBankFile ('H', bank);
+            expect (ok);
+            expect (bank.loaded);
+            expectEquals (bank.validPatchCount, 128);
+
+           #if ! JUCE_DEBUG
+            // En Release no existe ruta dev __FILE__, por lo que DEBE haber resuelto el recurso embebido.
+            expectEquals (bank.names[0], juce::String ("EmbPatch1"));
+            expectEquals (bank.names[127], juce::String ("EmbPatch128"));
+           #endif
+        }
     }
 };
 

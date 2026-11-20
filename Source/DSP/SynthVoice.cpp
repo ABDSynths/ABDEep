@@ -40,8 +40,14 @@ void SynthVoice::prepare(double newSampleRate)
     lfo2.reset();
     drift.setSampleRate(sampleRate);
 
-    subPhase = 0.0;
-    prevOsc1Phase = 0.0;
+    // Free-running DCO initial phase per voice (incoherent unison summing when oscKeyReset == false)
+    const double p1 = static_cast<double>(noiseSeed & 0xFFFFu) / 65536.0;
+    const double p2 = static_cast<double>((noiseSeed >> 16) & 0xFFFFu) / 65536.0;
+    const double ps = static_cast<double>(((noiseSeed * 1664525u + 1013904223u) >> 16) & 0xFFFFu) / 65536.0;
+    osc1.setPhase(p1);
+    osc2.setPhase(p2);
+    subPhase = ps;
+    prevOsc1Phase = osc1.getPhase();
     diagnosticTonePhase = 0.0;
     prevLfo1Sample = 0.0f;
     prevLfo2Sample = 0.0f;

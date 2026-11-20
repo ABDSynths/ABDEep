@@ -195,7 +195,9 @@ public:
             slot.setGain(-0.5f);
             expectWithinAbsoluteError(slot.getGain(), 0.0f, 0.001f, "Gain -0.5 clamp to 0.0");
             slot.setGain(1.5f);
-            expectWithinAbsoluteError(slot.getGain(), 1.0f, 0.001f, "Gain 1.5 clamp to 1.0");
+            expectWithinAbsoluteError(slot.getGain(), 1.5f, 0.001f, "Gain 1.5 stay 1.5 (HW 150)");
+            slot.setGain(2.0f);
+            expectWithinAbsoluteError(slot.getGain(), 1.5f, 0.001f, "Gain 2.0 clamp to 1.5");
             slot.setGain(0.0f);
             expectWithinAbsoluteError(slot.getGain(), 0.0f, 0.001f, "Gain 0.0 stay 0.0");
             slot.setGain(1.0f);

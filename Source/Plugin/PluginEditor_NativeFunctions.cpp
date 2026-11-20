@@ -58,7 +58,9 @@ juce::WebBrowserComponent::Options addPluginNativeFunctions (
                                                juce::WebBrowserComponent::NativeFunctionCompletion completion)
         {
             if (args.size() >= 1)
+            {
                 DBG ("[JS Log] " + args[0].toString());
+            }
             completion ({});
         })
         .withNativeFunction ("setParameter", [&audioProcessor] (const juce::Array<juce::var>& args,

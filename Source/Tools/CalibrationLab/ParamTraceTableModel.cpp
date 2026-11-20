@@ -42,7 +42,7 @@ void ParamTraceTableModel::paintCell (juce::Graphics& g, int rowNumber, int colu
 
     const auto& row = rows[(size_t)rowNumber];
     g.setColour (rowIsSelected ? juce::Colours::white : juce::Colours::lightgrey);
-    g.setFont (13.0f);
+    g.setFont (juce::Font (juce::FontOptions (13.0f)));
 
     juce::String text;
     switch (columnId)

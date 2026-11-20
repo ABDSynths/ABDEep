@@ -41,7 +41,7 @@
 
 .sysex-copy-btn:hover {
     background: var(--brand-accent);
-    color: #000;
+    color: var(--text-on-accent);
 }
 
 
@@ -69,12 +69,12 @@
 }
 
 .hex-byte:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-glass);
 }
 
 .hex-byte.selected {
     background: var(--accent-primary) !important;
-    color: #000 !important;
+    color: var(--text-on-accent) !important;
     font-weight: bold;
     text-shadow: none;
     outline: 1px solid var(--brand-accent);
@@ -84,7 +84,7 @@
 /* Byte modificado por slider/control en la UI — fondo verde (negativo) */
 .hex-byte.changed {
     background: var(--accent-green) !important;
-    color: #000 !important;
+    color: var(--text-on-accent) !important;
     font-weight: bold;
     text-shadow: none;
 }
@@ -111,7 +111,7 @@
     margin: 10px 15px 5px 15px;
     background: var(--bg-deepest);
     border: 2px solid var(--border);
-    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.95);
+    box-shadow: inset 0 0 12px var(--shadow-deep);
 }
 .sysex-monitor-container.widescreen .sysex-hex-grid {
     font-size: 10.5px;
@@ -133,7 +133,7 @@
     background: var(--bg-deepest);
     border: 2px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.95);
+    box-shadow: inset 0 0 15px var(--shadow-deep);
     display: flex;
     flex-direction: column;
     padding: 3px 5px;
@@ -173,32 +173,4 @@
 
 .sysex-monitor-container.widescreen-inline.zoomed .sysex-monitor-header {
     margin-bottom: 8px;
-}
-
-.sysex-monitor-container.widescreen-inline.zoomed .sysex-hex-grid {
-    font-size: var(--text-xl) !important; /* Letras y dígitos grandes */
-    line-height: 1.3 !important;
-    letter-spacing: 1.5px !important;
-    overflow-y: auto !important; /* Permitir scroll si es necesario al estar en zoom */
-    min-height: 200px !important;
-    max-height: none !important;
-}
-
-.sysex-monitor-container.widescreen-inline.zoomed .hex-byte {
-    margin-right: 6px !important;
-}
-
-.sysex-monitor-container.widescreen-inline.zoomed #programmer-scope-view-block {
-    height: 280px !important;
-    margin-top: 4px;
-}
-
-.sysex-monitor-container.widescreen-inline.zoomed #programmer-scope-canvas {
-    height: 280px !important;
-    border-color: var(--accent-green) !important;
-}
-
-/* Ocultar patch label en modo zoom — solo datos + botones superiores */
-.sysex-monitor-container.widescreen-inline.zoomed #sysex-active-patch-label {
-    display: none !important;
 }

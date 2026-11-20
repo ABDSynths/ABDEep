@@ -22,6 +22,12 @@ function hexToRgba(hex, alpha) {
 
 /** Draws the time-domain waveform */
 function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
+    const tok = function(k) { return typeof window.getThemeToken === 'function' ? window.getThemeToken(k) : 'var(' + k + ')'; };
+    const rgba = function(c, a) {
+        if (typeof window.withColorAlpha === 'function') { return window.withColorAlpha(c, a); }
+        if (typeof c === 'string' && c.startsWith('#') && c.length >= 7) { return hexToRgba(c, a); }
+        return c;
+    };
     const graphH = bot - top;
     if (graphH < 4) {return;}
     const centerY = top + graphH / 2;
@@ -71,9 +77,9 @@ function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
     if (subSamples.length < 4) {subSamples = rawSamples.slice(0, zoomLen);}
     state._scopeLastSamples = subSamples.slice();
 
-    ctx.shadowColor = hexToRgba(colors.waveform, 0.4);
+    ctx.shadowColor = rgba(colors.waveform, 0.4);
     ctx.shadowBlur = 4;
-    ctx.strokeStyle = hexToRgba(colors.waveform, 0.85);
+    ctx.strokeStyle = rgba(colors.waveform, 0.85);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
 
@@ -98,7 +104,7 @@ function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
         const trigPct = (triggerIdx - startIdx) / len;
         if (trigPct >= 0 && trigPct <= 1) {
             const trigX = padding + trigPct * graphW;
-            ctx.fillStyle = hexToRgba(colors.waveform, 0.5);
+            ctx.fillStyle = rgba(colors.waveform, 0.5);
             ctx.beginPath(); ctx.arc(trigX, centerY, 3, 0, Math.PI * 2); ctx.fill();
         }
     }
@@ -126,15 +132,15 @@ function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
     state._scopeSmoothPeak += (peak - state._scopeSmoothPeak) * 0.3;
     const smoothPeak = Math.min(1, Math.max(0, state._scopeSmoothPeak));
 
-    ctx.fillStyle = 'rgba(102,102,102,0.15)';
+    ctx.fillStyle = tok('--scope-meter-bg');
     ctx.fillRect(barX, barTop, barW, barH);
 
     const fillH = smoothPeak * barH;
     const fillY = barBot - fillH;
-    const barColor = smoothPeak < 0.3 ? hexToRgba(colors.waveform, 0.7)
-        : smoothPeak < 0.6 ? 'rgba(255,200,0,0.8)'
-        : smoothPeak < 0.85 ? 'rgba(255,120,0,0.8)'
-        : 'rgba(255,30,30,0.85)';
+    const barColor = smoothPeak < 0.3 ? rgba(colors.waveform, 0.7)
+        : smoothPeak < 0.6 ? tok('--scope-meter-mid')
+        : smoothPeak < 0.85 ? tok('--scope-meter-warn')
+        : tok('--scope-meter-hot');
     ctx.fillStyle = barColor;
     ctx.fillRect(barX, fillY, barW, fillH);
 
@@ -143,7 +149,7 @@ function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
         const ratio = Math.pow(10, dbVal / 20);
         const lineY = barBot - ratio * barH;
         if (lineY > barTop && lineY < barBot) {
-            ctx.strokeStyle = 'rgba(102,102,102,0.25)';
+            ctx.strokeStyle = tok('--scope-meter-tick');
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(barX - 1, lineY); ctx.lineTo(barX + barW + 1, lineY); ctx.stroke();
         }
@@ -158,7 +164,7 @@ function _drawWaveform(ctx, rawSamples, top, bot, w, colors, state, padding) {
     else if (state._scopeClipTimer > 0) {state._scopeClipTimer--;}
     if (state._scopeClipTimer > 0) {
         const blink = state._scopeClipTimer % 6 < 3;
-        ctx.fillStyle = blink ? 'rgba(255,0,0,0.9)' : 'rgba(255,0,0,0.3)';
+        ctx.fillStyle = blink ? tok('--scope-meter-clip-on') : tok('--scope-meter-clip-off');
         ctx.font = 'bold 6px Share Tech Mono, monospace';
         ctx.textAlign = 'right';
         ctx.fillText('CLIP', w - padding, barTop - 1);

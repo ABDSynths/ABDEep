@@ -57,7 +57,7 @@ window.updateStepVisual = function(index) {
     }
 
     if (stepUnit) {
-        stepUnit.style.background = isSkip ? 'rgba(255,0,0,0.05)' : (isActive ? 'var(--bg-surface)' : 'var(--bg-deepest)');
+        stepUnit.style.background = isSkip ? 'var(--seq-skip-bg)' : (isActive ? 'var(--bg-surface)' : 'var(--bg-deepest)');
     }
 
     if (index === window._modalActiveStep) {
@@ -65,7 +65,7 @@ window.updateStepVisual = function(index) {
             ? '1px dashed var(--color-danger)'
             : '1.5px solid var(--accent-pink)';
         stepUnit.style.boxShadow = window._modalActiveSkip
-            ? '0 0 4px rgba(255,0,0,0.3)'
+            ? '0 0 4px var(--seq-skip-glow)'
             : '0 0 8px color-mix(in srgb, var(--accent-pink) 40%, transparent)';
         if (numIndicator) {
             numIndicator.style.borderColor = window._modalActiveSkip ? 'var(--color-danger)' : 'var(--accent-pink)';
@@ -94,14 +94,14 @@ window.updateStepVisual = function(index) {
             fillBar.style.bottom = '50%';
             fillBar.style.height = Math.max(3, pctUp) + '%';
             fillBar.style.background = isActive ? 'var(--accent-pink)' : 'color-mix(in srgb, var(--accent-pink) 20%, transparent)';
-            fillBar.style.borderTop = isActive ? '2px solid #ffffff' : '2px solid var(--accent-pink)';
+            fillBar.style.borderTop = isActive ? '2px solid var(--text-primary)' : '2px solid var(--accent-pink)';
             fillBar.style.boxShadow = isActive ? '0 -1px 3px var(--accent-pink)' : 'none';
             fillBar.style.outline = 'none';
         } else {
             const pctDown = (Math.abs(val) / 128) * 50;
             fillBar.style.bottom = (50 - pctDown) + '%';
             fillBar.style.height = Math.max(3, pctDown) + '%';
-            fillBar.style.background = isActive ? 'color-mix(in srgb, var(--accent-pink) 60%, #000)' : 'color-mix(in srgb, var(--accent-pink) 20%, #000)';
+            fillBar.style.background = isActive ? 'color-mix(in srgb, var(--accent-pink) 60%, var(--bg-deepest))' : 'color-mix(in srgb, var(--accent-pink) 20%, var(--bg-deepest))';
             fillBar.style.borderTop = isActive ? '2px solid var(--accent-pink)' : '1px solid var(--border)';
             fillBar.style.boxShadow = isActive ? '0 0 3px var(--accent-pink)' : 'none';
             fillBar.style.outline = 'none';

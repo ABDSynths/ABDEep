@@ -33,7 +33,7 @@ void LiveValidationViewComponent::paintCell (juce::Graphics& g, int rowNumber, i
     if (rowNumber >= (int)rows.size()) return;
     const auto& r = rows[(size_t)rowNumber];
 
-    g.setFont (13.0f);
+    g.setFont (juce::Font (juce::FontOptions (13.0f)));
 
     juce::Colour textColour = rowIsSelected ? juce::Colours::white : juce::Colours::lightgrey;
     if (r.classification == "mismatch")

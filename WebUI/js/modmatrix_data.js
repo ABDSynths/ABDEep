@@ -82,8 +82,7 @@ const FULL_MOD_DESTINATIONS = (function buildFullDestinations() {
             arr.push(MOD_DESTINATIONS[i]);
         } else if (Object.prototype.hasOwnProperty.call(META_MOD_DESTINATIONS, i)) {
             arr.push(META_MOD_DESTINATIONS[i]);
-        } else if (i >= FX_PARAMS_FIRST_CODE
-                   && i < FX_PARAMS_FIRST_CODE + 4 * FX_PARAMS_PER_SLOT) {
+        } else if (i >= FX_PARAMS_FIRST_CODE && i < FX_PARAMS_FIRST_CODE + 4 * FX_PARAMS_PER_SLOT) {
             const cero = i - FX_PARAMS_FIRST_CODE;
             const hueco = Math.floor(cero / FX_PARAMS_PER_SLOT) + 1;
             arr.push(fxParamDestinationName(hueco, cero % FX_PARAMS_PER_SLOT + 1));
@@ -100,23 +99,23 @@ const FULL_MOD_DESTINATIONS = (function buildFullDestinations() {
 
 /** Get category color for a Modulation Source index (0..22) */
 function getSrcCategoryColor(idx) {
-    if (idx === 0) {return null;}
-    if (idx >= 1 && idx <= 5) {return 'var(--accent-blue)';}
-    if (idx === 6 || idx === 7 || (idx >= 14 && idx <= 17)) {return 'var(--accent-teal)';}
-    if (idx >= 8 && idx <= 10) {return 'var(--accent-green)';}
-    if (idx >= 11 && idx <= 13) {return 'var(--color-gold)';}
+    if (idx === 0) { return null; }
+    if (idx >= 1 && idx <= 5) { return 'var(--accent-blue)'; }
+    if (idx === 6 || idx === 7 || (idx >= 14 && idx <= 17)) { return 'var(--accent-teal)'; }
+    if (idx >= 8 && idx <= 10) { return 'var(--accent-green)'; }
+    if (idx >= 11 && idx <= 13) { return 'var(--color-gold)'; }
     return 'var(--accent-pink)';
 }
 
 /** Get category color for a Modulation Destination index (0..129) */
 function getDestCategoryColor(idx) {
-    if (idx === 0) {return null;}
-    if (idx >= 1 && idx <= 8) {return 'var(--accent-teal)';}
-    if (idx >= 9 && idx <= 16) {return 'var(--accent-blue)';}
-    if (idx >= 17 && idx <= 20) {return 'var(--accent-pink)';}
-    if (idx >= 21 && idx <= 59) {return 'var(--accent-green)';}
-    if (idx >= 60 && idx <= 69) {return 'var(--color-gold)';}
-    if (idx >= 70 && idx <= 129) {return 'var(--accent-red)';}
+    if (idx === 0) { return null; }
+    if (idx >= 1 && idx <= 8) { return 'var(--accent-teal)'; }
+    if (idx >= 9 && idx <= 16) { return 'var(--accent-blue)'; }
+    if (idx >= 17 && idx <= 20) { return 'var(--accent-pink)'; }
+    if (idx >= 21 && idx <= 59) { return 'var(--accent-green)'; }
+    if (idx >= 60 && idx <= 69) { return 'var(--color-gold)'; }
+    if (idx >= 70 && idx <= 129) { return 'var(--accent-red)'; }
     return 'var(--text-dim)';
 }
 
@@ -124,15 +123,13 @@ function getDestCategoryColor(idx) {
 function updateSliderFill(slider, pct) {
     const posFill = slider.querySelector('.fill.pos');
     const negFill = slider.querySelector('.fill.neg');
-    if (!posFill || !negFill) {return;}
+    if (!posFill || !negFill) { return; }
 
     if (pct > 0.5) {
-        const posWidth = ((pct - 0.5) * 2) * 100;
-        posFill.style.width = posWidth.toFixed(1) + '%';
+        posFill.style.width = (((pct - 0.5) * 2) * 100).toFixed(1) + '%';
         negFill.style.width = '0';
     } else if (pct < 0.5) {
-        const negWidth = ((0.5 - pct) * 2) * 100;
-        negFill.style.width = negWidth.toFixed(1) + '%';
+        negFill.style.width = (((0.5 - pct) * 2) * 100).toFixed(1) + '%';
         posFill.style.width = '0';
     } else {
         posFill.style.width = '0';
@@ -142,13 +139,8 @@ function updateSliderFill(slider, pct) {
 
 /** Apply category color to a source/dest button */
 function applyButtonColor(btn, color) {
-    if (color) {
-        btn.style.borderColor = color;
-        btn.style.color = color;
-    } else {
-        btn.style.borderColor = '';
-        btn.style.color = '';
-    }
+    btn.style.borderColor = color || '';
+    btn.style.color = color || '';
 }
 
 // ── ModMatrix Blocks & Compact Helper (AbyssMind Pro) ─────────────────
@@ -168,9 +160,7 @@ function compactModMatrix(state) {
         const src = state[`mod_matrix_slot${i}_src`] || 0;
         const dest = state[`mod_matrix_slot${i}_dest`] || 0;
         const depth = state[`mod_matrix_slot${i}_depth`] !== undefined ? state[`mod_matrix_slot${i}_depth`] : 0.5;
-        if (src !== 0 || dest !== 0) {
-            slots.push({ src, dest, depth });
-        }
+        if (src !== 0 || dest !== 0) { slots.push({ src, dest, depth }); }
     }
     const sendParamToSynth = (typeof window !== 'undefined' && window.sendParamToSynth) ? window.sendParamToSynth : function() {};
     for (let i = 1; i <= maxSlots; i++) {
@@ -186,34 +176,16 @@ function compactModMatrix(state) {
 }
 
 // ── Exports ─────────────────────────────────────────────────
-globalThis.MOD_SOURCES = MOD_SOURCES;
-globalThis.MOD_DESTINATIONS = MOD_DESTINATIONS;
-globalThis.FULL_MOD_DESTINATIONS = FULL_MOD_DESTINATIONS;
-globalThis.META_MOD_DESTINATIONS = META_MOD_DESTINATIONS;
-globalThis.FX_LEVEL_DESTINATIONS = FX_LEVEL_DESTINATIONS;
-globalThis.FX_PARAMS_FIRST_CODE = FX_PARAMS_FIRST_CODE;
-globalThis.FX_PARAMS_PER_SLOT = FX_PARAMS_PER_SLOT;
-globalThis.MOD_BLOCKS = MOD_BLOCKS;
-globalThis.compactModMatrix = compactModMatrix;
-globalThis.getSrcCategoryColor = getSrcCategoryColor;
-globalThis.getDestCategoryColor = getDestCategoryColor;
-globalThis.updateSliderFill = updateSliderFill;
-globalThis.applyButtonColor = applyButtonColor;
+Object.assign(globalThis, {
+    MOD_SOURCES, MOD_DESTINATIONS, FULL_MOD_DESTINATIONS, META_MOD_DESTINATIONS,
+    FX_LEVEL_DESTINATIONS, FX_PARAMS_FIRST_CODE, FX_PARAMS_PER_SLOT, MOD_BLOCKS,
+    compactModMatrix, getSrcCategoryColor, getDestCategoryColor, updateSliderFill, applyButtonColor,
+});
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-        MOD_SOURCES,
-        MOD_DESTINATIONS,
-        FULL_MOD_DESTINATIONS,
-        META_MOD_DESTINATIONS,
-        FX_LEVEL_DESTINATIONS,
-        FX_PARAMS_FIRST_CODE,
-        FX_PARAMS_PER_SLOT,
-        MOD_BLOCKS,
-        compactModMatrix,
-        getSrcCategoryColor,
-        getDestCategoryColor,
-        updateSliderFill,
-        applyButtonColor,
+        MOD_SOURCES, MOD_DESTINATIONS, FULL_MOD_DESTINATIONS, META_MOD_DESTINATIONS,
+        FX_LEVEL_DESTINATIONS, FX_PARAMS_FIRST_CODE, FX_PARAMS_PER_SLOT, MOD_BLOCKS,
+        compactModMatrix, getSrcCategoryColor, getDestCategoryColor, updateSliderFill, applyButtonColor,
     };
 }

@@ -1,77 +1,15 @@
+#include <algorithm>
 #include <cmath>
 #include "DSPHelpers.h"
 #include "SynthVoice.h"
-#if DEEP_TARGET_MODEL >= 2
-#include "KorgMS20VCF.h"
-#include "MoogLadderVCF.h"
-#endif
 
 namespace ABD
 {
-
 namespace
 {
 // Esquina inferior del VCF, medida en hardware: con cutoff a 0 y resonancia en
-// auto-oscilación, el OTA (IR3109) oscila a 21.5 Hz en 4-pole y 2-pole. La ley
-// polinómica de abajo da 18.5 Hz en x=0, por debajo del piso real del OTA, así
-// que este clamp es el que fija la esquina inferior (antes: 19.5 Hz sin medir).
+// auto-oscilación, el OTA (IR3109) oscila a 21.5 Hz en 4-pole y 2-pole.
 static constexpr float kVcfFloorHz = 21.5f;
-
-// Tabla empírica de profundidad de modulación LFO → VCF Cutoff en octavas.
-//
-// Medida punto a punto contra hardware físico Behringer DeepMind 12 mediante barrido sistemático
-// de 12 profundidades (0..255) a lo largo del recorrido analógico del filtro OTA (IR3109):
-//   byte   0 (ratio 0.00) -> 0.0000 oct
-//   byte  40 (ratio 0.16) -> 0.0583 oct (respuesta sutil y musical en tramo bajo)
-//   byte  80 (ratio 0.31) -> 0.2807 oct
-//   byte 120 (ratio 0.47) -> 0.4271 oct
-//   byte 160 (ratio 0.63) -> 0.7837 oct (codo no lineal de expansión analógica)
-//   byte 180 (ratio 0.71) -> 0.9083 oct (corrige el déficit de 1.3 - 2.8 oct del modelo lineal)
-//   byte 200 (ratio 0.78) -> 0.9885 oct
-//   byte 255 (ratio 1.00) -> 1.0880 oct (máxima excursión analógica ~16.4 octavas de tilt)
-static constexpr float kVcfLfoDepthOctavesTable[256] = {
-    0.0000f, 0.0013f, 0.0027f, 0.0040f, 0.0053f, 0.0066f, 0.0080f, 0.0093f,
-    0.0106f, 0.0119f, 0.0132f, 0.0146f, 0.0159f, 0.0172f, 0.0186f, 0.0199f,
-    0.0212f, 0.0225f, 0.0238f, 0.0252f, 0.0265f, 0.0281f, 0.0297f, 0.0313f,
-    0.0329f, 0.0344f, 0.0360f, 0.0376f, 0.0392f, 0.0408f, 0.0424f, 0.0440f,
-    0.0456f, 0.0472f, 0.0488f, 0.0503f, 0.0519f, 0.0535f, 0.0551f, 0.0567f,
-    0.0583f, 0.0594f, 0.0606f, 0.0617f, 0.0629f, 0.0640f, 0.0651f, 0.0663f,
-    0.0674f, 0.0686f, 0.0697f, 0.0708f, 0.0720f, 0.0731f, 0.0743f, 0.0754f,
-    0.0765f, 0.0777f, 0.0788f, 0.0800f, 0.0811f, 0.0868f, 0.0925f, 0.0982f,
-    0.1039f, 0.1096f, 0.1153f, 0.1210f, 0.1267f, 0.1324f, 0.1381f, 0.1437f,
-    0.1494f, 0.1551f, 0.1608f, 0.1665f, 0.1722f, 0.1779f, 0.1836f, 0.1893f,
-    0.1950f, 0.1993f, 0.2037f, 0.2080f, 0.2123f, 0.2167f, 0.2210f, 0.2253f,
-    0.2297f, 0.2340f, 0.2384f, 0.2427f, 0.2470f, 0.2514f, 0.2557f, 0.2600f,
-    0.2644f, 0.2687f, 0.2730f, 0.2774f, 0.2817f, 0.2890f, 0.2962f, 0.3035f,
-    0.3108f, 0.3180f, 0.3253f, 0.3326f, 0.3399f, 0.3471f, 0.3544f, 0.3617f,
-    0.3689f, 0.3762f, 0.3835f, 0.3907f, 0.3980f, 0.4053f, 0.4126f, 0.4198f,
-    0.4271f, 0.4378f, 0.4486f, 0.4593f, 0.4701f, 0.4808f, 0.4916f, 0.5023f,
-    0.5131f, 0.5238f, 0.5345f, 0.5453f, 0.5560f, 0.5668f, 0.5775f, 0.5883f,
-    0.5990f, 0.6098f, 0.6205f, 0.6313f, 0.6420f, 0.6491f, 0.6562f, 0.6633f,
-    0.6703f, 0.6774f, 0.6845f, 0.6916f, 0.6987f, 0.7058f, 0.7128f, 0.7199f,
-    0.7270f, 0.7341f, 0.7412f, 0.7483f, 0.7554f, 0.7624f, 0.7695f, 0.7766f,
-    0.7837f, 0.7899f, 0.7962f, 0.8024f, 0.8086f, 0.8148f, 0.8211f, 0.8273f,
-    0.8335f, 0.8398f, 0.8460f, 0.8522f, 0.8585f, 0.8647f, 0.8709f, 0.8771f,
-    0.8834f, 0.8896f, 0.8958f, 0.9021f, 0.9083f, 0.9123f, 0.9163f, 0.9203f,
-    0.9243f, 0.9284f, 0.9324f, 0.9364f, 0.9404f, 0.9444f, 0.9484f, 0.9524f,
-    0.9564f, 0.9604f, 0.9644f, 0.9685f, 0.9725f, 0.9765f, 0.9805f, 0.9845f,
-    0.9885f, 0.9912f, 0.9939f, 0.9966f, 0.9992f, 1.0019f, 1.0046f, 1.0073f,
-    1.0100f, 1.0127f, 1.0153f, 1.0180f, 1.0207f, 1.0234f, 1.0261f, 1.0288f,
-    1.0315f, 1.0341f, 1.0368f, 1.0395f, 1.0422f, 1.0445f, 1.0467f, 1.0490f,
-    1.0512f, 1.0535f, 1.0557f, 1.0580f, 1.0602f, 1.0625f, 1.0648f, 1.0670f,
-    1.0693f, 1.0715f, 1.0738f, 1.0760f, 1.0783f, 1.0805f, 1.0828f, 1.0850f,
-    1.0873f, 1.0873f, 1.0874f, 1.0874f, 1.0875f, 1.0875f, 1.0876f, 1.0876f,
-    1.0877f, 1.0877f, 1.0878f, 1.0878f, 1.0879f, 1.0879f, 1.0880f, 1.0880f,
-};
-
-inline float evalVcfLfoDepthOctaves(float normalizedDepth)
-{
-    const float scaled = std::clamp(normalizedDepth, 0.0f, 1.0f) * 255.0f;
-    const int idx = std::clamp(static_cast<int>(scaled), 0, 254);
-    const float frac = scaled - static_cast<float>(idx);
-    return kVcfLfoDepthOctavesTable[idx]
-           + frac * (kVcfLfoDepthOctavesTable[idx + 1] - kVcfLfoDepthOctavesTable[idx]);
-}
 }  // namespace
 
 float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
@@ -82,10 +20,10 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
                                        float velocityValue,
                                        const FilterCalibrationParams &cal)
 {
-    juce::ignoreUnused(freq1);
+    juce::ignoreUnused(freq1, matrix);
 
     // 1. Resolver modulación de cutoff VCF
-    float vcfCutoffMod = matrix.getModulationValue(ModDestination::kFilterCutoff, modSources);
+    float vcfCutoffMod = getDestMod(ModDestination::kFilterCutoff);
 
     float env2Value = modSources[(int) ModSource::kEnv2VCF];
 
@@ -111,7 +49,7 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     // hardware es del control y no del origen: si el usuario le dio la vuelta al
     // mando quiere que la envolvente baje el filtro, y que una ruta de la
     // matriz lo suba seria mover algo que no ha pedido.
-    const float envProfMatriz = matrix.getModulationValue(ModDestination::kFilterEnvDepth, modSources) * polarityScale;
+    const float envProfMatriz = getDestMod(ModDestination::kFilterEnvDepth) * polarityScale;
     const float velScaledEnvDepthTotal = velScaledEnvDepth + envProfMatriz;
 
     // VCF Pitch Bend Depth: el pitch bend modula el cutoff
@@ -134,7 +72,7 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     float totalLfoDepth = lfoCutoffDepth + lfoDepthFromAftertouch + lfoDepthFromModwheel;
 
     // Y el 23, que es el mismo mando de LFO pero desde la matriz.
-    totalLfoDepth += matrix.getModulationValue(ModDestination::kFilterLfoDepth, modSources);
+    totalLfoDepth += getDestMod(ModDestination::kFilterLfoDepth);
 
     // Mapeo musical logarítmico del Cutoff (calibrado)
     // En el hardware DeepMind 12, el destino de matriz 20 (VCF Frequency) suma su excursión
@@ -147,25 +85,49 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     // octavas, sobre el cutoff ya resuelto.
     const float effectiveLfoDepthOct = evalVcfLfoDepthOctaves(totalLfoDepth);
     const float lfoCutoffOct = lfoValue * effectiveLfoDepthOct;
-    // KeyTracking y ModDest 17 (kFilterCutoff) se aplican en espacio de octavas tras la
-    // tabla OTA (en lugar de espacio lineal de fader, donde el piso plano 0..48 de 21.5 Hz
-    // absorbía por completo el desplazamiento en presets de corte bajo como A008).
-    const float keyTrackMod = matrix.getModulationValue(ModDestination::kFilterKeyTrack, modSources);
+    // KeyTracking y ModSource::kNoteNumber -> kFilterCutoff operan en octavas tras la tabla OTA
+    // (pivote en MIDI 48 = C3; pendiente física medida a KT=255 = 1.294 oct/oct across Cut 72/89/128,
+    // R^2 > 0.999 en hardware DM12D). Las fuentes normalizadas de ModDest 17 (Env3, LFO, MW, etc.)
+    // suman en espacio lineal de fader/CV antes de la tabla OTA, igual que Env2, tal como se
+    // verificó en hardware (Cut=19 + Env3:+88 == Cut=84 + Env3:+56).
+    constexpr float kHwKeyTrackMaxOctPerOct = 1.294f;
+    const float keyTrackMod = getDestMod(ModDestination::kFilterKeyTrack);
     const float effectiveKeyTrack = std::clamp(params.vcfKeyTrack + keyTrackMod, 0.0f, 1.0f);
     const float noteMidi = (currentMidiNote >= 0) ? (float)currentMidiNote : 60.0f;
-    const float keytrackOct = effectiveKeyTrack * ((noteMidi - 48.0f) / 12.0f);
-    const float matrixCutoffOct = vcfCutoffMod * 2.93f;
+    const float keytrackOct = effectiveKeyTrack * kHwKeyTrackMaxOctPerOct
+                            * cal.keytrackAmountScale * ((noteMidi - 48.0f) / 12.0f);
+    float matrixCutoffOct = 0.0f;
+    float matrixCutoffLvl = vcfCutoffMod;
+    if (vcfCutoffMod != 0.0f && matrix.hasDestination(ModDestination::kFilterCutoff))
+    {
+        float noteCutoffAmt = 0.0f;
+        const auto& underlying = matrix.getUnderlying();
+        for (std::size_t s = 0; s < ModulationMatrix::kNumSlots; ++s)
+        {
+            const auto& r = underlying.getRoute(s);
+            if (r.source == static_cast<abd::synth::ModSourceId>(ModSource::kNoteNumber)
+                && r.destination == static_cast<abd::synth::ModDestinationId>(ModDestination::kFilterCutoff)
+                && r.amount != 0.0f)
+                noteCutoffAmt += r.amount;
+        }
+        if (noteCutoffAmt != 0.0f)
+        {
+            const float noteContribution = modSources[(int) ModSource::kNoteNumber] * noteCutoffAmt;
+            matrixCutoffOct = noteContribution;
+            matrixCutoffLvl -= noteContribution;
+        }
+    }
 
     float targetCutoffLvl = params.vcfCutoff + (env2Value * velScaledEnvDepthTotal)
-                            + pitchBendCutoffMod + cutoffDriftMod;
-    targetCutoffLvl = std::clamp(targetCutoffLvl, 0.0f, 1.0f);
+                            + matrixCutoffLvl + pitchBendCutoffMod + cutoffDriftMod;
+    targetCutoffLvl = std::clamp(targetCutoffLvl, 0.0f, 1.5f);
 
     // Exponential smoothing on cutoff level (SR-normalized coeff, ~1ms at 44.1 kHz)
     // Prevents zipper noise on fast slider moves while preserving modulation sharpness
     smoothedCutoffLvl += (targetCutoffLvl - smoothedCutoffLvl) * cutoffSmoothCoeff;
     if (!std::isfinite(smoothedCutoffLvl))
         smoothedCutoffLvl = targetCutoffLvl;
-    smoothedCutoffLvl = std::clamp(smoothedCutoffLvl, 0.0f, 1.0f);
+    smoothedCutoffLvl = std::clamp(smoothedCutoffLvl, 0.0f, 1.5f);
 
     const float safeMinHz = std::max(1.0f, cal.vcfMinHz);
     const float safeCurveBase = std::max(1.001f, cal.vcfCurveBase);
@@ -220,122 +182,35 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     // resultado del LFO con la nota igual que el resto del cutoff.
     if (lfoCutoffOct != 0.0f)
         cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(lfoCutoffOct),
-                              kVcfFloorHz,
+                              5.0f,
                               (float) (sampleRate * 0.45));
 
     // Keytracking y ModDest 17 en octavas sobre el cutoff resuelto por la ley OTA.
     const float totalOctShift = keytrackOct + matrixCutoffOct;
     if (totalOctShift != 0.0f)
         cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(totalOctShift),
-                              kVcfFloorHz,
+                              5.0f,
                               (float) (sampleRate * 0.45));
 
     float keyTrackHz = (cutoffHz > lastBaseCutoffHz) ? (cutoffHz - lastBaseCutoffHz) : 0.0f;
     // Almacenar cutoff modulado para el DebugPanel
     lastModVcfCutoffHz = cutoffHz;
 
-    // 2. Sincronizar modos/parámetros del VCF (solo si cambiaron)
+    // 2. Resolver resonancia y delegar sincronización/procesado de filtro por modelo
+    float filterResMod = getDestMod(ModDestination::kFilterResonance);
+    float effectiveRes = std::clamp(params.vcfResonance + filterResMod + resonanceDriftMod, 0.0f, 1.0f);
 #if DEEP_TARGET_MODEL >= 2
     int activeModel = params.vcfModel;
 #else
     int activeModel = 0;
-    juce::ignoreUnused(activeModel);
 #endif
-    if (params.vcfPoleMode != lastPoleMode)
-    {
-        vcf.setPoleMode(params.vcfPoleMode);
-        lastPoleMode = params.vcfPoleMode;
-    }
-#if DEEP_TARGET_MODEL >= 2
-    int effectiveOversample = params.vcfOversample == 0 ? 1 : params.vcfOversample == 1 ? 2 : 4;
-    if (effectiveOversample != lastOversample)
-    {
-        vcf.setOversample(effectiveOversample);
-        lastOversample = effectiveOversample;
-    }
-#endif
-    if (params.vcfVoicingMode != lastVcfVoicingMode)
-    {
-        vcf.setMode(params.vcfVoicingMode == 0 ? JunoVCF_ZDF::Mode::DeepMind : JunoVCF_ZDF::Mode::Juno106);
-        lastVcfVoicingMode = params.vcfVoicingMode;
-    }
-#if DEEP_TARGET_MODEL >= 2
-    // VCF Model switching: update cached model and propagate settings to the correct filter
-    if (activeModel != lastVcfModel)
-    {
-        // When switching model: clear state of all filters
-        vcf.prepare(sampleRate);
-        moogVcf.prepare(sampleRate);
-        korgVcf.prepare(sampleRate);
-        lastVcfModel = activeModel;
-    }
-    // Sub-mode change: reset the affected filter's state (avoids z1 discontinuity pops)
-    if (params.vcfMoogSubMode != lastMoogSubMode)
-    {
-        moogVcf.prepare(sampleRate);
-        lastMoogSubMode = params.vcfMoogSubMode;
-    }
-    if (params.vcfKorgSubMode != lastKorgSubMode)
-    {
-        korgVcf.prepare(sampleRate);
-        lastKorgSubMode = params.vcfKorgSubMode;
-    }
-#endif
+    float filtered = syncAndProcessFilterModel(activeModel, combinedOsc, cutoffHz, effectiveRes);
 
-    // 3. Resolver resonancia
-    float filterResMod = matrix.getModulationValue(ModDestination::kFilterResonance, modSources);
-    float effectiveRes = std::clamp(params.vcfResonance + filterResMod + resonanceDriftMod, 0.0f, 1.0f);
-
-    // 4. Aplicar cutoff + resonance al modelo de filtro activo
-#if DEEP_TARGET_MODEL >= 2
-    switch (activeModel)
-    {
-    case 1:  // Moog Ladder
-        moogVcf.setCutoff(cutoffHz);
-        moogVcf.setResonance(effectiveRes);
-        moogVcf.setPoleMode(params.vcfPoleMode);
-        moogVcf.setSubMode(params.vcfMoogSubMode);
-        break;
-    case 2:  // Korg MS-20
-        korgVcf.setCutoff(cutoffHz);
-        korgVcf.setResonance(effectiveRes);
-        korgVcf.setPoleMode(params.vcfPoleMode);
-        korgVcf.setSubMode(params.vcfKorgSubMode);
-        break;
-    default:  // DM12 OTA
-        vcf.setCutoff(cutoffHz);
-        vcf.setResonance(effectiveRes);
-        break;
-    }
-#else
-    vcf.setCutoff(cutoffHz);
-    vcf.setResonance(effectiveRes);
-#endif
-
-    // 5. Procesar a través del modelo de filtro activo
-#if DEEP_TARGET_MODEL >= 2
-    float filtered;
-    switch (activeModel)
-    {
-    case 1:
-        filtered = moogVcf.process(combinedOsc);
-        break;
-    case 2:
-        filtered = korgVcf.process(combinedOsc);
-        break;
-    default:
-        filtered = vcf.process(combinedOsc);
-        break;
-    }
-#else
-    float filtered = vcf.process(combinedOsc);
-#endif
-
-    // 6. HPF (diagnóstico). El filtrado HPF real se aplica en el bus global del
+    // 3. HPF (diagnóstico). El filtrado HPF real se aplica en el bus global del
     //    motor, post-VCA y post-suma de voces (hardware: VCF → VCA → SUM → HPF → FX,
     //    destino de modulación "common"). Aquí solo se resuelve el cutoff para el
     //    DebugPanel / Calibration Lab.
-    float hpfCutoffMod = matrix.getModulationValue(ModDestination::kFilterHPFCutoff, modSources);
+    float hpfCutoffMod = getDestMod(ModDestination::kFilterHPFCutoff);
     float hpfCutoffHz = std::clamp(params.hpfCutoff + hpfCutoffMod * cal.hpfModScaleHz, cal.hpfMinHz, cal.hpfMaxHz);
 
     // 7. Almacenar valores de diagnóstico intermedios

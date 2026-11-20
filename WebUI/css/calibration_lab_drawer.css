@@ -1,0 +1,177 @@
+
+.cal-card-count {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: 'Share Tech Mono', monospace;
+  line-height: 1;
+}
+
+.cal-card-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+.cal-card-ok    { border-color: var(--accent-green); }
+.cal-card-ok .cal-card-count { color: var(--accent-green); }
+
+.cal-card-alias { border-color: var(--color-info); }
+.cal-card-alias .cal-card-count { color: var(--color-info); }
+
+.cal-card-stub  { border-color: var(--border); border-style: dashed; }
+.cal-card-stub .cal-card-count { color: var(--text-dim); }
+
+.cal-card-warn  { border-color: var(--color-warning); }
+.cal-card-warn .cal-card-count { color: var(--color-warning); }
+
+.cal-card-total { border-color: var(--border-strong); }
+.cal-card-total .cal-card-count { color: var(--text-secondary); }
+
+/* ── CL-03b: Critical contract warning banner ───────────────────── */
+.cal-critical-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  border: 1px solid var(--color-warning);
+  font-size: 11px;
+  color: var(--color-warning);
+  margin-bottom: 4px;
+}
+
+.cal-critical-param {
+  background: color-mix(in srgb, var(--color-warning) 20%, transparent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  cursor: default;
+}
+
+/* ── CL-07: Panel split layout when drawer is active ────────────── */
+.cal-panel-split {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.cal-panel-split.has-drawer {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.cal-panel-main {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.cal-panel-drawer {
+  width: 260px;
+  flex-shrink: 0;
+  overflow: auto;
+}
+
+/* ── CL-07: Drawer component ────────────────────────────────────── */
+.cal-drawer {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-header);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.cal-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.cal-drawer-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.cal-drawer-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.cal-drawer-close:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.cal-drawer-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.cal-drawer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.cal-drawer-label {
+  color: var(--text-dim);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cal-drawer-value {
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+.cal-drawer-note {
+  margin-top: 4px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.cal-drawer-section {
+  margin-top: 8px;
+  border: 1px solid var(--border-dim);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--surface-subtle);
+}
+
+.cal-drawer-section-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-info);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-dim);
+}

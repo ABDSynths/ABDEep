@@ -60,28 +60,28 @@
    */
   window.modSrcColor = function (i) {
     if (i === 0) { return null; }
-    if (i <= 5) { return '#5b9bd5'; }             // pedales, ruedas, aftertouch
-    if (i === 6 || i === 7 || (i >= 14 && i <= 17)) { return '#4ecdc4'; } // LFO
-    if (i <= 10) { return '#6abf69'; }            // envolventes
-    if (i <= 13) { return '#d4a843'; }            // nota, velocidad, seq
-    return '#e68a8a';                             // voz, ejes CC
+    if (i <= 5) { return 'var(--mod-cat-blue)'; }             // pedales, ruedas, aftertouch
+    if (i === 6 || i === 7 || (i >= 14 && i <= 17)) { return 'var(--mod-cat-teal)'; } // LFO
+    if (i <= 10) { return 'var(--mod-cat-green)'; }            // envolventes
+    if (i <= 13) { return 'var(--mod-cat-gold)'; }            // nota, velocidad, seq
+    return 'var(--mod-cat-pink)';                             // voz, ejes CC
   };
 
   /**
    * Retorna el color asociado a un índice de destino de modulación.
-   * Misma clasificación que `getDestCategoryColor`, en hex (ver arriba).
+   * Misma clasificación que `getDestCategoryColor`, con tokens CSS (resueltos al pintar).
    * @param {number} i - Índice de destino (0 = None)
    * @returns {string|null} Color CSS o null si es None
    */
   window.modDstColor = function (i) {
     if (i === 0) { return null; }
-    if (i <= 8) { return '#4ecdc4'; }             // LFO
-    if (i <= 16) { return '#5b9bd5'; }            // osciladores y portamento
-    if (i <= 20) { return '#e68a8a'; }            // VCF
-    if (i <= 59) { return '#6abf69'; }            // envolventes y VCA
-    if (i >= 60 && i <= 69) { return '#d4a843'; } // VCA Pan y comunes (Noise, HPF, Uni, Drift, Arp, Seq)
+    if (i <= 8) { return 'var(--mod-cat-teal)'; }             // LFO
+    if (i <= 16) { return 'var(--mod-cat-blue)'; }            // osciladores y portamento
+    if (i <= 20) { return 'var(--mod-cat-pink)'; }            // VCF
+    if (i <= 59) { return 'var(--mod-cat-green)'; }            // envolventes y VCA
+    if (i >= 60 && i <= 69) { return 'var(--mod-cat-gold)'; } // VCA Pan y comunes (Noise, HPF, Uni, Drift, Arp, Seq)
     // 70-129: meta-modulacion y bus de fx
-    if (i >= 70 && i <= 129) { return '#ff5f5f'; }
-    return '#888';
+    if (i >= 70 && i <= 129) { return 'var(--mod-cat-fx)'; }
+    return 'var(--mod-cat-other)';
   };
 })();

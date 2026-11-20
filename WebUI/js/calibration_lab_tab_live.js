@@ -21,7 +21,7 @@ CalibrationLabPage.prototype.renderLiveValidationTab = function (store) {
     `;
   } else {
     const allPassed = report.compliant;
-    const statusColor = allPassed ? 'var(--accent-green,#65d36e)' : 'var(--accent-red,#e74c3c)';
+    const statusColor = allPassed ? 'var(--color-success)' : 'var(--color-danger)';
     const statusText = allPassed ? 'ALL COMPLIANT' : `${report.totalCompliant}/${report.voiceResults.length} COMPLIANT`;
 
     headerHtml = `
@@ -33,14 +33,14 @@ CalibrationLabPage.prototype.renderLiveValidationTab = function (store) {
 
     const headers = ['Voice', 'Note', 'Vel', 'Status', 'OSC1 Pitch', 'OSC2 Pitch', 'VCF Cutoff', 'VCF Res', 'Env Time', 'Failed'];
     const rowsHtml = report.voiceResults.map(vr => {
-      const statusColor = vr.passed ? 'var(--accent-green,#65d36e)' : 'var(--accent-red,#e74c3c)';
+      const statusColor = vr.passed ? 'var(--color-success)' : 'var(--color-danger)';
       const statusIcon = vr.passed ? '&#10003;' : '&#10007;';
       const rowCls = vr.passed ? '' : 'is-changed';
 
       function checkValue(paramName) {
         const c = vr.checks.find(ch => ch.param === paramName);
         if (!c) {return '<span class="mono text-faint">—</span>';}
-        const color = c.passed ? 'var(--accent-green,#65d36e)' : 'var(--accent-red,#e74c3c)';
+        const color = c.passed ? 'var(--color-success)' : 'var(--color-danger)';
         return `<span class="mono" style="--cal-check-color: ${color};">${fmt(c.value, 4)} <span class="cal-live-check-value">(${fmt(c.specLimit, 4)}${c.unit})</span></span>`;
       }
 

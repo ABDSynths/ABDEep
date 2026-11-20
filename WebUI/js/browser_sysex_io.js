@@ -67,7 +67,7 @@ window._dumpBankToHw = function(bankLetter, patches, callbacks) {
 
     if (check.hasProPatches) {
         const confirmConvert = confirm(
-            `⚠️ El banco contiene ${check.proCount} parches Pro (con FX/Filtros/32 Slots extended).\n\n` +
+            `El banco contiene ${check.proCount} parches Pro (con FX/Filtros/32 Slots extended).\n\n` +
             'Para volcarlo al hardware físico DeepMind 12, los parches Pro se CONVERTIRÁN automáticamente a formato canónico clásico antes del envío.\n\n' +
             'Pulse [Aceptar] para continuar con el volcado convertido o [Cancelar] para abortar.'
         );

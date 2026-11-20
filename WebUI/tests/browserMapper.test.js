@@ -230,7 +230,7 @@ const BIPOLAR_BYTES = new Set([42, 83, 91, 95, 98, 101, 104, 107, 110, 113, 116,
 
 const ENUM_BYTES = {
     2: 6, 3: 1, 4: 1, 9: 6, 10: 1, 11: 1, 14: 2, 15: 2, 16: 5, 17: 5, 18: 1, 19: 1, 20: 1, 22: 6, 32: 6,
-    35: 9, 38: 1, 46: 1, 50: 1, 51: 1, 52: 1,
+    35: 13, 38: 1, 46: 1, 50: 1, 51: 1, 52: 1,
     57: 4, 66: 4, 75: 4, 84: 2, 85: 12, 86: 3, 92: 1,
     117: 1, 118: 15, 119: 31, 121: 2, 155: 1, 156: 10, 158: 12, 159: 1, 161: 1, 162: 64, 164: 3, 165: 9,
     166: 35, 179: 35, 192: 35, 205: 35, 222: 2
@@ -1080,8 +1080,8 @@ describe('formatParamValue — value display formatting', function () {
 
     it('enum for porta mode returns correct label', function () {
         expect(formatParamValue('porta_mode', 0.0)).toBe('Normal');
-        // ENUM_BYTES[35] = 9, so maxIdx=9. idx=round(1.0*9)=9 → ENUM_PORTA_MODE[9]='Fixed-5'
-        expect(formatParamValue('porta_mode', 9 / 9)).toBe('Fixed-5');
+        // ENUM_BYTES[35] = 13, so maxIdx=13. idx=round(1.0*13)=13 → ENUM_PORTA_MODE[13]='Fixed-24'
+        expect(formatParamValue('porta_mode', 13 / 13)).toBe('Fixed-24');
     });
 
     it('bipolar shows signed percentage', function () {

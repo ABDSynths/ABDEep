@@ -30,7 +30,7 @@ function playKeyLedAnimation(type) {
             if (i < totalSteps) {
                 const key = keys[i];
                 key.classList.add('kbd-led-sweep');
-                key.style.setProperty('--kbd-led-color', '#ff0000');
+                key.style.setProperty('--kbd-led-color', 'var(--kbd-led-alert)');
                 setTimeout(() => {
                     key.classList.remove('kbd-led-sweep');
                     key.style.removeProperty('--kbd-led-color');
@@ -41,7 +41,7 @@ function playKeyLedAnimation(type) {
                 const key = keys[revIdx];
                 if (key) {
                     key.classList.add('kbd-led-sweep');
-                    key.style.setProperty('--kbd-led-color', '#ff0000');
+                    key.style.setProperty('--kbd-led-color', 'var(--kbd-led-alert)');
                     setTimeout(() => {
                         key.classList.remove('kbd-led-sweep');
                         key.style.removeProperty('--kbd-led-color');

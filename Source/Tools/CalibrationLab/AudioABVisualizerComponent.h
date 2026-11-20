@@ -27,7 +27,7 @@ public:
         g.setColour (juce::Colours::darkgrey.withAlpha(0.2f));
         g.fillRect (waveformArea);
         g.setColour (juce::Colours::white);
-        g.setFont (12.0f);
+        g.setFont (juce::Font (juce::FontOptions (12.0f)));
         g.drawText ("WAVEFORM COMPARISON (Blue: Software Ref | Red: Hardware Cap)", waveformArea.getX() + 5, waveformArea.getY() + 5, 400, 20, juce::Justification::topLeft);
 
         int refSamples = refData.getNumSamples();

@@ -56,7 +56,7 @@ function renderDumpView(bytes) {
         val.toString().includes(searchTerm);
 
       const isReserved = (region === '?');
-      const reservedStyle = isReserved ? ';border:1px dotted #555;' : '';
+      const reservedStyle = isReserved ? ';border:1px dotted var(--border-strong);' : '';
       const displayVal = isReserved
         ? '•' + val.toString(16).toUpperCase().padStart(2,'0')
         : val.toString(16).toUpperCase().padStart(2,'0');
@@ -85,7 +85,7 @@ function renderDumpView(bytes) {
 
   if (summary) {
     const parts = [total + ' bytes', active + ' active', zero + ' zero'];
-    if (reservedCount > 0) { parts.push('🟦 ' + reservedCount + ' reserved'); }
+    if (reservedCount > 0) { parts.push(reservedCount + ' reserved'); }
     summary.textContent = parts.join(' | ');
   }
 

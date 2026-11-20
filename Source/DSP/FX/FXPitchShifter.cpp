@@ -2,6 +2,7 @@
 
 namespace ABD
 {
+    // Delega en DspPitchShifter (overlap-add de 2 taps, redondeo simétrico y HiCut 1-polo real).
     FXPitchShifter::FXPitchShifter(bool vintageMode)
         : engine_(vintageMode), vintage_(vintageMode)
     {

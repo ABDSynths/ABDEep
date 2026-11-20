@@ -55,7 +55,7 @@
         let html = _renderHeader(data.name);
         if (data.desc) {
             html += _renderDivider();
-            html += '<div style="color:var(--text-secondary,#c5c6c7);font-size:var(--text-2xs,8px);font-style:italic;line-height:1.4">' +
+            html += '<div style="color:var(--text-secondary);font-size:var(--text-2xs);font-style:italic;line-height:1.4">' +
                 data.desc +
                 '</div>';
         }
@@ -63,13 +63,13 @@
     }
 
     function _renderHeader(label) {
-        return '<div class="ctrl-tt-header" style="color:var(--accent-primary,#ff9900);font-weight:700;font-size:var(--text-sm,9px);text-transform:uppercase;margin-bottom:4px">' +
+        return '<div class="ctrl-tt-header" style="color:var(--accent-primary);font-weight:700;font-size:var(--text-sm);text-transform:uppercase;margin-bottom:4px">' +
             label +
             '</div>';
     }
 
     function _renderDivider() {
-        return '<div class="ctrl-tt-divider" style="border-top:1px solid var(--border-dim,#1f2228);margin:3px 0"></div>';
+        return '<div class="ctrl-tt-divider" style="border-top:1px solid var(--border-dim);margin:3px 0"></div>';
     }
 
     function _renderParamTooltip(info, paramId, paramMeta) {
@@ -79,17 +79,17 @@
         html += _renderDivider();
 
         // NRPN
-        html += _renderRow('NRPN', info.nrpn, 'var(--accent-blue,#00ccff)', true);
+        html += _renderRow('NRPN', info.nrpn, 'var(--accent-blue)', true);
 
         // SysEx byte offset
-        html += _renderRow('SysEx Byte', 'b[' + info.byteOffset + ']', 'var(--accent-green,#00ff66)', true);
+        html += _renderRow('SysEx Byte', 'b[' + info.byteOffset + ']', 'var(--accent-green)', true);
 
         // Region
-        html += _renderRow('Region', info.region, 'var(--text-secondary,#c5c6c7)');
+        html += _renderRow('Region', info.region, 'var(--text-secondary)');
 
         // Type
         const typeLabel = info.type.charAt(0).toUpperCase() + info.type.slice(1);
-        html += _renderRow('Type', typeLabel, 'var(--text-secondary,#c5c6c7)');
+        html += _renderRow('Type', typeLabel, 'var(--text-secondary)');
 
         // Enum labels — show current resolved value + full list
         if (info.enumLabels && info.enumLabels.length > 0) {
@@ -98,8 +98,8 @@
 
         // Description
         if (info.desc) {
-            html += '<div class="ctrl-tt-divider" style="border-top:1px solid var(--border-dim,#1f2228);margin:3px 0;padding-top:3px">' +
-                '<span style="color:var(--text-faint,#555);font-style:italic;font-size:var(--text-2xs,7px)">' +
+            html += '<div class="ctrl-tt-divider" style="border-top:1px solid var(--border-dim);margin:3px 0;padding-top:3px">' +
+                '<span style="color:var(--text-faint);font-style:italic;font-size:var(--text-2xs)">' +
                 info.desc +
                 '</span>' +
                 '</div>';
@@ -111,7 +111,7 @@
     function _renderRow(label, value, color, isMono) {
         const fontFamily = isMono ? 'font-family:\'Share Tech Mono\',monospace' : '';
         return '<div class="ctrl-tt-row" style="display:flex;justify-content:space-between;gap:10px">' +
-            '<span style="color:var(--text-dim,#888)">' + label + '</span>' +
+            '<span style="color:var(--text-dim)">' + label + '</span>' +
             '<span style="color:' + color + ';' + fontFamily + '">' +
             value +
             '</span>' +
@@ -127,15 +127,15 @@
                 currentIdx = Math.round(cache[paramId] * (info.enumLabels.length - 1));
                 currentIdx = Math.max(0, Math.min(currentIdx, info.enumLabels.length - 1));
             }
-        } catch (e) {}
+        } catch (e) { /* noop */ }
 
         const currentLabel = info.enumLabels[currentIdx];
         const allLabels = info.enumLabels.join(', ');
 
-        return _renderRow('Current', currentLabel, 'var(--accent-primary,#ff9900)') +
-            '<div class="ctrl-tt-row" style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border-dim,#1f2228);padding-top:2px;margin-top:1px">' +
-            '<span style="color:var(--text-faint,#555)">Options</span>' +
-            '<span style="color:var(--text-faint,#555);font-size:var(--text-2xs,7px);text-align:right;max-width:160px;line-height:1.3">' +
+        return _renderRow('Current', currentLabel, 'var(--accent-primary)') +
+            '<div class="ctrl-tt-row" style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--border-dim);padding-top:2px;margin-top:1px">' +
+            '<span style="color:var(--text-faint)">Options</span>' +
+            '<span style="color:var(--text-faint);font-size:var(--text-2xs);text-align:right;max-width:160px;line-height:1.3">' +
             allLabels +
             '</span>' +
             '</div>';

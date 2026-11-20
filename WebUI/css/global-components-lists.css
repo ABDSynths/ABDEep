@@ -1,0 +1,33 @@
+/* ── ARPEGGIATOR PRESET LIST ITEMS ── */
+.arp-preset-name { font-weight: bold; color: var(--accent-orange); }
+.delete-arp-preset-btn {
+    color: var(--text-faint);
+    font-size: 10px;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+/* ── PATCH EXPORT TOOLBAR BUTTON ── */
+.patch-export-btn {
+    background: color-mix(in srgb, var(--accent-green) 15%, transparent);
+    border-color: var(--accent-green);
+    color: var(--accent-green);
+    font-size: 9px;
+}
+
+/* ── COLOR STAR (favorites) ── */
+.color-star { color: var(--color-gold); }
+
+/* ── PATCH BROWSER ACTION BUTTONS ── */
+.patch-action-btn {
+    padding: 1px 5px;
+    font-size: 9px;
+    cursor: pointer;
+    border-radius: 3px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-dim);
+}
+.patch-action-btn.primary { color: var(--accent-primary); }
+.patch-action-btn.dim { color: var(--text-dim); }
+.patch-action-btn.secondary { color: var(--text-secondary); }
+.patch-action-btn.teal { color: var(--accent-teal); }

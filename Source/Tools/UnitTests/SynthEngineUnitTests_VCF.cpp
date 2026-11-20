@@ -319,7 +319,7 @@ class SynthEngineVCFUnitTests : public juce::UnitTest
             const float frq = 0.2f;  // 4.41 kHz @44.1k
             auto tailPeak = [&](float res) -> float
             {
-                ABD::JunoVCF_ZDF f;
+                ABD::JunoVCF_ZDF f (JunoVCF_ZDF::Mode::DeepMind);
                 f.prepare(sr);
                 f.setMode(JunoVCF_ZDF::Mode::DeepMind);
                 f.process(1.0f, frq, res);  // differential impulse charges the ladder states
@@ -392,7 +392,7 @@ class SynthEngineVCFUnitTests : public juce::UnitTest
                 for (int ri = 0; ri <= 20; ++ri)  // res 0.00 → 1.00 (21 steps)
                 {
                     const float res = ri * 0.05f;
-                    ABD::JunoVCF_ZDF f;
+                    ABD::JunoVCF_ZDF f (JunoVCF_ZDF::Mode::DeepMind);
                     f.prepare(kTestSampleRate);
                     f.setMode(JunoVCF_ZDF::Mode::DeepMind);
                     f.setOversample(mode);

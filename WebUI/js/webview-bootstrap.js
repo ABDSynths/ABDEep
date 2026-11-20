@@ -18,6 +18,10 @@
                 window._juceInstallCompleteListener();
                 window._juceInstallEventListeners();
 
+                if (window.wasmBridge && typeof window.wasmBridge._updateModeUI === 'function') {
+                    window.wasmBridge._updateModeUI();
+                }
+
                 const fnNames = [];
                 if (window._juceNativeFunctions) {
                     const keys = Object.keys(window._juceNativeFunctions);

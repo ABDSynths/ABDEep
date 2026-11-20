@@ -14,14 +14,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--bg-elevated, #222);
-    border: 1px solid var(--border-dim, #333);
-    color: var(--text-primary, #ddd);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-dim);
+    color: var(--text-primary);
 }
 
 .cat-picker-btn.active {
-    border-color: var(--brand-accent, #ff9900);
-    color: var(--brand-accent, #ff9900);
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
 }
 
 /* ── SAVE-AS BANKS & SLOTS (edit_persistence.js) ── */
@@ -47,7 +47,7 @@
     border: 1px solid var(--border);
 }
 .saveas-bank-item.is-selected {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 28%, #111), color-mix(in srgb, var(--accent-primary) 10%, #000));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 28%, var(--bg-surface)), color-mix(in srgb, var(--accent-primary) 10%, var(--bg-deepest)));
     color: var(--text-primary);
     border: 1px solid var(--brand-accent);
 }
@@ -67,8 +67,8 @@
 }
 .saveas-slot-item.is-selected {
     background: var(--brand-accent);
-    color: #000;
-    border: 1px solid #fff;
+    color: var(--text-on-accent);
+    border: 1px solid var(--text-primary);
 }
 .saveas-slot-item.is-empty {
     color: var(--text-dim);
@@ -176,54 +176,3 @@
 .shortcut-feedback.is-info {
     color: var(--accent-cyan);
 }
-
-.shortcut-feedback.is-success {
-    color: var(--accent-green);
-}
-
-.shortcut-feedback.is-error {
-    color: var(--accent-orange);
-}
-
-/* ── SEQ PRESET ITEMS (sequencer_presets.js) ── */
-.seq-preset-list-item {
-    padding: 3px;
-    cursor: pointer;
-    border-radius: var(--radius-xs);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-/* ── BROWSER LIST ITEMS ── */
-.browser-list-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 3px 6px;
-    gap: 4px;
-    overflow: hidden;
-}
-
-/* ── HW BANK BUTTONS (browser.js) ── */
-.hw-bank-btn {
-    background: var(--bg-hover) !important;
-}
-.hw-bank-btn.is-active {
-    background: var(--brand-accent) !important;
-}
-
-/* ── SEQUENCER MODE BADGES ── */
-.seq-mode-badge {
-    display: inline-block;
-    font-weight: bold;
-    border: 1px solid;
-    padding: 0 5px;
-    border-radius: 3px;
-    font-size: 9px;
-    vertical-align: middle;
-}
-.seq-mode-badge.free        { color: var(--accent-green); border-color: var(--accent-green); }
-.seq-mode-badge.free-forced { color: var(--accent-yellow); border-color: var(--accent-yellow); cursor: help; }
-.seq-mode-badge.key         { color: var(--accent-blue); border-color: var(--accent-blue); }
-.seq-mode-badge.loop        { color: var(--accent-teal); border-color: var(--accent-teal); }

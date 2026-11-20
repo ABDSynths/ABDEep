@@ -85,7 +85,7 @@ public:
             expectEquals(postPanicActiveCount, 0,
                 "All voices should be inactive after panic (active="
                 + juce::String(postPanicActiveCount) + ")");
-            logMessage("Active voices after panic: " + juce::String(postPanicActiveCount) + " ✅");
+            logMessage("Active voices after panic: " + juce::String(postPanicActiveCount) + " [OK]");
         }
 
         //==============================================================================
@@ -132,7 +132,7 @@ public:
                 expect(!engine.isVoiceActive(i),
                     "Voice " + juce::String(i) + " should be inactive after panic on 3-note chord");
             }
-            logMessage("panic() clears polyphonic chord voices: ✅");
+            logMessage("panic() clears polyphonic chord voices: [OK]");
         }
 
         //==============================================================================
@@ -228,7 +228,7 @@ public:
                 "sustainPedal should be 0.0 after resetMidiControllers (was "
                 + juce::String(afterResetSnapshot.sustainPedal) + ")");
 
-            logMessage("resetMidiControllers(): pitchBend=0, modWheel=0, aftertouch=0, sustain=0 ✅");
+            logMessage("resetMidiControllers(): pitchBend=0, modWheel=0, aftertouch=0, sustain=0 [OK]");
         }
 
         //==============================================================================
@@ -261,7 +261,7 @@ public:
             expect(noteActive, "Note should be active before bypass sequence");
 
             auto preBypass = engine.getDiagnosticSnapshot();
-            bool controllersSet = (std::abs(preBypass.pitchBend) > 0.1f || std::abs(preBypass.modWheel) > 0.1f);
+            [[maybe_unused]] const bool controllersSet = (std::abs(preBypass.pitchBend) > 0.1f || std::abs(preBypass.modWheel) > 0.1f);
             // At least mod wheel should be set
             expect(preBypass.modWheel > 0.1f,
                 "Mod wheel should be elevated before bypass (was " + juce::String(preBypass.modWheel) + ")");
@@ -294,7 +294,7 @@ public:
             expectWithinAbsoluteError(postBypass.sustainPedal, 0.0f, 0.001f,
                 "sustainPedal=0 after bypass (was " + juce::String(postBypass.sustainPedal) + ")");
 
-            logMessage("Bypass integration sequence: panic() + resetMidiControllers() → voices off, controllers reset ✅");
+            logMessage("Bypass integration sequence: panic() + resetMidiControllers() → voices off, controllers reset [OK]");
         }
 
         //==============================================================================
@@ -345,7 +345,7 @@ public:
 
             engine.setDiagnosticTone(0);
             expectEquals(engine.getDiagnosticTonePoint(), 0);
-            logMessage("440 Hz Multi-Point Diagnostic Tone Injector & AudioThreadSnapshot: ✅");
+            logMessage("440 Hz Multi-Point Diagnostic Tone Injector & AudioThreadSnapshot: [OK]");
         }
     }
 };

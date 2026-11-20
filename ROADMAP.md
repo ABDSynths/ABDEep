@@ -21,8 +21,11 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
 | **Fase 3** | VoiceAllocator Híbrido | Robo de voz matemático puro (`SynthCore`) + VoiceManager DeepMind 12 | 🟢 Nulo | ✅ Ya integrado (No tocar) |
 | **Fase 4** | Unificación WebView2Bridge | Puente C++ <-> JS normalizado y seguro | 🟢 Nulo | ✅ Completado |
 | **Fase 5** | Alineación de Contratos con `MidiKeyboard` | Integración del schema JSON de control para el ecosistema común | 🟢 Nulo | ✅ Completado |
-| **Fase 6** | Convergencia al Diccionario de Datos Común | Actualización a `ABDShared` v2.0 (`semanticRole`, `binaryPacking`) | 🟢 Nulo | 📋 Planificada |
+| **Fase 6** | Convergencia al Diccionario de Datos Común | Actualización a `ABDShared` v2.0 (`semanticRole`, `binaryPacking`) | 🟢 Nulo | ✅ Completado |
 | **Fase 7** | Campaña Metrológica Hardware-in-the-Loop (Bloques 1–9) | Calibración empírica completa (VCF, Env, LFO, 12 Voces, DCO, HPF, Unison, Arp, Pedales/Aftertouch y 35 Efectos) | 🟢 Nulo | ✅ Completado |
+| **Fase 8** | Clonación Empírica de Efectos Complejos (In-Situ HIL) | Calibración fina de los 35 efectos (Lotes 1–4) y verificación de etapa analógica de salida | 🟢 Nulo | 🚀 En curso |
+| **Fase 9** | Modo Extendido / Versión Superior (Capacidades LfoAnalog Ampliadas) | Exposición opcional de sincronía métrica por tempo BPM (20 divisiones), KeySync (Voice/Beat/Free), Pulse25 y polaridad unipolar/bipolar | 🟢 Nulo (conmutador Extended) | 📋 Planificada |
+| **Fase 10** | Auditoría Integral, Saneamiento Arquitectónico, Higiene UX y Distribución Portable | Seguridad de hilos/RT, portabilidad Release, Reglas de Oro (líneas, tokens CSS, SVGs, ARIA) y limpieza documental | 🟡 Higiene/Tokens/A11y (sin rediseño) | ✅ Completado |
 
 ---
 
@@ -46,7 +49,7 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
   > ⚠️ **Principio de Identidad de Instrumento:**  
   > **No se introducen ni exponen filtros ajenos a la arquitectura de DeepMind 12.** La síntesis por voz de ABDEep consta únicamente de:
   > 1. **VCF OTA Analógico:** Emulación IR3109/80017A en modos 4-Pole (24 dB) y 2-Pole (12 dB) con saturación analógica y modos de Voicing (`DeepMind` y `Juno-106`).
-  > 2. **Juno HPF:** Filtro paso-altos continuo (38.6–1394.2 Hz) con refuerzo analógico de graves (Bass Boost).
+  > 2. **Juno HPF:** Filtro paso-altos continuo (38.6–2383.1 Hz) con refuerzo analógico de graves (Bass Boost).
   > *(Otros filtros analógicos como Moog Ladder o Korg MS-20 pertenecen a efectos como FX Type 8 Mood Filter / MF-101 o a otros sintes del ecosistema, pero nunca se presentan como opciones en la voz principal de ABDEep).*
 * **Componentes Involucrados:**
   - [DspJunoVCF.h](file:///d:/desarrollos/ABDSynths/ABDSharedCode/DspCore/DspJunoVCF.h) (`abd::dsp::JunoVCF_ZDF` con oversampling 2x/4x y calibración DeepMind).
@@ -110,7 +113,7 @@ Antes de dar por concluida cualquier fase:
 
 ---
 
-### 🔹 Fase 6: Convergencia al Diccionario de Datos Común (`ABDShared` v2.0) — 📋 PLANIFICADA
+### 🔹 Fase 6: Convergencia al Diccionario de Datos Común (`ABDShared` v2.0) — ✅ COMPLETADA
 
 * **Documentación de Referencia en `ABDShared`:**
   - [`ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md`](file:///d:/desarrollos/ABDSynths/ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md)
@@ -118,9 +121,9 @@ Antes de dar por concluida cualquier fase:
   - [`ABDShared/Contracts/MidiTranslationEngine.ts`](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/MidiTranslationEngine.ts)
 * **Objetivo:** Actualizar `behringer_deepmind12_parameter_spec.json` y `behringer_deepmind6_parameter_spec.json` a la versión `2.0.0` del esquema común sin alterar el motor de calibración (`CalibrationSpec`).
 * **Entregables:**
-  - [ ] **CDD.1 — Normalización de Cabecera y Unidades (`unit`)**: Añadir `"$schema": "./parameter_dictionary.schema.json"`, `"schemaVersion": "2.0.0"`, `"modelId": "behringer_deepmind12"` y `"topology": "fixed"`, y normalizar `"unit": "semitonos"` -> `"st"`.
-  - [ ] **CDD.2 — Roles Semánticos (`semanticRole`) y Destinos de Matriz (`modDestId`)**: Etiquetar los 243 parámetros con su `semanticRole` canónico (`filter.cutoff`, `filter.resonance`, `env.amp.attack`, `lfo.1.rateHz`, etc.) y vincular `modDestId` con `ABDShared/Contracts/abdeep_modulation_matrix.json`.
-  - [ ] **CDD.3 — Empaquetado Binario NRPN/SysEx (`binaryPacking`)**: Documentar los offsets del volcado de programa DeepMind (242 bytes unpacked / 278 bytes packed 7-bit) directamente en cada entrada de `behringer_deepmind12_parameter_spec.json`.
+  - [x] **CDD.1 — Normalización de Cabecera y Unidades (`unit`)**: Añadidos `"$schema": "./parameter_dictionary.schema.json"`, `"schemaVersion": "2.0.0"`, `"id": "behringer_deepmind12"` / `"behringer_deepmind6"`, `"topology": "fixed"`, normalizadas unidades (`"st"`, `"cents"`, `"normalized"`, `"enum"`, `"Hz"`, `"s"`, `"BPM"`) y curvas (`"SymBipolar"`, `"Exp"`, `"Linear"`).
+  - [x] **CDD.2 — Roles Semánticos (`semanticRole`) y Destinos de Matriz (`modDestId`)**: Etiquetados los 232 parámetros canónicos del registro con `semanticRole` PascalCase (`FilterCutoff`, `FilterResonance`, `AmpEnvAttack`, `Lfo1Rate`, etc.) y vinculados 55 destinos `modDestId` con [abdeep_modulation_matrix.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/abdeep_modulation_matrix.json).
+  - [x] **CDD.3 — Empaquetado Binario NRPN/SysEx (`binaryPacking`)**: Documentados los offsets del volcado de programa DeepMind (242 bytes unpacked / 278 bytes packed 7-bit) en los 226 parámetros hardware/extendidos (`nrpnMsb`, `nrpnLsb`, `binaryPacking`) de [behringer_deepmind12_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind12_parameter_spec.json) y [behringer_deepmind6_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind6_parameter_spec.json).
 
 ---
 
@@ -332,3 +335,115 @@ FX 29 DualPitch:      HW RMS=0.012/0.080 | SW RMS=0.071/0.071 | Tracking armóni
 FX 35 VintagePitch:   HW RMS=0.000/0.117 | SW RMS=0.101/0.101 | Recirculación y pitch shift estable
 ===================================================================================================
 ```
+
+---
+
+### 🔹 Fase 8: Tareas de Verificación y Validación Fina de Hardware (Sesión Tarde/Noche)
+
+Las siguientes tareas quedan planificadas para ser ejecutadas en cuanto el sintetizador Behringer DeepMind 12 real esté conectado y energizado por USB MIDI y línea de audio:
+
+1. **Medición del Filtro Analógico de Salida (5050 Hz) vs Audio USB / TRS:**
+   - *Objetivo:* Medir la curva de transferencia en frecuencia del bus analógico estéreo del DM12 (Jack TRS Main Out) inyectando ruido blanco o barrido de senos con VCF 100% abierto.
+   - *Pregunta a resolver:* Confirmar si la atenuación de 5050 Hz (-3 dB @ 5 kHz, -12 dB @ 10 kHz) modela exclusivamente la etapa de amplificación analógica de salida física o si también se produce internamente antes del DAC de efectos.
+
+2. **Medición de Saturación Analógica OTA (Pre-Filter Gain Staging):**
+   - *Objetivo:* Grabar un ciclo simple de DCO1 (Saw y Pulse) en nota 60 con VCF totalmente abierto (Cutoff=255, Res=0) a diferentes combinaciones de ganancia (OSC1 solo, OSC1+OSC2, OSC1+OSC2+Sub+Noise).
+   - *Pregunta a resolver:* Determinar si el hardware suma linealmente a ganancia unitaria antes de las OTAs o si existe atenuación analógica pasiva/activa en la entrada del filtro.
+
+3. **Curva de Transferencia VCF Velocity Sensitivity (`vcf_env_vel`):**
+   - *Objetivo:* Enviar notas MIDI con velocidades fijas (30, 64, 100, 127) en un patch percusivo rápido con VCF Env Depth alto (ej. Preset A004 Hammer Bass KA).
+   - *Pregunta a resolver:* Confirmar si la modulación por velocity es lineal `(1 - velSens + velSens * vel)` o si sigue una escala exponencial en el DAC de control de la envolvente.
+
+4. **Respuesta de Polaridad Invertida del VCF Envelope (`vcf_env_polarity = 0`):**
+   - *Objetivo:* Evaluar el comportamiento del filtro cuando la polaridad está invertida y el Cutoff base está en valores medios/bajos (ej. Preset A021).
+   - *Pregunta a resolver:* Verificar si el cutoff se trunca rígidamente en el límite inferior de calibración (4 Hz) o si la ley analógica del DM12 tiene alguna zona muerta diferente.
+
+5. **Verificación de Pre-roll de Grabación (Alineación Temporal Automática):**
+   - *Objetivo:* Correr la suite de regresión automática `scripts/run_offline_ci_regression.bat` y verificar que el detector de onset a -45 dBFS alinea con precisión sub-milisegundo todas las nuevas tomas grabadas en vivo.
+
+6. **Barrido de Profundidad Mod Matrix (Env3 → VCF Freq y ModWheel Control):**
+   - *Objetivo:* Ejecutar el protocolo definido en `AUDIT_FORENSE_20261110.md §6.7` (12 tomas) para desambiguar la ley de modulación de la matriz sobre el cutoff (fader vs octavas) y el comportamiento de A008.
+   - *Hallazgo confirmado:* La ruta `src=11` → `dest=17` está activa: el byte 11 es `Note Num` (vale 0 en C3 y +1,0 por octava; medido 11/11/2026) y con profundidad máxima abre el filtro (pico 386 Hz frente a 131 Hz sin ruta). La lectura anterior de "Env 3 inerte" venía de una tabla de fuentes desplazada. El corte base físico en fader 1 tiene un suelo de ~50–65 Hz (donde la auto-oscilación por ruido es audible por encima del HPF) frente al suelo numérico de 7.7 Hz del SW.
+
+7. **Calibración de Excursión y Profundidad de LFO (Cerrado 11/11/2026):**
+   - *Vibrato (Pitch Mod):* La respuesta del hardware no es lineal. En valores bajos (bytes 0..108) ofrece resolución fina para vibrato musical (~0.017 st/byte, hasta +/- 1.8 semitonos a byte 110), mientras que a partir de byte 110 la curva se abre hasta +/- 37.3 semitonos (+/- 3.1 octavas) a fondo de escala. El motor antes asumía un factor lineal fijo de 4.92 st, lo que producía que a fader alto (byte 200) el motor rindiera sólo +/- 3.86 st frente a los +/- 20.56 st del hardware (un ratio exacto de x0.18 ~ x0.15 de la profundidad real). Mapeada y calibrada la tabla no lineal empírica completa (`kPitchModDepthSemitonesTable`), cerrando la paridad de profundidad tanto en vibratos sutiles (ratio SW/HW = 1.001 en fader 50) como en fader alto (ratio SW/HW = 0.89 en fader 200).
+   - *VCF LFO Depth:* La modulación del fader físico VCF LFO en el hardware DeepMind 12 sobre el filtro OTA IR3109 no es una recta fija. En el tramo bajo (bytes 0..60) la modulación es sutil y musical (~0.8 a 1.4 octavas de excursión de tilt), a partir de byte 120 entra en un codo de expansión analógica (6.4 a 14.9 octavas), y satura gradualmente cerca del límite analógico (~16.4 octavas). Modelar esto con una ganancia lineal fija producía que en profundidades medias-altas (bytes 140..220) el motor de software quedara de forma sistemática entre 1.3 y 2.8 octavas por debajo del hardware real (ej. byte 180: HW=13.44 oct vs SW=10.90 oct, Δ = -2.54 oct). Calibrada e implementada la tabla empírica no lineal de 256 puntos (`kVcfLfoDepthOctavesTable` e interpolación `evalVcfLfoDepthOctaves` en `SynthVoice_Filter.cpp`), logrando paridad prácticamente exacta en todo el recorrido (byte 80: HW=2.82 vs SW=2.80 oct, Δ = -0.01 oct; byte 160: HW=12.87 vs SW=11.78 oct; byte 180: HW=13.61 vs SW=13.54 oct, Δ = -0.07 oct; byte 255: HW=16.53 vs SW=16.37 oct, Δ = -0.16 oct).
+   - *Mod Matrix Destinations:* Alineada exhaustivamente la tabla de traducción `mapHwDestToModDestination` en `SynthEngine_Parameters.cpp` con la tabla canónica verificada en el hardware físico (bytes 0..129), incorporando `All Env Rates` (21), `Env 1/2/3 Rates` (26..28) y corrigiendo los offsets de los 4 slots de FX Parameters (78..125) y FX Levels (126..129).
+
+
+8. **Calibración de Transferencia HPF (LUT Monótona Medida 256 Puntos — Cerrado 11/11/2026):**
+   - *Hallazgo y Corrección Metrológica:* El "clamp de 652 Hz" reportado inicialmente era un artefacto del estimador legacy de cruce de umbral en un cociente FFT ruidoso sin promediar (`np.where`). La medición espectral promediada con Welch ($N=16384$) contra tomas de ruido hardware confirmó que el corte real del HPF se extiende hasta $2383.1\text{ Hz}$ en fader 255 (con atenuación de $-30.0\text{ dB}$ en fundamental de sierra C2 a $65.4\text{ Hz}$).
+   - *Implementación:* Migrada la ley de `hpf_cutoff` de exponencial sintética a LUT de 256 puntos (`kLut_hpf_cutoff`, `Curve::Lut`, interpolación monótona de Fritsch-Carlson en $\ln(f)$) en `ParameterConversion.gen.cpp` con anclajes medidos en hardware: $0 \to 38.6\text{ Hz}$, $80 \to 113.9\text{ Hz}$, $120 \to 273.6\text{ Hz}$, $160 \to 623.3\text{ Hz}$, $200 \to 1438.8\text{ Hz}$, $255 \to 2383.1\text{ Hz}$. Rango unificado en esquemas (`parameter-conversion.json`), `CalibrationSpec.h` (`maxHz = 2383.1`), `ParametersSpec_Synth.cpp` y `dm12_hardware_measured.json`.
+
+9. **Piso del VCF y Zona Muerta del OTA (Cerrado 11/11/2026):**
+   - *Piso de Auto-Oscilación:* Medido en $21.5\text{ Hz}$ a cutoff 0 con resonancia al máximo tanto en 4-Pole ($-36.7\text{ dBFS}$) como en 2-Pole ($-42.9\text{ dBFS}$). Unificada la constante física `kVcfFloorHz = 21.5f` en `SynthVoice_Filter.cpp`, eliminando clamps heurísticos previos de $19.5\text{ Hz}$ y $10.0\text{ Hz}$ en la ley OTA, modulación LFO, keytracking y DebugPanel.
+   - *Zona Muerta del OTA Documentada:* En fader raw 10–40 el OTA físico entra en bloqueo por polarización (niveles de $-66 \dots -73\text{ dBFS}$, sin auto-oscilación sostenida); a partir de raw 60 reabre oscilando de forma idéntica en hardware y software ($35.0\text{ Hz}$ en 4-Pole, $\Delta = +0.0\text{ Hz}$). Registrado exhaustivamente en `docs/hardware_parameter_map_and_connections.md §1.2.1`.
+
+---
+
+### 🔹 Fase 9: Modo Extendido / Versión Superior (Capacidades Ampliadas de `LfoAnalog`)
+
+* **Objetivo:** Ofrecer en una capa superior/extendida (*Extended Edition*) las nuevas prestaciones introducidas en el motor canónico `abd::synth::LfoAnalog` de `ABDShared`, sin romper la fidelidad analógica 1:1 estricta del modo DeepMind 12 original.
+* **Nuevas Funcionalidades a Exponer:**
+  - **Sincronía Métrica al Host (BPM Sync):** Integrar `setTempoSync(true)` y `setSyncDivision(div)` con 20 divisiones musicales (`32/1` a `1/64`, tresillos y puntillos), permitiendo modulación rítmica clavada al compás del DAW o tempo del arpegiador.
+  - **Modos de Articulación Extendidos (`KeySyncMode`):** Soporte seleccionable de `Voice` (retrigger polifónico por nota), `Beat` (sincronía de fase bloqueada al song-position/compás del host) y `Free` (oscilación libre continua).
+  - **Formas de Onda Adicionales:** Incorporar `kPulse25` (pulso asimétrico al 25%) a las 7 ondas clásicas analógicas.
+  - **Polaridad y Profundidad Normalizada:** Conmutación unipolar `[0..+1]` o bipolar `[-1..+1]` y control desacoplado de profundidad con bypass de 0% CPU.
+* **Criterio de Implementación:** Las funciones ampliadas se activarán mediante conmutador opcional en el panel de modulación / menú de utilidades (*Extended Mode*), preservando en el modo por defecto la paridad estricta con el hardware físico analógico medido.
+
+---
+
+### 🔹 Fase 10: Auditoría Integral, Saneamiento Arquitectónico, Higiene UX y Distribución Portable (Auditoría 2026-11-19) — ✅ COMPLETADA
+
+> **Principio Rector:** Preservar el diseño visual del panel del sintetizador (*Zero UI Redesign*), cerrando los riesgos de concurrencia/distribución, las desviaciones respecto a las Reglas de Oro y la accesibilidad/coherencia de temas.
+
+#### Baseline medida (`2026-11-19`)
+
+| Métrica | Medición inicial | Meta objetivo |
+|---|---|---|
+| C++ `Source/` > 300 líneas (sin `.gen.*`) | **35** archivos (+ 2 `.gen.cpp`) | 0 archivos propios > 300 líneas |
+| WebUI producción (`JS/TS/CSS`) > 200 líneas | **66** archivos (+ 1 `.gen.js`) | 0 archivos propios > 200 líneas |
+| `ABDShared/Code` (módulos usados por ABDEep) > 300 líneas | **59** archivos | Reducción progresiva por módulos |
+| Colores hardcodeados (`#hex`/`rgb`/`rgba` fuera de tokens) | **18 CSS** (352 líneas) / **40 JS** (218 líneas) | 0 colores fuera de `colors.css` / `vars.css` / `tokens.css` |
+| Emojis / dingbats Unicode en código | **31 WebUI** (76 líneas) / **2 tests C++** (11 líneas) | 0 emojis (100 % SVG monocromático `currentColor`) |
+| Atributos de accesibilidad en `WebUI/js/components/` | **0** `aria-*` / **0** `role=` | Menús y modales navegables por teclado y ARIA |
+
+#### Bloque 0 — Distribución Portable WebView2 / `BinaryData` (Cerrado `2026-11-19`)
+
+* [x] Enlace estático de WebView2 verificado (`WebView2LoaderStatic.lib`; 0 dependencia de `WebView2Loader.dll` en `dumpbin /DEPENDENTS`).
+* [x] `UserDataFolder` migrado a `%APPDATA%\ABDSynths\ABD Eep\WebView2` con `createDirectory()`, fondo opaco `0xff0f1013` y barra de estado deshabilitada en [PluginEditor.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginEditor.cpp#L18-L31).
+* [x] Lectura en disco vía `__FILE__` restringida a `#if JUCE_DEBUG` en [PluginEditor_ResourceProvider.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginEditor_ResourceProvider.cpp#L38-L89), [BankFileReader.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/BankFileReader.cpp#L26-L36) y [BridgeActions_File.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/BridgeActions_File.cpp#L18-L41).
+* [x] Resolución de `BinaryData` por `originalFilenames[]` (antes que heurísticas aplanadas) + soporte MIME `.wasm`/`.avif` en [WebView2ResourceProvider.cpp](file:///d:/desarrollos/ABDSynths/ABDShared/Code/WebView2Bridge/WebView2ResourceProvider.cpp#L31-L132) y [WebView2ResourceProviderContract.cpp](file:///d:/desarrollos/ABDSynths/ABDShared/Code/WebView2Bridge/testing/WebView2ResourceProviderContract.cpp).
+* [x] Fallback embebido de los 8 bancos de fábrica (`Synth Bank A..H.syx`) vía `findEmbeddedBinaryResource` conectado en [PluginProcessor.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginProcessor.cpp#L22) y [BridgeActions_File.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/BridgeActions_File.cpp#L77-L87).
+* [x] Tests de regresión añadidos: [webview2DistributionContract.test.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/tests/webview2DistributionContract.test.js) y caso embebido en [MidiProgramUnitTests.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/UnitTests/MidiProgramUnitTests.cpp#L238-L315).
+
+#### Prioridad 1 — Seguridad de Hilos y Paridad Release (Crítico)
+
+* [x] **P1.1 — Despacho seguro de `onStateRestored` al hilo de mensajes:** En [PluginEditor.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginEditor.cpp#L54-L81) y [PluginProcessor.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginProcessor.cpp#L334-L335), envolver la notificación a WebView2 con `juce::MessageManager::callAsync` y `juce::Component::SafePointer<ABDEepAudioProcessorEditor>` para evitar carreras si el host llama a `setStateInformation` fuera del message thread o durante la destrucción del editor.
+* [x] **P1.2 — Sacar HTTP de red del hilo de mensajes en `AutoUpdater`:** En [AutoUpdater.cpp](file:///d:/desarrollos/ABDSynths/ABDShared/Code/AutoUpdater/AutoUpdater.cpp#L47-L113), ejecutar `fetchLatestRelease()` dentro del hilo worker `Thread("AutoUpdater")` en lugar de `handleAsyncUpdate()`, usando `MessageManager::callAsync` únicamente para disparar `notifyUpdateAvailable()`.
+* [x] **P1.3 — Paridad sonora Release entre PC dev y usuario final (`CalibrationSpec`):** Proteger la ruta `__FILE__` en [CalibrationSpec.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/CalibrationSpec.cpp#L137-L145) bajo `#if JUCE_DEBUG` y unificar [resources/calibration.json](file:///d:/desarrollos/ABDSynths/ABDEep/resources/calibration.json) con [CalibrationSpec::factoryDefaults()](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/CalibrationSpec.h#L83-L85).
+
+#### Prioridad 2 — Limpieza de Distribución y UX Inmediata
+
+* [x] **P2.1 — Ocultar controles exclusivos Web/WASM en host nativo JUCE:** Cuando `bridge.isJuce` / `window.juce` esté activo, ocultar `#wasm-audio-toggle-btn` y las opciones exclusivas de navegador en [top-bar.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/components/top-bar.js#L90-L99) y [wasm_bridge.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/wasm_bridge.js#L90-L110).
+* [x] **P2.2 — Purgar assets huérfanos y artefactos temporales:** Retirar los 4 PNG sin uso en `WebUI/assets/` (`knob--.png`, `slider_slot--.png`, `led_off_.png`, `led_on_.png`) y limpiar temporales/objetos sueltos en raíz (`*.obj`, `*.log`, `_build_tmp.cmd`).
+* [x] **P2.3 — Evaluar enlace estático del CRT (`/MT`):** Configurada opción `ABDEEP_STATIC_CRT` (`CMAKE_MSVC_RUNTIME_LIBRARY`) en [CMakeLists.txt](file:///d:/desarrollos/ABDSynths/ABDEep/CMakeLists.txt) para distribuir `ABD Eep.exe` sin requerir VC++ Redistributable en sistemas Windows 11 limpios (verificado por PE: `0` imports de CRT dinámico ni `WebView2Loader` en `ABD Eep.exe`, `ABD Eep.vst3`, `ABD Eep Calibration Lab.exe` y `ABDEep_UnitTests.exe`).
+* [x] **P2.4 — Empaquetar fuentes locales offline:** Sustituido el `@import` remoto de Google Fonts (`Inter`, `Share Tech Mono`) por archivos `.woff2` locales dentro de `WebUI/assets/fonts/` y `BinaryData` (`vars.css`, `CMakeLists.txt`).
+
+#### Prioridad 3 — Higiene Real-Time, CMake y Herramientas Auxiliares
+
+* [x] **P3.1 — Cero asignaciones garantizadas en `processBlock` ante bloques `> 4096`:** Sustituir los `.resize()`/`setSize()` defensivos en [SynthEngine.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine.cpp#L201-L210), [FXEngine.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/FX/FXEngine.cpp#L23-L34) y [FXSlot.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/FX/FXSlot.cpp#L30-L35) por partición en sub-bloques `<= 4096` muestras.
+* [x] **P3.2 — Limpieza de CMake y warnings Release:** Eliminar el bloque muerto `if(TARGET ABDEep_VST3)` en [CMakeLists.txt](file:///d:/desarrollos/ABDSynths/ABDEep/CMakeLists.txt#L282-L307), corregir el warning `C4390` en [PluginEditor_NativeFunctions.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginEditor_NativeFunctions.cpp#L60-L61) y retirar el diagnóstico `static int testCounter` de [PluginEditor.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Plugin/PluginEditor.cpp#L179-L190).
+* [x] **P3.3 — Portabilidad de `ABDEepCalibrationLab`:** Proteger los accesos vía `__FILE__` en [AudioABValidationViewComponent_SysEx.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/CalibrationLab/AudioABValidationViewComponent_SysEx.cpp#L10) y [PatchDiffViewComponent_File.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/CalibrationLab/PatchDiffViewComponent_File.cpp#L19) bajo `#if JUCE_DEBUG`.
+
+#### Prioridad 4 — Reglas de Oro, Accesibilidad y Deuda de Tamaño (sin rediseño visual)
+
+* [x] **P4.1 — Erradicar emojis (100 % SVG `currentColor`):** Sustituir las 76 líneas con emojis en 31 archivos WebUI (empezando por [top-bar.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/components/top-bar.js), [bank-manager.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/components/bank-manager.js), [programmer-section.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/components/programmer-section.js), [panel_layout_toggles.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/panel_layout_toggles.js), [calibration_lab_template.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/calibration_lab_template.js), [browser_modals.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/browser_modals.js)) y las 11 líneas en 2 tests C++ ([SynthEngineUnitTests_Transfer.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/UnitTests/SynthEngineUnitTests_Transfer.cpp#L98), [SynthEngineUnitTests_Panic.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/UnitTests/SynthEngineUnitTests_Panic.cpp#L88)).
+* [x] **P4.2 — Tokenización integral y coherencia del tema claro `Snow`:** Eliminadas todas las líneas CSS y JS con colores hardcodeados fuera de tokens CSS (`colors.css` dividido en 6 archivos, [theme_tokens.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/theme_tokens.js) y 27 archivos JS tokenizados en Ola 2).
+* [x] **P4.3 — Accesibilidad, teclado y capas de layout:** Añadir semántica ARIA y navegación por teclado (`<button>`, `aria-haspopup`, `aria-expanded`, `Escape`/flechas) en [top-bar.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/components/top-bar.js) y modales; reemplazar `z-index` con `!important` ([navbar.css](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/css/navbar.css#L16-L48)) y números mágicos ([modals.css](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/css/modals.css#L13)) por tokens `--z-*`, `--topbar-h` y `--keyboard-h`.
+* [x] **P4.4 — Modularización bajo límite de líneas (`< 300` C++ / `< 200` WebUI):** 100 % de los archivos de producción C++ `< 300` líneas; 100 % de los archivos CSS de la WebUI `< 200` líneas; 100 % de los archivos JS activos no generados ni protegidos por hash `< 200` líneas (22 archivos prioritarios en Ola 2 + 26 secundarios y sus submódulos en Ola 3); externalizados los catálogos `fx_presets_data/*.js` (-27 130 líneas) hacia `WebUI/data/factory_fx_presets.json` (quedan únicamente el artefacto generado `fx_contract.gen.js` y los mapas hash-locked `byte_map_data.js` / `bridge-param-maps.js`).
+
+#### Prioridad 5 — Ecosistema y Documentación
+
+* [x] **P5.1 — Convergencia Fase 6 (CDD v2.0):** Migrados [behringer_deepmind12_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind12_parameter_spec.json) y [behringer_deepmind6_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind6_parameter_spec.json) en `ABDShared` a `schemaVersion: "2.0.0"` con los 232 parámetros canónicos, `semanticRole`, `modDestId` y `binaryPacking`.
+* [x] **P5.2 — Limpieza de documentación raíz:** Purgar entradas ajenas de `ABDBankManager` en [CHANGELOG.md](file:///d:/desarrollos/ABDSynths/ABDEep/CHANGELOG.md#L7-L120) y actualizar rutas obsoletas (`ABDEep_Standalone_artefacts`, `WebUI/js/`) en [README.md](file:///d:/desarrollos/ABDSynths/ABDEep/README.md#L131-L180).

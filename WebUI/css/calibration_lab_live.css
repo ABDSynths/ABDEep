@@ -1,0 +1,74 @@
+
+.cal-drawer-subsection {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin: 6px 0 4px 0;
+  font-style: italic;
+}
+
+.cal-badge-dsp {
+  display: inline-block;
+  background: var(--color-badge-dsp-bg);
+  color: var(--color-badge-dsp-fg);
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-left: 6px;
+}
+
+.cal-badge-module {
+  display: inline-block;
+  background: var(--color-badge-mod-bg);
+  color: var(--color-badge-mod-fg);
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-left: 6px;
+}
+
+/* ── CL-05: Row interaction states ─────────────────────────────── */
+.cal-row {
+  transition: background 0.1s;
+}
+
+.cal-row:hover {
+  background: color-mix(in srgb, var(--brand-accent) 7%, transparent) !important;
+}
+
+.cal-row.is-selected {
+  background: color-mix(in srgb, var(--brand-accent) 14%, transparent) !important;
+  outline: 1px solid color-mix(in srgb, var(--brand-accent) 50%, transparent);
+  outline-offset: -1px;
+}
+
+.cal-row.is-critical td:first-child {
+  border-left: 2px solid var(--color-warning);
+}
+
+/* ── CL-10: Live Validation Dashboard ──────────────────────────── */
+.cal-live-tab {
+  padding: 12px;
+}
+
+.cal-live-tab .cal-table {
+  font-size: 10.5px;
+}
+
+.cal-live-tab .cal-table td {
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.cal-blink {
+  animation: cal-blink-anim 1.2s ease-in-out infinite;
+}
+
+@keyframes cal-blink-anim {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+

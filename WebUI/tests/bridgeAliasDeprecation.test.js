@@ -92,6 +92,7 @@ beforeEach(async () => {
 
   // Bridge real
   _evalSource('WebUI/js/bridge-param-maps.js');
+  _evalSource('WebUI/js/bridge-dual_state.js');
   _evalSource('WebUI/js/bridge-dual.js');
   _evalSource('WebUI/js/bridge-dual_init.js');
   _evalSource('WebUI/js/bridge-dual_params.js');

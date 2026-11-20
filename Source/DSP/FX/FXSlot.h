@@ -123,6 +123,7 @@ namespace ABD
         // motor, que lo rellena muestra a muestra en el mismo bucle. `paramMod`
         // es una constante por bloque, y el motivo está en `process`.
         const float* levelMod = nullptr;
+        int levelModSamples = 0;
         float paramMod = 0.0f;
 
         // Pool pre-instanciado de efectos (1..56) para que setType() en el hilo de

@@ -156,7 +156,7 @@
 
     // --- About Modal ---
     window.SETTINGS_ABOUT_MODAL = `
-        <div class="modal-overlay abd-about-overlay" id="about-modal-backdrop" hidden style="z-index:99999">
+        <div class="modal-overlay abd-about-overlay" id="about-modal-backdrop" hidden style="z-index:var(--z-tooltip)">
             <div class="modal abd-about-box" data-accent="orange" style="width:440px;height:auto">
                 <div class="modal-header">
                     <h2 class="abd-about-title">About ABD Eep</h2>
@@ -175,7 +175,7 @@
                         </div>
                         <div id="about-update-status" class="about-update-status abd-about-status text-dim" style="font-size:11px;margin-top:8px;min-height:16px"></div>
                         <div id="about-update-action" class="about-update-action abd-about-action" style="margin-top:8px" hidden>
-                            <a id="about-download-update-btn" class="btn btn-sm btn-solid abd-btn-download-update" href="https://github.com/ajabadia/ABDEep/releases/latest" target="_blank" rel="noopener noreferrer" style="font-size:10px;padding:4px 12px;background:var(--accent-green);color:#000;text-decoration:none;display:inline-block">DOWNLOAD UPDATE</a>
+                            <a id="about-download-update-btn" class="btn btn-sm btn-solid abd-btn-download-update" href="https://github.com/ajabadia/ABDEep/releases/latest" target="_blank" rel="noopener noreferrer" style="font-size:10px;padding:4px 12px;background:var(--accent-green);color:var(--text-on-accent);text-decoration:none;display:inline-block">DOWNLOAD UPDATE</a>
                         </div>
                     </div>
 

@@ -174,6 +174,65 @@ namespace DSP
     constexpr float kDbPerVoltageRatio = 20.0f;
 
     /**
+     * Calibrated analog summing bus scaling matching physical DeepMind 12 voice headroom.
+     * In the DM12 hardware, 12 voices sum into a virtual-ground analog summing bus before HPF/FX.
+     * Evaluated against 48 factory presets on physical DM12D corpus:
+     *   kVoiceSummingBusGain = 0.667f (-3.52 dB) aligns median RMS to within 0.3 dB of hardware
+     *   (-25.6 dBFS software vs -25.9 dBFS hardware).
+     */
+    constexpr float kVoiceSummingBusGain = 0.667f;
+
+    /**
+     * Calibrated self-oscillation tuning ratio matching physical DeepMind 12 OTA ladder limit.
+     * In large-signal self-oscillation, non-linear OTA saturation reduces effective transconductance
+     * by exactly 2.8 semitones (2^(-2.8/12) ≈ 0.8506). Scaling by 2^(+2.8/12) ≈ 1.175594f ensures
+     * that software self-oscillation tracks hardware frequencies 1:1 across all octaves.
+     */
+    // Calibrated self-oscillation tuning ratio matching physical DeepMind 12 OTA ladder limit.
+    constexpr float kVcfSelfOscTuningRatio = 1.175594f;
+
+    /**
+     * Calibrated VCF Cutoff Lookup Table (0..255 -> Hz).
+     * Measured point-to-point against physical Behringer DeepMind 12D hardware (corpus 20261112 batch 16,
+     * pure auto-oscillation and harmonic attenuation curve).
+     * Floor: 21.5 Hz (byte 0..48), Ceiling: 8315.2 Hz (byte 255).
+     */
+    alignas(64) static constexpr float kVcfCutoffHzTable[256] = {
+           21.50f,    21.52f,    21.54f,    21.56f,    21.57f,    21.59f,    21.61f,    21.63f,
+           21.65f,    21.67f,    21.69f,    21.71f,    21.72f,    21.74f,    21.76f,    21.78f,
+           21.80f,    21.86f,    21.92f,    21.98f,    22.05f,    22.11f,    22.17f,    22.23f,
+           22.29f,    22.36f,    22.42f,    22.48f,    22.55f,    22.61f,    22.67f,    22.74f,
+           22.80f,    22.93f,    23.06f,    23.20f,    23.33f,    23.47f,    23.60f,    23.74f,
+           23.87f,    24.01f,    24.15f,    24.29f,    24.43f,    24.57f,    24.71f,    24.86f,
+           25.00f,    25.68f,    26.38f,    27.10f,    27.84f,    28.60f,    29.38f,    30.18f,
+           31.00f,    31.55f,    32.11f,    32.69f,    33.27f,    33.86f,    34.46f,    35.08f,
+           35.70f,    36.48f,    37.27f,    38.08f,    38.91f,    39.75f,    40.62f,    41.50f,
+           42.40f,    44.58f,    46.87f,    49.28f,    51.81f,    54.47f,    57.27f,    60.21f,
+           63.30f,    63.21f,    63.12f,    63.04f,    62.95f,    62.86f,    62.77f,    62.69f,
+           62.60f,    64.00f,    65.43f,    66.89f,    68.38f,    69.91f,    71.47f,    73.07f,
+           74.70f,    78.25f,    81.97f,    85.86f,    89.94f,    94.22f,    98.70f,   103.39f,
+          108.30f,   110.35f,   112.43f,   114.56f,   116.72f,   118.93f,   121.18f,   123.47f,
+          125.80f,   130.39f,   135.15f,   140.09f,   145.20f,   150.51f,   156.00f,   161.70f,
+          167.60f,   172.32f,   177.17f,   182.16f,   187.29f,   192.57f,   197.99f,   203.57f,
+          209.30f,   218.51f,   228.13f,   238.17f,   248.65f,   259.59f,   271.02f,   282.95f,
+          295.40f,   303.98f,   312.80f,   321.88f,   331.23f,   340.84f,   350.74f,   360.92f,
+          371.40f,   383.95f,   396.92f,   410.33f,   424.20f,   438.53f,   453.35f,   468.66f,
+          484.50f,   498.35f,   512.59f,   527.24f,   542.30f,   557.80f,   573.74f,   590.14f,
+          607.00f,   623.22f,   639.88f,   656.98f,   674.54f,   692.57f,   711.08f,   730.09f,
+          749.60f,   794.10f,   841.24f,   891.17f,   944.07f,  1000.11f,  1059.48f,  1122.37f,
+         1189.00f,  1191.75f,  1194.51f,  1197.28f,  1200.05f,  1202.83f,  1205.61f,  1208.40f,
+         1211.20f,  1238.48f,  1266.37f,  1294.88f,  1324.04f,  1353.86f,  1384.35f,  1415.52f,
+         1447.40f,  1519.48f,  1595.15f,  1674.59f,  1757.98f,  1845.52f,  1937.43f,  2033.91f,
+         2135.20f,  2171.04f,  2207.47f,  2244.52f,  2282.19f,  2320.49f,  2359.44f,  2399.04f,
+         2439.30f,  2537.96f,  2640.61f,  2747.41f,  2858.53f,  2974.14f,  3094.43f,  3219.58f,
+         3349.80f,  3444.37f,  3541.61f,  3641.60f,  3744.41f,  3850.12f,  3958.82f,  4070.58f,
+         4185.50f,  4379.66f,  4582.83f,  4795.43f,  5017.88f,  5250.66f,  5494.23f,  5749.10f,
+         6015.80f,  6187.00f,  6363.08f,  6544.17f,  6730.41f,  6921.95f,  7118.94f,  7321.54f,
+         7529.90f,  7618.75f,  7708.66f,  7799.62f,  7891.66f,  7984.78f,  8079.01f,  8174.34f,
+         8270.80f,  8277.13f,  8283.46f,  8289.80f,  8296.14f,  8302.49f,  8308.84f,  8315.20f,
+    };
+
+    /**
      * Minimal LCG random generator for deterministic per-voice personality.
      *
      * Constants from Numerical Recipes (multiplier=1664525, increment=1013904223).

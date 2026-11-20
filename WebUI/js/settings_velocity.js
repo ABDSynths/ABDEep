@@ -31,14 +31,15 @@ function drawVelocityCurvePreview() {
 
     ctx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    const tok = function(k) { return typeof window.getThemeToken === 'function' ? window.getThemeToken(k) : 'var(' + k + ')'; };
+    ctx.strokeStyle = tok('--canvas-grid-subtle');
     ctx.lineWidth = 1;
     const midX = padL + graphW / 2;
     const midY = padT + graphH / 2;
     ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + graphW, midY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(midX, padT); ctx.lineTo(midX, padT + graphH); ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = tok('--canvas-grid-line');
     ctx.lineWidth = 1;
     ctx.setLineDash([1, 3]);
     ctx.beginPath();
@@ -50,7 +51,7 @@ function drawVelocityCurvePreview() {
     const sel = document.getElementById('settings-velocity-curve');
     const curveType = sel ? sel.value : 'normal';
 
-    const brandColor = getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim() || '#ff9900';
+    const brandColor = tok('--brand-accent');
     ctx.strokeStyle = brandColor;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -72,7 +73,7 @@ function drawVelocityCurvePreview() {
     }
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillStyle = tok('--canvas-velocity-label');
     ctx.font = '5px Share Tech Mono, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('0', padL, h);

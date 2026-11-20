@@ -39,6 +39,12 @@ from scripts.calibration.factory_presets_ab_suite import (
     reset_hw_controllers_symmetric,
     save_csv_summary,
 )
+from scripts.calibration.lfo_metrics import (
+    compare_lfo_pair,
+    format_pair_line,
+    lfo_report_lines,
+    write_lfo_csv,
+)
 
 OUTPUT_BASE_DIR = os.path.join(REPO_ROOT, "scratch", "live")
 
@@ -107,27 +113,42 @@ def make_clean_lfo_patch(
     return p
 
 
+# `lfo` carries the modulation carrier used by the rate/waveform metrics: the
+# vibrato cases move pitch, the filter cases move the spectral centroid. The
+# pan/drift cases carry no LFO and are measured by the RMS suite alone.
+#
+# The filter cases hold for 6 s: the session of 2026-11-10 showed the software
+# LFO at rate byte 70 running slower than the old 1.2 s window, so there was not
+# even one cycle to measure. 6 s covers 3 cycles down to 0.5 Hz.
 LFO_TEST_CASES = [
     # 1. LFO Pitch Vibrato Rates (Triangle shape, pitch mod = 50)
-    {"id": "LFO_01", "name": "LFO Vibrato Slow (Rate=40, ~1.5Hz)", "note": 60, "hold": 1.5, "tail": 0.3,
+    {"id": "LFO_01", "name": "LFO Vibrato Slow (Rate=40, ~1.5Hz)", "note": 60, "hold": 4.0, "tail": 0.3,
+     "lfo": "pitch",
      "patch": make_clean_lfo_patch(lfo1_rate=40, lfo1_shape=1, pitch_mod=50, name="Vibrato 1.5Hz")},
-    {"id": "LFO_02", "name": "LFO Vibrato Medium (Rate=90, ~5.5Hz)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_02", "name": "LFO Vibrato Medium (Rate=90, ~5.5Hz)", "note": 60, "hold": 4.0, "tail": 0.3,
+     "lfo": "pitch",
      "patch": make_clean_lfo_patch(lfo1_rate=90, lfo1_shape=1, pitch_mod=50, name="Vibrato 5.5Hz")},
-    {"id": "LFO_03", "name": "LFO Vibrato Fast (Rate=150, ~12Hz)", "note": 60, "hold": 1.0, "tail": 0.3,
+    {"id": "LFO_03", "name": "LFO Vibrato Fast (Rate=150, ~12Hz)", "note": 60, "hold": 4.0, "tail": 0.3,
+     "lfo": "pitch",
      "patch": make_clean_lfo_patch(lfo1_rate=150, lfo1_shape=1, pitch_mod=50, name="Vibrato 12Hz")},
 
     # 2. LFO Waveform Shapes (Filter Wah-Wah modulation, Cutoff=120, Mod=80)
-    {"id": "LFO_04", "name": "LFO Filter Sine (Shape=0, Rate=70)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_04", "name": "LFO Filter Sine (Shape=0, Rate=70)", "note": 60, "hold": 6.0, "tail": 0.3,
+     "lfo": "vcf",
      "patch": make_clean_lfo_patch(lfo1_rate=70, lfo1_shape=0, cutoff=120, vcf_lfo_mod=80, name="LFO Sine VCF")},
-    {"id": "LFO_05", "name": "LFO Filter Square (Shape=2, Rate=70)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_05", "name": "LFO Filter Square (Shape=2, Rate=70)", "note": 60, "hold": 6.0, "tail": 0.3,
+     "lfo": "vcf",
      "patch": make_clean_lfo_patch(lfo1_rate=70, lfo1_shape=2, cutoff=120, vcf_lfo_mod=80, name="LFO Sqr VCF")},
-    {"id": "LFO_06", "name": "LFO Filter RampDn (Shape=4, Rate=70)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_06", "name": "LFO Filter RampDn (Shape=4, Rate=70)", "note": 60, "hold": 6.0, "tail": 0.3,
+     "lfo": "vcf",
      "patch": make_clean_lfo_patch(lfo1_rate=70, lfo1_shape=4, cutoff=120, vcf_lfo_mod=80, name="LFO RampDn VCF")},
-    {"id": "LFO_07", "name": "LFO Filter S&H (Shape=5, Rate=70)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_07", "name": "LFO Filter S&H (Shape=5, Rate=70)", "note": 60, "hold": 6.0, "tail": 0.3,
+     "lfo": "vcf",
      "patch": make_clean_lfo_patch(lfo1_rate=70, lfo1_shape=5, cutoff=120, vcf_lfo_mod=80, name="LFO S&H VCF")},
 
     # 3. LFO Slew Rate Smoothing
-    {"id": "LFO_08", "name": "LFO Square Slewed (Shape=2, Slew=150)", "note": 60, "hold": 1.2, "tail": 0.3,
+    {"id": "LFO_08", "name": "LFO Square Slewed (Shape=2, Slew=150)", "note": 60, "hold": 6.0, "tail": 0.3,
+     "lfo": "vcf",
      "patch": make_clean_lfo_patch(lfo1_rate=70, lfo1_shape=2, lfo1_slew=150, cutoff=120, vcf_lfo_mod=80, name="LFO Sqr Slew")},
 
     # 4. Pan Spread & Analog Voice Drift (Poly voice cycling across 3 notes)
@@ -199,6 +220,7 @@ def run_step4_suite():
     print(f"  -> Ancla L={anchor.gain_offset_L_db:+.2f} dB, R={anchor.gain_offset_R_db:+.2f} dB | Floor={anchor.noise_floor_L_db:.1f} dBFS\n")
 
     results = []
+    lfo_rows = []
 
     for tc_idx, tc in enumerate(LFO_TEST_CASES, start=1):
         tcid = tc["id"]
@@ -250,6 +272,22 @@ def run_step4_suite():
             f"{', '.join(res.tags[:3])}"
         )
 
+        # Rate and waveform of the modulation itself: the RMS/spectral pair
+        # above says how loud and how bright the take is, not how fast the LFO
+        # runs or what shape it has.
+        lfo_kind = tc.get("lfo")
+        if lfo_kind:
+            pair = compare_lfo_pair(
+                hw_audio=hw_audio,
+                sw_audio=sw_audio,
+                sr=sr,
+                kind=lfo_kind,
+                pre_roll_sec=pre_roll_sec,
+                hold_sec=hold_sec,
+            )
+            print(format_pair_line(tcid, pair))
+            lfo_rows.append((tcid, tcname, pair))
+
     scores = [r.parity_score for r in results]
     mean_score = sum(scores) / len(scores) if scores else 0.0
 
@@ -265,6 +303,13 @@ def run_step4_suite():
 
     csv_path = os.path.join(session_dir, "summary.csv")
     save_csv_summary(csv_path, results)
+
+    if lfo_rows:
+        with open(report_md_path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lfo_report_lines(lfo_rows)))
+        lfo_csv_path = os.path.join(session_dir, "lfo_metrics.csv")
+        write_lfo_csv(lfo_csv_path, lfo_rows)
+        print(f"Métricas LFO: {lfo_csv_path}")
 
     if orig_patch is not None:
         dev.send_edit_buffer(orig_patch)

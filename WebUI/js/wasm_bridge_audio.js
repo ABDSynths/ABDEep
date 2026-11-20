@@ -183,10 +183,11 @@
     window._wasmUpdateAudioButtonUI = function(active) {
         const btn = document.getElementById('wasm-audio-toggle-btn');
         if (btn) {
+            const speakerIcon = '<svg class="ui-icon" style="margin-right:4px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="3,6 6,6 10,3 10,13 6,10 3,10"/><path d="M12.5,5.5a4,4,0,0,1,0,5"/></svg>';
             btn.classList.toggle('active', active);
-            btn.innerText = active ? '\u{1F50A} WEB AUDIO: ON' : '\u{1F50A} ACTIVAR AUDIO WEB';
-            btn.style.borderColor = active ? 'var(--accent-green,#00ffcc)' : 'var(--border,#444)';
-            btn.style.color = active ? 'var(--accent-green,#00ffcc)' : 'var(--text-secondary,#ccc)';
+            btn.innerHTML = speakerIcon + (active ? 'WEB AUDIO: ON' : 'ACTIVATE WEB AUDIO');
+            btn.style.borderColor = active ? 'var(--accent-green)' : 'var(--border)';
+            btn.style.color = active ? 'var(--accent-green)' : 'var(--text-secondary)';
         }
     };
 })();

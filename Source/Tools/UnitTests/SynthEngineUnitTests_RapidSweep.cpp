@@ -180,7 +180,7 @@ public:
         beginTest("VCF (JunoVCF_ZDF) rapid sweep — cutoff, resonance, pole modes");
 
         {
-            JunoVCF_ZDF vcf;
+            JunoVCF_ZDF vcf (JunoVCF_ZDF::Mode::DeepMind);
             vcf.prepare(kTestSampleRate);
             vcf.setMode(JunoVCF_ZDF::Mode::DeepMind);
 

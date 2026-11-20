@@ -95,7 +95,7 @@ public:
 
             logMessage("lfoRate: 0.0→" + juce::String(lfoRateZero, 4)
                        + "Hz, 0.5→" + juce::String(lfoRateHalf, 4)
-                       + "Hz, 1.0→" + juce::String(lfoRateOne, 4) + "Hz ✅");
+                       + "Hz, 1.0→" + juce::String(lfoRateOne, 4) + "Hz [OK]");
         }
 
         //==============================================================================
@@ -129,7 +129,7 @@ public:
 
             logMessage("vcfCutoff: 0.0→" + juce::String(cutoffMin, 1)
                        + "Hz, 0.5→" + juce::String(cutoffMid, 1)
-                       + "Hz, 1.0→" + juce::String(cutoffMax, 1) + "Hz ✅");
+                       + "Hz, 1.0→" + juce::String(cutoffMax, 1) + "Hz [OK]");
         }
 
         //==============================================================================
@@ -140,7 +140,7 @@ public:
                 "referenceHz should be C4=261.63Hz");
             expectWithinAbsoluteError(cal.transfer.vcfKeytrack.amountScale, 1.0f, 0.001f,
                 "amountScale should be 1.0");
-            logMessage("vcfKeytrack reference C4=" + juce::String(cal.transfer.vcfKeytrack.referenceHz, 2) + "Hz ✅");
+            logMessage("vcfKeytrack reference C4=" + juce::String(cal.transfer.vcfKeytrack.referenceHz, 2) + "Hz [OK]");
         }
 
         //==============================================================================
@@ -214,7 +214,7 @@ public:
             // and may vary depending on test ordering. Only verify that:
             // 1. 12 voices remain active (never exceeds kNumVoices)
             // 2. Note 48 is now in the active set (the stolen voice plays the new note)
-            logMessage("Voice stealing: 12→12 voices, note 48 active after steal ✅");
+            logMessage("Voice stealing: 12→12 voices, note 48 active after steal [OK]");
         }
 
         //==============================================================================
@@ -289,7 +289,7 @@ public:
             expect(finalNotes.contains("[60,"),
                 "Note 60 should be playing after stealing release voice");
 
-            logMessage("Release voice preferred for stealing: 12 active, note 60 replaces released note ✅");
+            logMessage("Release voice preferred for stealing: 12 active, note 60 replaces released note [OK]");
         }
 
         //==============================================================================
@@ -309,9 +309,10 @@ public:
             expectWithinAbsoluteError(cal.transfer.lfo.rateScale, 0.041f, 0.001f, "lfo.rateScale");
             expectWithinAbsoluteError(cal.transfer.lfo.rateExp, 7.3747f, 0.001f, "lfo.rateExp");
 
-            // HPF
-            expectWithinAbsoluteError(cal.transfer.hpf.minHz, 10.0f, 0.1f, "hpf.minHz");
-            expectWithinAbsoluteError(cal.transfer.hpf.maxHz, 10000.0f, 1.0f, "hpf.maxHz");
+            // HPF — rango efectivo medido en hardware (auditoría 2026-11-10):
+            // antes 10 Hz / 10 kHz teóricos; el HW abre en 38.6 Hz y cierra en 2383.1 Hz (medido a raw 255).
+            expectWithinAbsoluteError(cal.transfer.hpf.minHz, 38.6f, 0.1f, "hpf.minHz");
+            expectWithinAbsoluteError(cal.transfer.hpf.maxHz, 2383.1f, 1.0f, "hpf.maxHz");
 
             // Voice calibration
             expectWithinAbsoluteError(cal.voice.staticPitchCentsRange, 3.0f, 0.1f, "staticPitchCentsRange");
@@ -320,7 +321,7 @@ public:
             // Keytrack
             expectWithinAbsoluteError(cal.transfer.vcfKeytrack.referenceHz, 261.63f, 0.01f, "keytrack referenceHz");
 
-            logMessage("All 12 CalibrationSpec factory defaults match expected values ✅");
+            logMessage("All 12 CalibrationSpec factory defaults match expected values [OK]");
         }
     }
 };

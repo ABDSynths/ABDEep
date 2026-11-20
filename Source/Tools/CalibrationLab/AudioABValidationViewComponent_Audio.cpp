@@ -218,8 +218,12 @@ void AudioABValidationViewComponent::renderLocalSoftwareReference()
     }
 
     juce::WavAudioFormat wavFormat;
-    if (auto writer = std::unique_ptr<juce::AudioFormatWriter>(
-            wavFormat.createWriterFor(new juce::FileOutputStream(refFile), currentSampleRate, 2, 24, {}, 0)))
+    std::unique_ptr<juce::OutputStream> refStream(new juce::FileOutputStream(refFile));
+    const auto writerOptions = juce::AudioFormatWriterOptions()
+                                   .withSampleRate(currentSampleRate)
+                                   .withNumChannels(2)
+                                   .withBitsPerSample(24);
+    if (auto writer = wavFormat.createWriterFor(refStream, writerOptions))
     {
         writer->writeFromAudioSampleBuffer(renderBuf, 0, maxRecordingSamples);
     }
@@ -240,8 +244,12 @@ void AudioABValidationViewComponent::stopRecordingAndCompare()
 
     // Write capture WAV
     juce::WavAudioFormat wavFormat;
-    if (auto writer = std::unique_ptr<juce::AudioFormatWriter>(
-            wavFormat.createWriterFor(new juce::FileOutputStream(capFile), currentSampleRate, 2, 24, {}, 0)))
+    std::unique_ptr<juce::OutputStream> capStream(new juce::FileOutputStream(capFile));
+    const auto writerOptions = juce::AudioFormatWriterOptions()
+                                   .withSampleRate(currentSampleRate)
+                                   .withNumChannels(2)
+                                   .withBitsPerSample(24);
+    if (auto writer = wavFormat.createWriterFor(capStream, writerOptions))
     {
         writer->writeFromAudioSampleBuffer(recordedBuffer, 0, maxRecordingSamples);
     }

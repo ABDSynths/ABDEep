@@ -35,7 +35,7 @@ var Logger = globalThis.Logger || console;
                 return;
             }
             
-            Logger.log('[SeqSim] 🔵 Browser-only mode — activating local sequencer simulation');
+            Logger.log('[SeqSim] Browser-only mode — activating local sequencer simulation');
             window._seqSimMode = true;
             
             // Generar un patrón sawtooth para los 32 steps: -96..+96 progresivo
@@ -90,8 +90,8 @@ var Logger = globalThis.Logger || console;
                 window.syncDetailPanelControls();
             }
             
-            Logger.log('[SeqSim] ✅ Populated 32 steps with test pattern (sawtooth + 1 skip)');
-            Logger.log('[SeqSim] 💡 Toggle seq_enable to start the engine and see highlighting');
+            Logger.log('[SeqSim] Populated 32 steps with test pattern (sawtooth + 1 skip)');
+            Logger.log('[SeqSim] Toggle seq_enable to start the engine and see highlighting');
         }, 1500); // Esperar 1.5s para que la conexión MIDI se estabilice
     }, 100);
 })();

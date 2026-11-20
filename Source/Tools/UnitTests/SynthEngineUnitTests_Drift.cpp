@@ -105,7 +105,7 @@ public:
             for (int voice = 0; voice < 6; ++voice)
             {
                 drift.setDriftParams(0.0f, 1.0f, 1.0f);
-                drift.resetForNote(voice);
+                drift.resetForNote(static_cast<float>(voice));
                 for (int s = 0; s < 500; ++s) drift.nextSample();
                 float d = drift.getOsc1PitchDrift();
                 expectWithinAbsoluteError(d, 0.0f, 0.01f, "Voice " + juce::String(voice) + " drift should be near zero (got " + juce::String(d) + ")");

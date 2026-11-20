@@ -52,7 +52,7 @@
 .patch-item.active,
 .browser-list-item.active {
     background: var(--brand-accent);
-    color: #000;
+    color: var(--text-on-accent);
     font-weight: bold;
     border-color: var(--brand-accent);
 }
@@ -83,13 +83,13 @@
 
 .manager-btn:hover {
     background: var(--brand-accent);
-    color: #000;
+    color: var(--text-on-accent);
     border-color: var(--brand-accent);
 }
 
 .manager-btn.danger:hover {
     background: var(--color-danger);
-    color: #fff;
+    color: var(--text-on-dark);
     border-color: var(--color-danger);
 }
 

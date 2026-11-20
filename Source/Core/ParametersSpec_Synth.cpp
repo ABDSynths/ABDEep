@@ -65,7 +65,7 @@ std::vector<ParametersSpec::ParamInfo> ParametersSpec::getVcfSpecs()
     return {
         // VCF (Manual: LSB 39-52)
         { "vcf_cutoff", "VCF Cutoff", "filtro", "float", 0.0f, 1.0f, 1.0f, 29, 39, {} },
-        { "hpf_cutoff", "HPF Cutoff", "filtro", "float", 20.0f, 2000.0f, 20.0f, 35, 40, {} },
+        { "hpf_cutoff", "HPF Cutoff", "filtro", "float", 38.6f, 2383.1f, 38.6f, 35, 40, {} },
         { "vcf_resonance", "VCF Resonance", "filtro", "float", 0.0f, 1.0f, 0.0f, 30, 41, {} },
         { "vcf_env_depth", "VCF Envelope Depth", "filtro", "float", 0.0f, 1.0f, 0.5f, 31, 42, {} },
         { "vcf_env_vel", "VCF Env Velocity", "filtro", "float", 0.0f, 1.0f, 0.0f, -1, 43, {} },

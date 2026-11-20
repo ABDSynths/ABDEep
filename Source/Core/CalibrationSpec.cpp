@@ -134,6 +134,7 @@ juce::File CalibrationSpec::getDefaultCalibrationFile()
     if (installFile.existsAsFile())
         return installFile;
 
+#if JUCE_DEBUG
     // 3. Desarrollo (Source/../resources/calibration.json)
     juce::File currentFile (__FILE__);
     juce::File devFile = currentFile.getParentDirectory()
@@ -143,6 +144,7 @@ juce::File CalibrationSpec::getDefaultCalibrationFile()
         .getChildFile ("calibration.json");
     if (devFile.existsAsFile())
         return devFile;
+#endif
 
     // Fallback: retorna la ruta de usuario (aunque no exista, para creación)
     return userFile;

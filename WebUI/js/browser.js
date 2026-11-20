@@ -93,14 +93,16 @@ function initBankManager() {
 
     const viewToggle = document.getElementById('browser-view-toggle');
     if (viewToggle) {
+        const listIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>';
+        const gridIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>';
         viewToggle.addEventListener('click', function() {
             if (window._browserViewMode === 'list') {
                 window._browserViewMode = 'grid';
-                this.textContent = '☰';
+                this.innerHTML = listIcon;
                 this.title = 'Switch to list view';
             } else {
                 window._browserViewMode = 'list';
-                this.textContent = '⊞';
+                this.innerHTML = gridIcon;
                 this.title = 'Switch to grid view';
             }
             window.renderPatchesForBank(window.currentActiveBank, searchInput ? searchInput.value : '');

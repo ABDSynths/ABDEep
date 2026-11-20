@@ -94,9 +94,10 @@ target_include_directories(abdeep_dsp PRIVATE
     ${JUCE_MODULES}
     # Generated JuceHeader shim
     ${CMAKE_CURRENT_SOURCE_DIR}/juce_shim
-    # SynthEngine.h incluye <SynthCore/VoiceAllocator.h> (ABDShared,
-    # header-only y sin JUCE — elegible en WASM)
+    # SynthEngine.h incluye <SynthCore/VoiceAllocator.h> y <Core/ScopeTap.h>
+    # (ABDShared, header-only y sin JUCE — elegibles en WASM)
     ${ABDSHARED_CODE_DIR}
+    ${ABDSHARED_CODE_DIR}/Scope/Source
 )
 
 # --- JUCE module configuration defines ---

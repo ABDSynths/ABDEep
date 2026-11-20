@@ -16,16 +16,19 @@
     <script src="js/webview_juce_core.js"></script>
     <script src="js/webview-bootstrap.js"></script>
     <script src="js/logger.js"></script>
+    <script src="js/theme_tokens.js"></script>
     <!-- Fase 3 (§4.1): saneamiento DOM canónico — cargar antes de cualquier módulo que renderice datos dinámicos -->
     <script src="js/dom_sanitize.js"></script>
     <script src="js/patch_name.js"></script>
     <script src="js/typed_errors.js"></script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="css/debug-panel.css">
+    <link rel="stylesheet" href="css/debug-panel-meters.css">
     <script src="js/components/bank-manager.js"></script>
     <script src="js/components/mod-matrix.js"></script>
     <script src="js/components/arp-modal.js"></script>
     <script src="js/components/seq-modal.js"></script>
+    <script src="js/components/fx_modal_templates_html.js"></script>
     <script src="js/components/fx_modal_templates.js"></script>
     <script src="js/components/fx_modal_presets.js"></script>
     <script src="js/components/fx-modal.js"></script>
@@ -86,6 +89,7 @@
     <!-- 1) Datos estáticos de parámetros (debe ir antes que bridge-dual.js) -->
     <script src="js/bridge-param-maps.js"></script>
     <!-- 2) Bridge principal: clase DualMidiBridge + instancia global -->
+    <script src="js/bridge-dual_state.js"></script>
     <script src="js/bridge-dual.js"></script>
     <!-- 2b) Init + Params lifecycle (añade métodos al prototipo de DualMidiBridge) -->
     <script src="js/bridge-dual_init.js"></script>
@@ -107,10 +111,15 @@
     <script src="js/bridge-connection.js"></script>
     <script src="js/model_capabilities.js"></script>
     <script src="js/wasm_bridge_audio.js"></script>
+    <script src="js/wasm_bridge_synth_env.js"></script>
+    <script src="js/wasm_bridge_synth_off.js"></script>
     <script src="js/wasm_bridge_synth.js"></script>
     <script src="js/wasm_bridge.js"></script>
+    <script src="js/wasm_bridge_runtime.js"></script>
     <!-- 5b) Fase 2: ParameterStore transaccional + FSM puerto MIDI + SysExAssembler (plan v3.2 §2)
          Debe cargar después de bridge-dual.js y de los módulos de conexión/NRPN. -->
+    <script src="js/parameter_store_tx.js"></script>
+    <script src="js/parameter_store_ops.js"></script>
     <script src="js/parameter_store.js"></script>
     <script src="js/hardware_midi_service.js"></script>
     <script src="js/sysex_assembler.js"></script>
@@ -121,6 +130,7 @@
     <!-- 7) Motores Arp + Seq (añade métodos al prototipo + init) -->
     <script src="js/bridge-param-handlers.js"></script>
     <script src="js/bridge-engines-arp-modes.js"></script>
+    <script src="js/bridge-engines-arp-lifecycle.js"></script>
     <script src="js/bridge-engines-arp.js"></script>
     <script src="js/bridge-engines-seq.js"></script>
     <script src="js/bridge-engines.js"></script>
@@ -172,7 +182,9 @@
     <script src="js/settings_compare.js"></script>
     <script src="js/settings_hardware_info.js"></script>
     <script src="js/settings_global_dump.js"></script>
+    <script src="js/settings_modal_updates.js"></script>
     <script src="js/settings_modal_core.js"></script>
+    <script src="js/settings_modal_actions.js"></script>
     <script src="js/settings_routing.js"></script>
     <script src="js/settings_fx_presets.js"></script>
     <script src="js/settings_interface.js"></script>
@@ -186,6 +198,7 @@
     <script src="js/settings.js"></script>
     <script src="js/edit_history.js"></script>
     <script src="js/edit_persistence.js"></script>
+    <script src="js/edit_cache_mapper_data_fx.js"></script>
     <script src="js/edit_cache_mapper_data.js"></script>
     <script src="js/edit_cache_mapper.js"></script>
     <script src="js/edit_actions.js"></script>
@@ -193,6 +206,9 @@
     <!-- Fase 4 (§5): registro canónico + batería de igualdad round-trip (3 niveles + fuzzing).
          Deben cargar antes de calibration_lab_tab_roundtrip.js (A/B Compare). -->
     <script src="js/registry.gen.js"></script>
+    <script src="js/roundtrip_equality_codec.js"></script>
+    <script src="js/roundtrip_equality_levels.js"></script>
+    <script src="js/roundtrip_equality_fuzz.js"></script>
     <script src="js/roundtrip_equality.js"></script>
     <script src="js/bank_sampler_algo.js"></script>
     <script src="js/bank_sampler.js"></script>
@@ -200,9 +216,12 @@
     <script src="js/calibration_store_utils.js"></script>
     <script src="js/calibration_store_normalize.js"></script>
     <script src="js/calibration_store_validation.js"></script>
+    <script src="js/calibration_store_selectors_validation.js"></script>
     <script src="js/calibration_store_selectors.js"></script>
     <script src="js/calibration_store_selectors_bank.js"></script>
+    <script src="js/calibration_store_actions_workflow.js"></script>
     <script src="js/calibration_store_actions.js"></script>
+    <script src="js/calibration_store_setters.js"></script>
     <script src="js/calibration_store.js"></script>
     <script src="js/calibration_patch_picker.js"></script>
     <script src="js/calibration_lab_format.js"></script>
@@ -215,6 +234,9 @@
     <script src="js/calibration_lab_tab_audioab_render.js"></script>
     <script src="js/calibration_lab_tab_audioab_events.js"></script>
     <script src="js/calibration_lab_tab_audioab.js"></script>
+    <script src="js/calibration_lab_tab_roundtrip_ab.js"></script>
+    <script src="js/calibration_lab_tab_roundtrip_render.js"></script>
+    <script src="js/calibration_lab_tab_roundtrip_ab_render.js"></script>
     <script src="js/calibration_lab_tab_roundtrip.js"></script>
     <script src="js/calibration_lab_tab_live.js"></script>
     <script src="js/calibration_lab_tab_diff.js"></script>
@@ -228,17 +250,20 @@
     <script src="js/calibration_report_exporter_pdf.js"></script>
     <script src="js/calibration_report_exporter.js"></script>
     <script src="js/browser_persistence.js"></script>
+    <script src="js/browser_mapper_fx.js"></script>
     <script src="js/browser_mapper.js"></script>
     <script src="js/browser_io_parse.js"></script>
     <script src="js/browser_io_parse_import.js"></script>
     <script src="js/browser_io_parse_export.js"></script>
     <script src="js/browser_sysex_io.js"></script>
+    <script src="js/browser_io_fetch.js"></script>
     <script src="js/browser_io_export.js"></script>
     <script src="js/browser_io_load.js"></script>
     <script src="js/browser_io_paste.js"></script>
     <script src="js/browser_io.js"></script>
     <script src="js/browser_render_hw.js"></script>
     <script src="js/browser_render.js"></script>
+    <script src="js/browser_render_nav.js"></script>
     <script src="js/browser_modals_templates.js"></script>
     <script src="js/browser_modals.js"></script>
     <script src="js/browser.js"></script>
@@ -262,6 +287,7 @@
     <script src="js/panel_oscilloscope_core.js"></script>
     <script src="js/panel_oscilloscope_waveform.js"></script>
     <script src="js/panel_oscilloscope_spectrum.js"></script>
+    <script src="js/panel_oscilloscope_filter.js"></script>
     <script src="js/panel_oscilloscope.js"></script>
     <script src="js/panel_controls_lfo_vca.js"></script>
     <script src="js/panel_controls_hpf.js"></script>
@@ -290,8 +316,11 @@
     <script src="js/components/mod-matrix-canvas_render.js"></script>
     <script src="js/components/mod-matrix-canvas.js"></script>
     <script src="js/components/chord-display-canvas.js"></script>
+    <script src="js/components/chord-display-canvas_render.js"></script>
     <script src="js/components/sequencer-steps-canvas.js"></script>
+    <script src="js/components/sequencer-steps-canvas_render.js"></script>
     <script src="js/modmatrix_data.js"></script>
+    <script src="js/modmatrix_controls.js"></script>
     <script src="js/modmatrix.js"></script>
     <script src="js/modmatrix_sync.js"></script>
     <script src="js/arpeggiator_presets.js"></script>
@@ -300,6 +329,7 @@
     <script src="js/arpeggiator_controls_ui.js"></script>
     <script src="js/arpeggiator_controls.js"></script>
     <script src="js/arpeggiator.js"></script>
+    <script src="js/factory_seq_presets_part2.js"></script>
     <script src="js/factory_seq_presets.js"></script>
     <script src="js/sequencer_presets.js"></script>
     <script src="js/sequencer_editor_render.js"></script>
@@ -309,10 +339,6 @@
     <script src="js/sequencer_render.js"></script>
     <script src="js/sequencer.js"></script>
     <script src="js/seq-sim.js"></script>
-    <script src="js/fx_presets_data/fx_presets_reverbs.js"></script>
-    <script src="js/fx_presets_data/fx_presets_delays.js"></script>
-    <script src="js/fx_presets_data/fx_presets_modulation.js"></script>
-    <script src="js/fx_presets_data/fx_presets_advanced.js"></script>
     <script src="js/factory_fx_presets.js"></script>
     <script src="js/effects_presets_data.js"></script>
     <script src="js/effects_presets_filter.js"></script>
@@ -326,6 +352,8 @@
          que es quien llama a renderFxSlotKnobs(). No necesita ir despues del
          contrato: tablaPorTipo() se reintenta en la siguiente llamada si
          window.FxEffectsContract todavia no existe. -->
+    <script src="js/fx_slot_knobs_table.js"></script>
+    <script src="js/fx_slot_knobs_render.js"></script>
     <script src="js/fx_slot_knobs.js"></script>
     <script src="js/effects_render_params.js"></script>
     <script src="js/effects_templates.js"></script>

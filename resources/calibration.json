@@ -4,9 +4,9 @@
   "notes": "Calibración de fábrica para Behringer DeepMind 12. Valores basados en especificaciones de hardware y mediciones de referencia.",
   "transfer": {
     "vcfCutoff": {
-      "minHz": 15.0,
-      "maxHz": 22000.0,
-      "curveBase": 550.0
+      "minHz": 50.0,
+      "maxHz": 20000.0,
+      "curveBase": 400.0
     },
     "vcfKeytrack": {
       "referenceHz": 261.63,
@@ -16,8 +16,8 @@
       "cutoffScale": 0.3
     },
     "hpf": {
-      "minHz": 10.0,
-      "maxHz": 20000.0,
+      "minHz": 38.6,
+      "maxHz": 2383.1,
       "modScaleHz": 500.0,
       "bassBoostGain": 1.0
     },

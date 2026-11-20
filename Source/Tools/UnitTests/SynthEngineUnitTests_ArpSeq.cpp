@@ -869,6 +869,98 @@ public:
                     "la rueda de mod sola no debe mover el glide: "
                     + juce::String (ruedaSinRuta.samples) + " vs " + juce::String (sinNada.samples));
         }
+
+        //==============================================================================
+        beginTest("Trigger mode 4 = Seq: Envelopes retrigger on sequencer step boundaries");
+        {
+            SynthEngine engine;
+            engine.prepare(kSr, kBloque);
+            // Configurar Control Sequencer activo con rate rápido (1/24 negra a 240 BPM = ~1837 muestras por paso)
+            engine.getControlSequencer().setEnabled(true);
+            engine.getControlSequencer().setClockDivider(15);
+            engine.getControlSequencer().setMasterBpm(240.0f);
+            engine.getControlSequencer().setLength(4);
+            engine.getControlSequencer().setStep(1, 0.2f);
+            engine.getControlSequencer().setStep(2, 0.8f);
+            engine.getControlSequencer().setStep(3, 0.4f);
+            engine.getControlSequencer().setStep(4, 0.6f);
+            engine.getControlSequencer().prepare(kSr);
+
+            // Trigger mode 4 en todas las voces
+            for (int i = 0; i < 12; ++i)
+            {
+                engine.voices[i].params.triggerMode = 4;
+                engine.voices[i].params.env1TriggerMode = 4;
+                engine.voices[i].params.env2TriggerMode = 4;
+                engine.voices[i].params.env3TriggerMode = 4;
+                // Ataque instantáneo (1 ms), decay rápido (30 ms) para observar re-disparos
+                engine.voices[i].env1VCA.setParameters(0.001f, 0.030f, 0.0f, 0.1f);
+            }
+
+            juce::AudioBuffer<float> buffer(2, kBloque);
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 0);
+            engine.processBlock(buffer, midi);
+
+            // Procesar bloques hasta que la envolvente caiga en decay (< 0.2)
+            for (int b = 0; b < 10; ++b)
+            {
+                buffer.clear();
+                midi.clear();
+                engine.processBlock(buffer, midi);
+            }
+
+            float levelBefore = engine.voices[0].getEnv1Level();
+
+            // Avanzar bloques mientras el sequencer corre; al cambiar de paso debe re-disparar hacia 1.0
+            bool didRetrigger = false;
+            for (int b = 0; b < 50; ++b)
+            {
+                buffer.clear();
+                midi.clear();
+                engine.processBlock(buffer, midi);
+                float curLevel = engine.voices[0].getEnv1Level();
+                if (curLevel > levelBefore + 0.3f)
+                {
+                    didRetrigger = true;
+                    break;
+                }
+            }
+
+            expect(didRetrigger, "La envolvente con triggerMode 4 (Seq) debe re-dispararse en los límites de paso del Control Sequencer");
+        }
+
+        //==============================================================================
+        beginTest("Global Modulation Bus: Common sources read lead voice envelopes and note number");
+        {
+            SynthEngine engine;
+            engine.prepare(kSr, kBloque);
+
+            // Destino: kFilterHPFCutoff, Fuente: kEnv3MOD
+            engine.getModulationMatrix().setRoute(0, ModSource::kEnv3MOD, ModDestination::kFilterHPFCutoff, 0.5f);
+
+            for (int i = 0; i < 12; ++i)
+            {
+                engine.voices[i].env3MOD.setParameters(0.005f, 0.1f, 0.9f, 0.1f);
+            }
+
+            juce::AudioBuffer<float> buffer(2, kBloque);
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.9f), 0);
+            engine.processBlock(buffer, midi);
+
+            // Procesar 2 bloques para que Env3 suba
+            for (int b = 0; b < 2; ++b)
+            {
+                buffer.clear();
+                midi.clear();
+                engine.processBlock(buffer, midi);
+            }
+
+            expect(engine.voices[0].getEnv3Level() > 0.5f, "Env3 de la voz líder debe estar activo");
+            expect(engine.voices[0].getMidiNote() == 60, "La nota activa en la voz líder debe ser 60");
+            expect(engine.voices[0].isActive(), "La voz líder debe estar activa");
+        }
     }
 };
 

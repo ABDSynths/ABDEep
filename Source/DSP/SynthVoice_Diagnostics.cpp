@@ -63,11 +63,11 @@ VoiceDiagnosticSnapshot SynthVoice::getDiagnosticSnapshot(int voiceIdx) const
     snapshot.env1Value = lastEnv1Value;
     snapshot.env2Value = lastEnv2Value;
     snapshot.driftHz = lastDriftHz;
-    snapshot.driftOsc1Pitch = drift.getOsc1PitchDrift() + staticPitchOffset1;
-    snapshot.driftOsc2Pitch = drift.getOsc2PitchDrift() + staticPitchOffset2;
-    snapshot.driftVcfCutoff = drift.getVcfCutoffDrift() + staticCutoffOffset;
-    snapshot.driftVcfResonance = drift.getVcfResonanceDrift() + staticResOffset;
-    snapshot.driftEnvTime = drift.getEnvTimeDrift() + staticEnvTimeOffset;
+    snapshot.driftOsc1Pitch = drift.getOsc1PitchDrift() + staticPitchOffset1 * params.voiceDrift;
+    snapshot.driftOsc2Pitch = drift.getOsc2PitchDrift() + staticPitchOffset2 * params.voiceDrift;
+    snapshot.driftVcfCutoff = drift.getVcfCutoffDrift() + staticCutoffOffset * params.voiceDrift;
+    snapshot.driftVcfResonance = drift.getVcfResonanceDrift() + staticResOffset * params.voiceDrift;
+    snapshot.driftEnvTime = drift.getEnvTimeDrift() + staticEnvTimeOffset * params.voiceDrift;
 
     snapshot.cutoffFromEnv = lastCutoffFromEnv;
     snapshot.cutoffFromLfo = lastCutoffFromLfo;

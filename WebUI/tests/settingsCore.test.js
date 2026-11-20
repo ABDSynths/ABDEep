@@ -1863,9 +1863,9 @@ describe('initMidiLearnEditor - import', () => {
             });
             if (bridge._saveMidiLearnMappings) {bridge._saveMidiLearnMappings();}
             refreshMappingsList();
-            if (importStatus) {importStatus.textContent = '✅ Imported 1 mappings';}
+            if (importStatus) {importStatus.textContent = 'Imported 1 mappings';}
           } catch(e) {
-            if (importStatus) {importStatus.textContent = '❌ Invalid JSON';}
+            if (importStatus) {importStatus.textContent = 'Invalid JSON';}
           }
         };
         reader.readAsText(file);
@@ -1876,7 +1876,7 @@ describe('initMidiLearnEditor - import', () => {
     importBtn.click();
     expect(_bridge.midiLearnMappings['nrpn:42']).toBe('vcf_cutoff');
     expect(_bridge._saveMidiLearnMappings).toHaveBeenCalled();
-    expect(importStatus.textContent).toContain('✅ Imported');
+    expect(importStatus.textContent).toContain('Imported');
   });
 
   it('import shows error on invalid JSON', () => {
@@ -1929,7 +1929,7 @@ describe('initMidiLearnEditor - import', () => {
           try {
             JSON.parse(ev.target.result);
           } catch(e) {
-            if (importStatus) {importStatus.textContent = '❌ Invalid JSON';}
+            if (importStatus) {importStatus.textContent = 'Invalid JSON';}
           }
         };
         reader.readAsText(file);
@@ -1938,7 +1938,7 @@ describe('initMidiLearnEditor - import', () => {
     });
 
     importBtn.click();
-    expect(importStatus.textContent).toContain('❌ Invalid JSON');
+    expect(importStatus.textContent).toContain('Invalid JSON');
   });
 });
 

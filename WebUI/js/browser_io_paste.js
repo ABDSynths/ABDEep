@@ -20,12 +20,11 @@ function pasteSysexFromClipboard(targetBankName, targetPatchIndex) {
         ? targetPatchIndex
         : (window.currentActivePatchIndex >= 0 ? window.currentActivePatchIndex : 0);
 
-    const FACTORY_BANKS_LIST = [
+    const factoryBanks = window.FACTORY_BANKS_LIST || [
         'Factory Bank A', 'Factory Bank B', 'Factory Bank C', 'Factory Bank D',
         'Factory Bank E', 'Factory Bank F', 'Factory Bank G', 'Factory Bank H'
     ];
-
-    if (FACTORY_BANKS_LIST.indexOf(bankName) !== -1) {
+    if (factoryBanks.includes(bankName)) {
         alert('No está permitido pegar ni sobreescribir presets en bancos de fábrica.');
         return false;
     }
@@ -35,82 +34,57 @@ function pasteSysexFromClipboard(targetBankName, targetPatchIndex) {
     const statusEl = document.getElementById('paste-sysex-status');
     if (statusEl) { statusEl.classList.add('paste-status'); }
 
-    function setPasteStatus(type) {
+    function setPasteStatus(type, msg) {
         if (!statusEl) { return; }
         statusEl.classList.remove('target', 'success', 'warning', 'error');
         statusEl.classList.add(type);
+        if (msg !== undefined) { statusEl.textContent = msg; }
     }
 
     const applyBtn = document.getElementById('paste-sysex-btn-apply');
     const cancelBtn = document.getElementById('paste-sysex-btn-cancel');
     const closeBtn = document.getElementById('paste-sysex-close-btn');
-
-    if (!backdrop || !textarea) {
-        return false;
-    }
+    if (!backdrop || !textarea) { return false; }
 
     textarea.value = '';
-    if (statusEl) {
-        const slotNum = (patchIdx + 1).toString().padStart(3, '0');
-        setPasteStatus('target');
-        statusEl.textContent = 'Target: ' + bankName + ' [Slot ' + slotNum + ']';
-    }
-
+    const slotNum = (patchIdx + 1).toString().padStart(3, '0');
+    setPasteStatus('target', 'Target: ' + bankName + ' [Slot ' + slotNum + ']');
     backdrop.classList.add('visible-flex');
 
-    // Si Clipboard API está disponible, autocompletar
-    if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-        navigator.clipboard.readText().then(function(text) {
-            if (text && text.trim()) {
-                textarea.value = text.trim();
-            }
-            setTimeout(function() { textarea.focus(); textarea.select(); }, 50);
-        }).catch(function() {
-            setTimeout(function() { textarea.focus(); }, 50);
-        });
+    const hasClipboard = navigator.clipboard && typeof navigator.clipboard.readText === 'function';
+    if (hasClipboard) {
+        navigator.clipboard.readText().then((text) => {
+            if (text && text.trim()) { textarea.value = text.trim(); }
+            setTimeout(() => { textarea.focus(); textarea.select(); }, 50);
+        }).catch(() => setTimeout(() => { textarea.focus(); }, 50));
     } else {
-        setTimeout(function() { textarea.focus(); }, 50);
+        setTimeout(() => { textarea.focus(); }, 50);
     }
 
-    const closeModal = function() {
-        backdrop.classList.remove('visible-flex');
-    };
-
+    const closeModal = () => backdrop.classList.remove('visible-flex');
     if (closeBtn) { closeBtn.onclick = closeModal; }
     if (cancelBtn) { cancelBtn.onclick = closeModal; }
 
     const readClipBtn = document.getElementById('paste-sysex-btn-read-clip');
     if (readClipBtn) {
         readClipBtn.onclick = function() {
-            if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-                navigator.clipboard.readText().then(function(text) {
-                    if (text && text.trim()) {
-                        textarea.value = text.trim();
-                        if (statusEl) {
-                            setPasteStatus('success');
-                            statusEl.textContent = '\u{1F4CB} Contenido pegado del portapapeles (' + text.trim().length + ' caracteres)';
-                        }
-                    } else {
-                        if (statusEl) {
-                            setPasteStatus('warning');
-                            statusEl.textContent = '\u26A0\uFE0F Portapapeles sin texto simple directo. Si usaste Win+V, haz clic dentro del cuadro y pulsa Ctrl+V.';
-                        }
-                        textarea.focus();
-                    }
-                }).catch(function() {
-                    if (statusEl) {
-                        setPasteStatus('warning');
-                        statusEl.textContent = '\u26A0\uFE0F Permisos de portapapeles bloqueados. Haz clic en el cuadro de texto y pulsa Ctrl+V para pegar (o Win+V).';
-                    }
-                    textarea.focus();
-                });
-            } else {
-                if (statusEl) {
-                    setPasteStatus('warning');
-                    statusEl.textContent = '\u26A0\uFE0F Navegador en contexto no seguro. Haz clic en el cuadro de texto y pulsa Ctrl+V para pegar.';
-                }
+            if (!hasClipboard) {
+                setPasteStatus('warning', 'Navegador en contexto no seguro. Haz clic en el cuadro de texto y pulsa Ctrl+V para pegar.');
                 textarea.focus();
+                return;
             }
+            navigator.clipboard.readText().then((text) => {
+                if (text && text.trim()) {
+                    textarea.value = text.trim();
+                    setPasteStatus('success', 'Contenido pegado del portapapeles (' + text.trim().length + ' caracteres)');
+                } else {
+                    setPasteStatus('warning', 'Portapapeles sin texto simple directo. Si usaste Win+V, haz clic dentro del cuadro y pulsa Ctrl+V.');
+                    textarea.focus();
+                }
+            }).catch(() => {
+                setPasteStatus('warning', 'Permisos de portapapeles bloqueados. Haz clic en el cuadro de texto y pulsa Ctrl+V para pegar (o Win+V).');
+                textarea.focus();
+            });
         };
     }
 
@@ -118,47 +92,17 @@ function pasteSysexFromClipboard(targetBankName, targetPatchIndex) {
         applyBtn.onclick = function() {
             try {
                 const content = textarea.value;
-                if (!content || !content.trim()) {
-                    if (statusEl) {
-                        setPasteStatus('error');
-                        statusEl.textContent = '\u26A0\uFE0F Ingresa o pega un texto SysEx Hexadecimal.';
-                    }
-                    return;
-                }
-
+                if (!content || !content.trim()) { setPasteStatus('error', 'Ingresa o pega un texto SysEx Hexadecimal.'); return; }
                 const rawBytes = parseSysexText(content);
-                if (!rawBytes) {
-                    if (statusEl) {
-                        setPasteStatus('error');
-                        statusEl.textContent = '\u26A0\uFE0F Texto no válido. Revisa formato hex.';
-                    }
-                    return;
-                }
-
+                if (!rawBytes) { setPasteStatus('error', 'Texto no válido. Revisa formato hex.'); return; }
                 const parsedPatch = parseSysexBytes(rawBytes);
                 if (!parsedPatch || !parsedPatch.unpackedBytes) {
-                    if (statusEl) {
-                        setPasteStatus('error');
-                        statusEl.textContent = '\u26A0\uFE0F Formato SysEx incompatible o no se pudo extraer preset.';
-                    }
+                    setPasteStatus('error', 'Formato SysEx incompatible o no se pudo extraer preset.');
                     return;
                 }
-
                 const bank = window.loadedBanks ? window.loadedBanks[bankName] : null;
-                if (!bank) {
-                    if (statusEl) {
-                        setPasteStatus('error');
-                        statusEl.textContent = '\u26A0\uFE0F Banco "' + bankName + '" no encontrado.';
-                    }
-                    return;
-                }
-                if (!bank[patchIdx]) {
-                    if (statusEl) {
-                        setPasteStatus('error');
-                        statusEl.textContent = '\u26A0\uFE0F Slot ' + patchIdx + ' no válido en "' + bankName + '".';
-                    }
-                    return;
-                }
+                if (!bank) { setPasteStatus('error', 'Banco "' + bankName + '" no encontrado.'); return; }
+                if (!bank[patchIdx]) { setPasteStatus('error', 'Slot ' + patchIdx + ' no válido en "' + bankName + '".'); return; }
 
                 const existingPatch = bank[patchIdx];
                 const isExistingFilled = existingPatch.unpackedBytes && existingPatch.name && existingPatch.name.indexOf('[Empty Slot') !== 0;
@@ -167,55 +111,39 @@ function pasteSysexFromClipboard(targetBankName, targetPatchIndex) {
                     bank[patchIdx].name = parsedPatch.name;
                     bank[patchIdx].unpackedBytes = new Uint8Array(parsedPatch.unpackedBytes);
                     bank[patchIdx].meta = parsedPatch.meta ? JSON.parse(JSON.stringify(parsedPatch.meta)) : (window.createDefaultMeta ? window.createDefaultMeta() : {});
-
-                    if (typeof window.renderPatchesForBank === 'function') {
-                        window.renderPatchesForBank(bankName);
-                    }
-                    if (typeof window._saveUserBanksToStorage === 'function') {
-                        window._saveUserBanksToStorage();
-                    }
-
+                    if (typeof window.renderPatchesForBank === 'function') { window.renderPatchesForBank(bankName); }
+                    if (typeof window._saveUserBanksToStorage === 'function') { window._saveUserBanksToStorage(); }
                     closeModal();
                 };
 
-                if (isExistingFilled) {
-                    const slotNum = (patchIdx + 1).toString().padStart(3, '0');
-                    if (statusEl) {
-                        statusEl.innerHTML = '';
-                        setPasteStatus('warning');
+                if (isExistingFilled && statusEl) {
+                    statusEl.innerHTML = '';
+                    setPasteStatus('warning');
 
-                        const warnText = document.createElement('span');
-                        warnText.textContent = '\u26A0\uFE0F Sobreescribir "' + existingPatch.name + '" (Slot ' + slotNum + ') con "' + parsedPatch.name + '"?  ';
-                        statusEl.appendChild(warnText);
+                    const warnText = document.createElement('span');
+                    warnText.textContent = 'Sobreescribir "' + existingPatch.name + '" (Slot ' + slotNum + ') con "' + parsedPatch.name + '"?  ';
+                    statusEl.appendChild(warnText);
 
-                        const confirmBtn = document.createElement('button');
-                        confirmBtn.textContent = '\u2705 S\u00ED, sobreescribir';
-                        confirmBtn.className = 'btn-confirm';
-                        confirmBtn.onclick = function(ev) {
-                            ev.stopPropagation();
-                            doApply();
-                        };
-                        statusEl.appendChild(confirmBtn);
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.textContent = 'Sí, sobreescribir';
+                    confirmBtn.className = 'btn-confirm';
+                    confirmBtn.onclick = (ev) => { ev.stopPropagation(); doApply(); };
+                    statusEl.appendChild(confirmBtn);
 
-                        const denyBtn = document.createElement('button');
-                        denyBtn.textContent = '\u274C Cancelar';
-                        denyBtn.className = 'btn-deny';
-                        denyBtn.onclick = function(ev) {
-                            ev.stopPropagation();
-                            setPasteStatus('target');
-                            statusEl.textContent = 'Target: ' + bankName + ' [Slot ' + slotNum + ']';
-                        };
-                        statusEl.appendChild(denyBtn);
-                    }
+                    const denyBtn = document.createElement('button');
+                    denyBtn.textContent = 'Cancelar';
+                    denyBtn.className = 'btn-deny';
+                    denyBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        setPasteStatus('target', 'Target: ' + bankName + ' [Slot ' + slotNum + ']');
+                    };
+                    statusEl.appendChild(denyBtn);
                 } else {
                     doApply();
                 }
             } catch (err) {
                 Logger.error('[PasteSysEx] Error in Process & Paste:', err);
-                if (statusEl) {
-                    setPasteStatus('error');
-                    statusEl.textContent = '\u274C Error: ' + err.message;
-                }
+                setPasteStatus('error', 'Error: ' + err.message);
             }
         };
     }

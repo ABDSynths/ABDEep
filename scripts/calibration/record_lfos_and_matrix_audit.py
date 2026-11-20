@@ -5,6 +5,7 @@
    (Pitch, Filter, VCA, Envelopes, HPF, Noise, Pan) with Mod Wheel excitation.
 """
 
+import argparse
 import os
 import sys
 import time
@@ -20,11 +21,12 @@ from scripts.calibration.factory_presets_ab_suite import (
     strip_fx_from_patch,
     reset_hw_controllers_symmetric,
 )
+from scripts.calibration.lfo_metrics import hold_for_rate_bytes
 
 OUTPUT_DIR = os.path.join(REPO_ROOT, "scratch", "live", "lfos_and_matrix_audit")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-def run():
+def run(only="all"):
     print("Conectando con DeepMind 12...")
     dev = DeepMindDevice()
     if dev.midi_out is None:
@@ -39,7 +41,8 @@ def run():
     # -------------------------------------------------------------
     # 1. LFO 1 vs LFO 2 (Pitch Vibrato & Filter Wah)
     # -------------------------------------------------------------
-    print("\n[1/2] Grabando Comparativa Directa LFO 1 vs LFO 2...")
+    if only in ("all", "lfo"):
+        print("\n[1/2] Grabando Comparativa Directa LFO 1 vs LFO 2...")
     lfo_tests = [
         ("LFO1_Pitch_Tri_Rate80", 1, 80, 1),
         ("LFO2_Pitch_Tri_Rate80", 2, 80, 1),
@@ -47,7 +50,7 @@ def run():
         ("LFO2_Filter_Square_Rate90", 2, 90, 2),
     ]
 
-    for label, lfo_idx, rate, shape in lfo_tests:
+    for label, lfo_idx, rate, shape in (lfo_tests if only in ("all", "lfo") else []):
         p = create_init_patch(cutoff=140, name=f"LFO_{lfo_idx}")
         p = strip_fx_from_patch(p, zero_drift=True)
         p[14] = 1; p[18] = 0; p[19] = 1 # Saw
@@ -77,7 +80,10 @@ def run():
         reset_hw_controllers_symmetric(dev)
         time.sleep(0.05)
 
-        audio = dev.play_and_record(note=60, velocity=100, hold_sec=1.2, tail_sec=0.2, sample_rate=sr)
+        # The hold follows the LFO byte: a slow LFO needs four cycles before its
+        # rate is measurable, otherwise only the depth can be compared.
+        hold = hold_for_rate_bytes(rate)
+        audio = dev.play_and_record(note=60, velocity=100, hold_sec=hold, tail_sec=0.2, sample_rate=sr)
         wav_path = os.path.join(OUTPUT_DIR, f"{label}.wav")
         sf.write(wav_path, audio, sr)
         print(f"  {label} grabado.")
@@ -86,7 +92,8 @@ def run():
     # 2. AUDIT COMPLETO DE DESTINOS DE MATRIZ DE MODULACIÓN
     # Verificamos los IDs físicos del manual para confirmar el mapa 1:1
     # -------------------------------------------------------------
-    print("\n[2/2] Grabando Batería de Destinos de Matriz (Mod Wheel -> Destinos)...")
+    if only in ("all", "matrix"):
+        print("\n[2/2] Grabando Batería de Destinos de Matriz (Mod Wheel -> Destinos)...")
     matrix_dest_suite = [
         ("DEST_09_OSC1_Pitch", 9),
         ("DEST_13_OSC2_Pitch", 13),
@@ -106,7 +113,7 @@ def run():
         ("DEST_63_HPF_Cutoff", 63),
     ]
 
-    for d_name, dest_id in matrix_dest_suite:
+    for d_name, dest_id in (matrix_dest_suite if only in ("all", "matrix") else []):
         p = create_init_patch(cutoff=120, name=f"MAT_{dest_id}")
         p = strip_fx_from_patch(p, zero_drift=True)
         p[14] = 1; p[18] = 1; p[19] = 1 # Saw + Square
@@ -146,5 +153,12 @@ def run():
     print(f"\n¡Auditoría de Matriz y LFOs grabada con éxito en: {OUTPUT_DIR}!")
     return 0
 
+def main():
+    ap = argparse.ArgumentParser(description="Grabacion de LFOs y destinos de matriz")
+    ap.add_argument("--only", choices=("all", "lfo", "matrix"), default="all",
+                    help="Grabar solo una seccion (por defecto todas)")
+    return run(ap.parse_args().only)
+
+
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(main())

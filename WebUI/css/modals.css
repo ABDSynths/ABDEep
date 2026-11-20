@@ -7,13 +7,13 @@
 /* ── BACKDROP (fondo oscuro acotado al área de edición para dejar libres Top Bar y Teclado inferior) ── */
 .modal-backdrop {
     position: absolute;
-    top: 32px;
+    top: var(--topbar-h);
     left: 0;
     width: 100%;
-    height: calc(100% - 32px - 185px);
-    background: rgba(10, 11, 13, 0.94);
+    height: calc(100% - var(--topbar-h) - var(--keyboard-h));
+    background: var(--backdrop-overlay);
     backdrop-filter: blur(5px);
-    z-index: 9999;
+    z-index: var(--z-modal-backdrop);
     display: none;
     justify-content: center;
     align-items: center;
@@ -30,7 +30,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    z-index: 10000;
+    z-index: var(--z-modal);
 }
 
 /* ── CABECERA ── */
@@ -111,12 +111,12 @@
     padding: 3px;
 }
 .modal-select option {
-    background-color: #12161f;
-    color: #e6edf3;
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
 }
 .modal-select option:disabled {
-    background-color: #12161f;
-    color: #7d8590;
+    background-color: var(--bg-elevated);
+    color: var(--text-dim);
 }
 .modal-input {
     background: var(--bg-surface);

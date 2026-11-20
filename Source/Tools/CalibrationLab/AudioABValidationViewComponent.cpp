@@ -35,7 +35,7 @@ AudioABValidationViewComponent::AudioABValidationViewComponent(
     pullSysExButton.setColour(juce::TextButton::buttonColourId, juce::Colours::darkblue);
 
     addAndMakeVisible(testPatchLabel);
-    testPatchLabel.setFont(juce::Font(12.0f, juce::Font::italic));
+    testPatchLabel.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::italic)));
 
     // Calibration Slider
     addAndMakeVisible(calibrationSlider);
@@ -46,7 +46,7 @@ AudioABValidationViewComponent::AudioABValidationViewComponent(
     calibrationSlider.addListener(this);
 
     addAndMakeVisible(calibrationLabel);
-    calibrationLabel.setFont(juce::Font(12.0f, juce::Font::plain));
+    calibrationLabel.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::plain)));
 
     // Comparison Buttons
     addAndMakeVisible(loadRefButton);
@@ -73,11 +73,11 @@ AudioABValidationViewComponent::AudioABValidationViewComponent(
 
     // File Labels
     refFileLabel.setText("No reference file selected", juce::dontSendNotification);
-    refFileLabel.setFont(juce::Font(12.0f, juce::Font::italic));
+    refFileLabel.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::italic)));
     addAndMakeVisible(refFileLabel);
 
     capFileLabel.setText("No capture file selected", juce::dontSendNotification);
-    capFileLabel.setFont(juce::Font(12.0f, juce::Font::italic));
+    capFileLabel.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::italic)));
     addAndMakeVisible(capFileLabel);
 
     // Console
@@ -85,7 +85,7 @@ AudioABValidationViewComponent::AudioABValidationViewComponent(
     consoleLog.setReadOnly(true);
     consoleLog.setScrollbarsShown(true);
     consoleLog.setCaretVisible(false);
-    consoleLog.setFont(juce::Font("Share Tech Mono", 12.0f, juce::Font::plain));
+    consoleLog.setFont(juce::Font(juce::FontOptions("Share Tech Mono", 12.0f, juce::Font::plain)));
     consoleLog.setColour(juce::TextEditor::backgroundColourId, juce::Colours::black);
     consoleLog.setTextToShowWhenEmpty(
         "Calibration Lab Diagnostics Console\nSelect Reference & Capture WAV files to begin validation.",

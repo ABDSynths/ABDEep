@@ -120,12 +120,12 @@ var Logger = globalThis.Logger || console;
 
         if (connected) {
             if (this.isJuce && !hasHardware) {
-                color = '#00d2ff';
-                shadow = '0 0 6px #00d2ff';
+                color = 'var(--color-cyan-bright)';
+                shadow = '0 0 6px var(--color-cyan-bright)';
                 statusText = 'Local DSP Active';
                 tooltipText = 'Engine: Connected (Emulator Mode)';
-                statusColor = '#00d2ff';
-                statusBorder = '1px solid #00d2ff';
+                statusColor = 'var(--color-cyan-bright)';
+                statusBorder = '1px solid var(--color-cyan-bright)';
             } else {
                 color = 'var(--accent-green)';
                 shadow = '0 0 6px var(--accent-green)';

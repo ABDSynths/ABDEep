@@ -12,6 +12,8 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import '../js/parameter_store_tx.js';
+import '../js/parameter_store_ops.js';
 import storeModule from '../js/parameter_store.js';
 
 const { ParameterStore, PendingTransaction, TRANSACTION_TTL_MS, TX_STATES, TRANSPORT_STATUS, ROLLBACK_KINDS } = storeModule;

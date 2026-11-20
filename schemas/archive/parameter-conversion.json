@@ -783,16 +783,16 @@
       "wireOffset": 35,
       "nrpn": 35,
       "wireCodec": "enum",
-      "wireMax": 9,
+      "wireMax": 13,
       "domain": [
         0,
-        9
+        13
       ],
       "curve": "linear",
       "curveParams": [],
       "enumOrder": "identity",
       "smoothingSpace": "linear",
-      "note": "defecto 3: el byte solo llega a 9 (10 opciones); el spec declara 14"
+      "note": "corregido: el firmware recorre 0..13 (14 modos). El motor ya clampea a 13 (SynthEngine_Parameters.cpp) y hay presets de fabrica en 10 y 12"
     },
     "pitch_bend_up": {
       "model": "dm12_hardware",
@@ -919,7 +919,7 @@
       "wire": "sysex",
       "wireOffset": 42,
       "nrpn": 42,
-      "wireCodec": "bipolar",
+      "wireCodec": "value",
       "wireMax": 255,
       "domain": [
         0,

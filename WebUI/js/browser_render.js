@@ -1,5 +1,6 @@
 /**
- * @purpose Renderizado de patches y bancos (hardware + local), navegación y swap.
+ * @purpose Renderizado de patches y bancos (hardware + local).
+ * Swap y navegación de patches en browser_render_nav.js.
  * Extraído de browser.js como parte de la modularización.
  */
 
@@ -16,14 +17,14 @@ window.currentActivePatchIndex = _initActivePatchIdx;
 // and window.currentActivePatchIndex instead of local aliases.
 
 const hardwareBanks = {
-    'A': window.createEmptyBank(),
-    'B': window.createEmptyBank(),
-    'C': window.createEmptyBank(),
-    'D': window.createEmptyBank(),
-    'E': window.createEmptyBank(),
-    'F': window.createEmptyBank(),
-    'G': window.createEmptyBank(),
-    'H': window.createEmptyBank()
+    A: window.createEmptyBank(),
+    B: window.createEmptyBank(),
+    C: window.createEmptyBank(),
+    D: window.createEmptyBank(),
+    E: window.createEmptyBank(),
+    F: window.createEmptyBank(),
+    G: window.createEmptyBank(),
+    H: window.createEmptyBank(),
 };
 window.hardwareBanks = hardwareBanks;
 
@@ -36,20 +37,20 @@ window.currentHwPatchIndex = -1;
 
 const FACTORY_BANKS_LIST = [
     'Factory Bank A', 'Factory Bank B', 'Factory Bank C', 'Factory Bank D',
-    'Factory Bank E', 'Factory Bank F', 'Factory Bank G', 'Factory Bank H'
+    'Factory Bank E', 'Factory Bank F', 'Factory Bank G', 'Factory Bank H',
 ];
 window.FACTORY_BANKS_LIST = FACTORY_BANKS_LIST;
 
 // ── Dropdown Update ──
 function updateLocalBanksDropdown() {
     const select = document.getElementById('local-bank-select');
-    if (!select) {return;}
+    if (!select) { return; }
     select.innerHTML = '';
-    Object.keys(loadedBanks).forEach(bankName => {
+    Object.keys(loadedBanks).forEach((bankName) => {
         const opt = document.createElement('option');
         opt.value = bankName;
         opt.innerText = bankName;
-        if (bankName === window.currentActiveBank) {opt.selected = true;}
+        if (bankName === window.currentActiveBank) { opt.selected = true; }
         select.appendChild(opt);
     });
 }
@@ -58,7 +59,7 @@ window.updateLocalBanksDropdown = updateLocalBanksDropdown;
 // ── Local Patch Grid ──
 function renderPatchesForBank(bankName, searchTerm) {
     const grid = document.getElementById('browser-patches-grid');
-    if (!grid) {return;}
+    if (!grid) { return; }
     grid.innerHTML = '';
 
     const patches = loadedBanks[bankName] || [];
@@ -70,46 +71,46 @@ function renderPatchesForBank(bankName, searchTerm) {
     grid.style.gridTemplateColumns = isGridView ? 'repeat(3, 1fr)' : '1fr';
 
     let visibleCount = 0;
-
     const _currentPatchIdx = window.currentActivePatchIndex;
     const _currentBank = window.currentActiveBank;
 
     for (let patchIdx = 0; patchIdx < 128; patchIdx++) {
         const patch = patches[patchIdx] || { name: '[Empty Slot ' + (patchIdx + 1) + ']', unpackedBytes: null, meta: null };
-
-        if (searchFilter && !patch.name.toLowerCase().includes(searchFilter)) {continue;}
-        if (categoryFilter && (!patch.meta || patch.meta.category !== categoryFilter)) {continue;}
+        if (searchFilter && !patch.name.toLowerCase().includes(searchFilter)) { continue; }
+        if (categoryFilter && (!patch.meta || patch.meta.category !== categoryFilter)) { continue; }
         visibleCount++;
 
         const el = document.createElement('div');
         el.className = 'patch-item';
         el.draggable = true;
-        if (patchIdx === _currentPatchIdx && bankName === _currentBank) {el.classList.add('active');}
+        if (patchIdx === _currentPatchIdx && bankName === _currentBank) { el.classList.add('active'); }
 
         const isFactory = FACTORY_BANKS_LIST.includes(bankName);
         // Fase 3 (§4.1): patch.name es dato externo (SysEx/import/rename) → escapar antes de innerHTML
         const labelText = (patchIdx + 1).toString().padStart(3, '0') + ': ' + escapeHtml(patch.name);
 
         const isFav = patch.meta && patch.meta.favorite;
-        const starPrefix = isFav ? '<span class="color-star mr-4">★</span>' : '';
+        const starIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="currentColor"><polygon points="8,1.5 10,5.8 14.7,6.3 11.2,9.5 12.1,14.2 8,11.8 3.9,14.2 4.8,9.5 1.3,6.3 6,5.8"/></svg>';
+        const editIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2-8 8H3.5v-2z"/></svg>';
+        const clipIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="8" height="11" rx="1"/><path d="M6 3V2h4v1"/></svg>';
+        const starPrefix = isFav ? `<span class="color-star mr-4">${starIcon}</span>` : '';
         const patchAnalysis = (typeof window.inspectPatchAdvancedFeatures === 'function') ? window.inspectPatchAdvancedFeatures(patch) : { isAdvanced: false };
-        const proBadge = patchAnalysis.isAdvanced ? '<span class="cat-badge shrink-0 mr-4" style="background:color-mix(in srgb,var(--accent-red,#ff4d4d) 20%,transparent);border-color:var(--accent-red,#ff4d4d);color:var(--accent-red,#ff4d4d);font-weight:bold" title="Pro Exclusive Patch (AbyssMind Pro)">PRO</span>' : '';
+        const proBadge = patchAnalysis.isAdvanced ? '<span class="cat-badge shrink-0 mr-4" style="background:color-mix(in srgb,var(--accent-red) 20%,transparent);border-color:var(--accent-red);color:var(--accent-red);font-weight:bold" title="Pro Exclusive Patch (AbyssMind Pro)">PRO</span>' : '';
 
-        let htmlContent = `<span class=\"patch-name-text text-ellipsis\" style=\"font-weight:${isGridView ? 'bold' : 'normal'}\">${starPrefix}${proBadge}${labelText}</span>`;
+        let htmlContent = `<span class="patch-name-text text-ellipsis" style="font-weight:${isGridView ? 'bold' : 'normal'}">${starPrefix}${proBadge}${labelText}</span>`;
         if (!isGridView && patch.meta && patch.meta.category) {
-            htmlContent += ` <span class=\"cat-badge shrink-0 mr-6\">${patch.meta.category}</span>`;
+            htmlContent += ` <span class="cat-badge shrink-0 mr-6">${patch.meta.category}</span>`;
         }
 
-        htmlContent += '<div class=\"patch-actions-group flex-row gap-3 items-center ml-auto shrink-0\">';
-        htmlContent += '<button class=\"patch-action-btn primary load-btn\" title=\"Load patch to editor\">▶</button>';
+        htmlContent += '<div class="patch-actions-group flex-row gap-3 items-center ml-auto shrink-0">';
+        htmlContent += '<button class="patch-action-btn primary load-btn" title="Load patch to editor">▶</button>';
         if (!isFactory) {
             if (!isGridView) {
-                htmlContent += '<button class=\"patch-action-btn secondary rename-btn\" title=\"Rename patch\">✏️</button>';
+                htmlContent += `<button class="patch-action-btn secondary rename-btn" title="Rename patch" aria-label="Rename patch">${editIcon}</button>`;
             }
-            htmlContent += '<button class=\"patch-action-btn teal paste-btn\" title=\"Paste SysEx to this patch\">📋</button>';
+            htmlContent += `<button class="patch-action-btn teal paste-btn" title="Paste SysEx to this patch" aria-label="Paste SysEx to this patch">${clipIcon}</button>`;
         }
-        htmlContent += '<button class=\"patch-action-btn dim menu-btn\" title=\"More options\">⋮</button>';
-        htmlContent += '</div>';
+        htmlContent += '<button class="patch-action-btn dim menu-btn" title="More options">⋮</button></div>';
 
         el.innerHTML = htmlContent;
         el.classList.add('browser-list-item');
@@ -117,13 +118,12 @@ function renderPatchesForBank(bankName, searchTerm) {
         el.addEventListener('dragstart', (e) => {
             e.dataTransfer.setData('text/plain', JSON.stringify({ source: 'local', bank: bankName, index: patchIdx }));
         });
-
         el.addEventListener('dragover', (e) => e.preventDefault());
         el.addEventListener('drop', (e) => {
             e.preventDefault();
-            if (isFactory) {alert('No está permitido modificar bancos de fábrica.'); return;}
+            if (isFactory) { alert('No está permitido modificar bancos de fábrica.'); return; }
             const dragData = JSON.parse(e.dataTransfer.getData('text/plain'));
-            swapPresets(dragData, { source: 'local', bank: bankName, index: patchIdx });
+            window.swapPresets(dragData, { source: 'local', bank: bankName, index: patchIdx });
         });
 
         el.addEventListener('click', (e) => {
@@ -135,31 +135,31 @@ function renderPatchesForBank(bankName, searchTerm) {
             if (loadBtn) {
                 window.currentActiveBank = bankName;
                 window.currentActivePatchIndex = patchIdx;
-                document.querySelectorAll('#browser-patches-grid .patch-item').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('#browser-patches-grid .patch-item').forEach((p) => p.classList.remove('active'));
                 el.classList.add('active');
 
                 if (patch && patch.unpackedBytes && typeof window.triggerMidiDump === 'function') {
                     window.triggerMidiDump(patch);
                     const lcdText = document.getElementById('lcd-text');
                     if (lcdText) {
-                        lcdText.innerHTML = `<span class=\"lcd-label\">LOADED FROM LIBRARY</span><br><strong>${escapeHtml(patch.name).toUpperCase()}</strong>`;
+                        lcdText.innerHTML = `<span class="lcd-label">LOADED FROM LIBRARY</span><br><strong>${escapeHtml(patch.name).toUpperCase()}</strong>`;
                     }
                     const modal = document.getElementById('browser-modal-backdrop');
-                    if (modal) {modal.style.display = 'none';}
+                    if (modal) { modal.style.display = 'none'; }
                 }
             } else if (renameBtn) {
-                if (isFactory) {return alert('No está permitido renombrar presets de fábrica.');}
+                if (isFactory) { return alert('No está permitido renombrar presets de fábrica.'); }
                 window.showRenameModal(patch, (newName) => {
                     patch.name = newName;
-                    if (!patch.unpackedBytes) {patch.unpackedBytes = new Uint8Array(242);}
+                    if (!patch.unpackedBytes) { patch.unpackedBytes = new Uint8Array(242); }
                     for (let k = 0; k < 16; k++) {
                         patch.unpackedBytes[223 + k] = k < patch.name.length ? patch.name.charCodeAt(k) : 0x20;
                     }
                     renderPatchesForBank(window.currentActiveBank);
-                    if (typeof window._saveUserBanksToStorage === 'function') {window._saveUserBanksToStorage();}
+                    if (typeof window._saveUserBanksToStorage === 'function') { window._saveUserBanksToStorage(); }
                 });
             } else if (pasteBtn) {
-                if (isFactory) {return alert('No está permitido pegar en bancos de fábrica.');}
+                if (isFactory) { return alert('No está permitido pegar en bancos de fábrica.'); }
                 if (typeof window.pasteSysexFromClipboard === 'function') {
                     window.pasteSysexFromClipboard(bankName, patchIdx);
                 }
@@ -180,52 +180,9 @@ function renderPatchesForBank(bankName, searchTerm) {
 
     if (visibleCount === 0 && (searchFilter || categoryFilter)) {
         // Fase 3 (§4.1): searchTerm es entrada de usuario → escapar antes de innerHTML
-        const emptyMsg = searchFilter ? 'No patches match \"' + escapeHtml(searchTerm) + '\"' : 'No patches in this category';
-        grid.innerHTML = '<div class=\"empty-state-msg\">🔍 ' + emptyMsg + '</div>';
+        const emptyMsg = searchFilter ? 'No patches match "' + escapeHtml(searchTerm) + '"' : 'No patches in this category';
+        const searchIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>';
+        grid.innerHTML = `<div class="empty-state-msg">${searchIcon} ${emptyMsg}</div>`;
     }
 }
 window.renderPatchesForBank = renderPatchesForBank;
-
-// ── Preset Swap (drag & drop) ──
-function swapPresets(src, dest) {
-    let srcPatch, destPatch;
-
-    if (src.source === 'hw') { srcPatch = hardwareBanks[src.bank][src.index]; }
-    else { srcPatch = loadedBanks[src.bank][src.index]; }
-
-    if (dest.source === 'hw') { destPatch = hardwareBanks[dest.bank][dest.index]; }
-    else { destPatch = loadedBanks[dest.bank][dest.index]; }
-
-    const tempBytes = new Uint8Array(destPatch.unpackedBytes);
-    const tempName = destPatch.name;
-
-    destPatch.unpackedBytes = new Uint8Array(srcPatch.unpackedBytes);
-    destPatch.name = srcPatch.name;
-
-    srcPatch.unpackedBytes = tempBytes;
-    srcPatch.name = tempName;
-
-    renderHardwarePatches();
-    renderPatchesForBank(window.currentActiveBank);
-    if (src.source !== 'hw' || dest.source !== 'hw') {
-        if (typeof window._saveUserBanksToStorage === 'function') {window._saveUserBanksToStorage();}
-    }
-}
-window.swapPresets = swapPresets;
-
-// ── Patch Navigation ──
-function navigatePatch(direction) {
-    const bank = loadedBanks[window.currentActiveBank];
-    if (!bank) {return;}
-    let newIdx = window.currentActivePatchIndex + direction;
-    if (newIdx < 0) {newIdx = 127;}
-    if (newIdx > 127) {newIdx = 0;}
-    window.currentActivePatchIndex = newIdx;
-    const patch = bank[newIdx];
-    if (patch && patch.unpackedBytes) {
-        if (typeof window.triggerMidiDump === 'function') {window.triggerMidiDump(patch);}
-        const items = document.querySelectorAll('#browser-patches-grid .patch-item');
-        items.forEach((el, i) => el.classList.toggle('active', i === newIdx));
-    }
-}
-window.navigatePatch = navigatePatch;

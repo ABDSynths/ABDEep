@@ -1,19 +1,35 @@
 @import url('css/colors.css');
+@import url('css/colors_themes.css');
+@import url('css/colors_light.css');
+@import url('css/colors_modules.css');
+@import url('css/colors_canvas.css');
+@import url('css/colors_dump.css');
 @import url('css/vars.css');
 @import url('css/base.css');
 @import url('css/utilities.css');
 @import url('css/buttons.css');
 @import url('css/modals.css');
 @import url('css/controls.css');
+@import url('css/controls_leds.css');
 @import url('css/navbar.css');
 @import url('css/manager.css');
 @import url('css/sysex_monitor.css');
+@import url('css/sysex_monitor_zoom.css');
 @import url('css/live-sysex-inspector.css');
+@import url('css/live-sysex-inspector-panels.css');
+@import url('css/live-sysex-inspector-diff.css');
 @import url('css/programmer.css');
 @import url('css/performance.css');
 @import url('css/keyboard.css');
 @import url('css/panel_edit.css');
+@import url('css/panel_edit_controls.css');
 @import url('css/modmatrix.css');
+@import url('css/modmatrix_canvas.css');
+@import url('css/calibration_lab_sidepane.css');
+@import url('css/calibration_lab_workflow.css');
+@import url('css/calibration_lab_cards.css');
+@import url('css/calibration_lab_drawer.css');
+@import url('css/calibration_lab_live.css');
 @import url('css/calibration_lab.css');
 
 /* Distribución de controles en fila dentro de los módulos */

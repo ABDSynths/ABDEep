@@ -4,15 +4,31 @@
  * @purpose_en Oscilloscope core: colors, trigger, toolbar update.
  */
 
+function _scopeTok(k) {
+    return typeof window.getThemeToken === 'function' ? window.getThemeToken(k) : 'var(' + k + ')';
+}
+
+function _makeScopeScheme(prefix, name) {
+    return {
+        name: name,
+        get waveform() { return _scopeTok(prefix + '-wave'); },
+        get grid()     { return _scopeTok(prefix + '-grid'); },
+        get center()   { return _scopeTok(prefix + '-center'); },
+        get text()     { return _scopeTok(prefix + '-text'); },
+        get glow()     { return _scopeTok(prefix + '-glow'); },
+        get trigger()  { return _scopeTok(prefix + '-trigger'); },
+    };
+}
+
 /**
  * SCOPE_COLORS — 4 color schemes for the oscilloscope display.
  * Each scheme: { waveform, grid, center, text, glow, trigger, name }
  */
 window.SCOPE_COLORS = [
-    { waveform: '#ff9900',  grid: 'rgba(255,153,0,0.03)',  center: 'rgba(255,153,0,0.08)',  text: 'rgba(255,153,0,0.4)',  glow: '#ff9900',  trigger: 'rgba(255,153,0,0.15)', name: 'Brand' },
-    { waveform: '#00ff66',  grid: 'rgba(0,255,102,0.03)',  center: 'rgba(0,255,102,0.08)',  text: 'rgba(0,255,102,0.4)',  glow: '#00ff66',  trigger: 'rgba(0,255,102,0.15)', name: 'CRT Green' },
-    { waveform: '#00ccff',  grid: 'rgba(0,204,255,0.03)',  center: 'rgba(0,204,255,0.08)',  text: 'rgba(0,204,255,0.4)',  glow: '#00ccff',  trigger: 'rgba(0,204,255,0.15)', name: 'Blue' },
-    { waveform: '#ffb000',  grid: 'rgba(255,176,0,0.03)',  center: 'rgba(255,176,0,0.08)',  text: 'rgba(255,176,0,0.4)',  glow: '#ffb000',  trigger: 'rgba(255,176,0,0.15)', name: 'Amber' },
+    _makeScopeScheme('--scope-mode0', 'Brand'),
+    _makeScopeScheme('--scope-mode1', 'CRT Green'),
+    _makeScopeScheme('--scope-mode2', 'Blue'),
+    _makeScopeScheme('--scope-mode3', 'Amber'),
 ];
 
 /**
@@ -91,7 +107,7 @@ window._updateScopeToolbar = function() {
         const vMode = state._scopeViewMode || 0;
         viewBtn.textContent = window.SCOPE_VIEW_LABELS[vMode];
         viewBtn.title = 'View: ' + window.SCOPE_VIEW_NAMES[vMode];
-        viewBtn.style.color = vMode === 0 ? 'var(--accent-green,#00ffcc)' :
-            vMode === 1 ? 'var(--accent-blue,#00ccff)' : 'var(--accent-pink,#ff66aa)';
+        viewBtn.style.color = vMode === 0 ? 'var(--accent-teal)' :
+            vMode === 1 ? 'var(--accent-blue)' : 'var(--accent-pink)';
     }
 };

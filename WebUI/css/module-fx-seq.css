@@ -1,0 +1,177 @@
+/* Bypass message */
+.fx-bypass-msg {
+    color: var(--text-faint);
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    text-transform: uppercase;
+}
+
+/* Knob label colors */
+.txt-fx-label-cyan  { color: var(--accent-blue); }
+.txt-fx-label-orange { color: var(--fx-rack-orange); }
+
+/* ── SEQUENCER STEPS ── */
+.seq-step-wrap {
+    position: relative;
+    cursor: ns-resize;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    background: var(--bg-header);
+    border-radius: 1px;
+    transition: box-shadow 0.12s ease, outline 0.12s ease;
+}
+
+.seq-zero-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 50%;
+    height: 1px;
+    background: var(--surface-glass);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.seq-fill-bar {
+    width: 100%;
+    position: absolute;
+    bottom: 50%;
+    height: 0%;
+    background: var(--accent-pink);
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+.seq-skip-badge {
+    position: absolute;
+    top: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 6px;
+    font-weight: bold;
+    color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+    padding: 0 2px;
+    border-radius: 1px;
+    display: none;
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+}
+
+.seq-skip-badge.visible {
+    display: block;
+}
+
+.seq-num-label {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 5px;
+    color: var(--text-faint);
+    pointer-events: none;
+    line-height: 1;
+}
+
+/* ── SEQUENCER EDITOR ── */
+.seq-editor-step {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    cursor: ns-resize;
+    position: relative;
+    background: var(--bg-deepest);
+    border-left: 1px solid var(--border-dim);
+    transition: box-shadow 0.12s ease, outline 0.12s ease;
+}
+
+.seq-step-num {
+    font-size: var(--text-xs);
+    font-weight: bold;
+    color: var(--text-secondary);
+    background: var(--bg-header);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 2px 4px 0 4px;
+    min-width: 20px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.seq-step-raw {
+    font-size: 7px;
+    font-weight: normal;
+    color: var(--text-faint);
+    text-align: center;
+    line-height: 1;
+    margin-bottom: 3px;
+}
+
+.seq-step-bar-container {
+    width: 15px;
+    height: 85px;
+    background: var(--bg-header);
+    position: relative;
+    border-radius: 1px;
+}
+
+.seq-step-zero-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 50%;
+    height: 1px;
+    background: var(--border-subtle);
+    z-index: 1;
+}
+
+.seq-step-fill-bar {
+    width: 100%;
+    position: absolute;
+    background: var(--brand-accent);
+    bottom: 50%;
+    height: 0%;
+}
+
+.seq-lcd-value {
+    font-size: 15px;
+    color: var(--accent-pink);
+}
+
+/* ── SEQUENCER STEP VISUAL STATES ── */
+.seq-step-wrap.is-inactive {
+    opacity: 0.3;
+}
+.seq-step-wrap.is-active {
+    opacity: 1;
+}
+.seq-num-label.is-inactive {
+    color: var(--text-dim);
+    opacity: 0.3;
+}
+.seq-num-label.is-active {
+    color: var(--text-faint);
+    opacity: 1;
+}
+.seq-fill-bar.is-skip {
+    background: transparent;
+    border-top: 1px dashed var(--color-danger);
+}
+.seq-fill-bar.is-positive {
+    background: var(--accent-pink);
+    border-top: none;
+}
+.seq-fill-bar.is-negative {
+    background: color-mix(in srgb, var(--accent-pink) 40%, var(--bg-deepest));
+    border-top: none;
+}
+.seq-step-wrap.row-2 {
+    grid-row: 2;
+}
+

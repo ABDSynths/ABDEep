@@ -106,38 +106,41 @@ bool AudioABRecorder::isRunning() const noexcept
 // ---- File I/O and analysis helpers ----
 
 bool AudioABRecorder::writeWav(const juce::File& file, const juce::AudioBuffer<float>& buffer,
-                                double sampleRate, int bitDepth)
+                                double sampleRateHz, int bitDepth)
 {
     file.deleteFile();
 
-    std::unique_ptr<juce::FileOutputStream> fileStream(file.createOutputStream());
+    std::unique_ptr<juce::OutputStream> fileStream(file.createOutputStream());
     if (fileStream == nullptr)
         return false;
 
     juce::WavAudioFormat wavFormat;
-    std::unique_ptr<juce::AudioFormatWriter> writer(wavFormat.createWriterFor(
-        fileStream.get(), sampleRate, buffer.getNumChannels(), bitDepth, {}, 0
-    ));
+    const auto options = juce::AudioFormatWriterOptions()
+                             .withSampleRate(sampleRateHz)
+                             .withNumChannels(buffer.getNumChannels())
+                             .withBitsPerSample(bitDepth);
+
+    std::unique_ptr<juce::AudioFormatWriter> writer = wavFormat.createWriterFor(fileStream, options);
 
     if (writer == nullptr)
         return false;
 
-    fileStream.release(); // writer now owns the stream
+    // On success the writer took ownership of the stream (fileStream is now null).
     return writer->writeFromAudioSampleBuffer(buffer, 0, buffer.getNumSamples());
 }
 
 AudioABTakeInfo AudioABRecorder::buildTakeInfo(const juce::String& kind,
                                                 const juce::File& wavFile,
                                                 const juce::AudioBuffer<float>& buffer,
-                                                double sampleRate) const
+                                                double sampleRateHz) const
 {
     AudioABTakeInfo info;
     info.kind = kind;
     info.wavFile = wavFile;
     info.numSamples = buffer.getNumSamples();
-    info.sampleRate = sampleRate;
+    info.sampleRate = sampleRateHz;
     info.numChannels = buffer.getNumChannels();
-    info.durationSec = (double)info.numSamples / sampleRate;
+    info.durationSec = (double)info.numSamples / sampleRateHz;
 
     // Compute peak and RMS across all channels
     float peak = 0.0f;

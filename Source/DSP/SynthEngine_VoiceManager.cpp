@@ -118,6 +118,7 @@ namespace ABD
     {
         if (slotIndex < 0 || slotIndex >= kNumVoices) return;
         voiceAlloc.commitAllocation(slotIndex, midiNote);
+        lastAllocatedVoiceIndex = slotIndex;
         
         // Actualizar la StealHint correspondiente para reflejar el nuevo estado
         abd::synth::StealHint& h = stealHints[static_cast<size_t>(slotIndex)];

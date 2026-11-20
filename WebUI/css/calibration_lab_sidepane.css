@@ -1,0 +1,175 @@
+/* ── Sprint 3: Side pane + Bank Run + Workflow ──────────────────── */
+
+/* Side pane (right column) */
+.cal-side-pane {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Header actions (export buttons) */
+.cal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+}
+
+.cal-export-feedback {
+  font-size: 10px;
+  color: var(--accent-green);
+  white-space: nowrap;
+}
+
+/* Bank Run section */
+.cal-run-section {
+  border: 1px solid var(--border-dim);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cal-run-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-header);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cal-run-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-secondary);
+}
+
+.cal-run-toggle-icon {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.cal-run-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-dim);
+  background: var(--bg-surface);
+}
+
+.cal-run-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-run-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+/* Bank Run list */
+.cal-run-list-mount {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-run-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 6px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.cal-run-list-title {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cal-run-progress {
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--text-secondary);
+}
+
+.cal-run-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.cal-run-empty {
+  padding: 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.cal-run-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  transition: background 0.1s;
+}
+
+.cal-run-item:hover {
+  background: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+}
+
+.cal-run-item.is-current {
+  background: color-mix(in srgb, var(--brand-accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--brand-accent) 40%, transparent);
+}
+
+.cal-run-item.is-critical-item {
+  border-left: 2px solid var(--color-warning);
+}
+
+.cal-run-idx {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  width: 18px;
+  flex-shrink: 0;
+}
+
+.cal-run-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cal-run-item-name {
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-run-item-bank {
+  font-size: 9px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

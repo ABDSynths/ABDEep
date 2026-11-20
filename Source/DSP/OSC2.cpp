@@ -45,7 +45,9 @@ float OSC2::nextSample()
         return 0.0f;
 
     // --- Phase advance ---
-    double modHz = (pitchModValue == 0.0f) ? baseFrequency : (baseFrequency * std::pow(2.0, pitchModValue / 12.0));
+    double modHz = (pitchModValue == 0.0f)
+        ? baseFrequency
+        : (baseFrequency * static_cast<double>(DSP::fastExp2(pitchModValue * (1.0f / 12.0f))));
     if (!std::isfinite(modHz))
         modHz = baseFrequency;
     double dt = std::clamp(modHz / currentSampleRate, 0.0, 0.49);

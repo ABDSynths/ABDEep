@@ -77,6 +77,11 @@ const ID_TABLES = [
     que: 'el mapeo de la caché de edición',
   },
   {
+    fichero: 'WebUI/js/edit_cache_mapper_data_fx.js',
+    re: /param:\s*['"]([a-z][a-z0-9_]*)['"]/g,
+    que: 'el mapeo de la caché de edición (FX y Mod Matrix)',
+  },
+  {
     fichero: 'WebUI/js/script_randomizer.js',
     re: /^\s*['"]([a-z][a-z0-9_]*)['"]\s*:\s*[-0-9.]+/gm,
     que: 'los patches aleatorios',

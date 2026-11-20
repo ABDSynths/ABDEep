@@ -11,10 +11,10 @@ window._getCalibrationLabTemplate = function() {
           <div class="modal-header">
             <h2>Calibration Lab</h2>
             <div class="cal-header-actions">
-              <button id="cal-export-json-btn" class="manager-btn" type="button" title="Export session as JSON">📄 JSON</button>
-              <button id="cal-export-csv-btn" class="manager-btn" type="button" title="Export run as CSV">📊 CSV</button>
-              <button id="cal-export-pdf-btn" class="manager-btn" type="button" title="Export report as PDF">📑 PDF</button>
-              <button id="cal-export-syx-btn" class="manager-btn" type="button" title="Export current patch .syx">💾 .SYX</button>
+              <button id="cal-export-json-btn" class="manager-btn" type="button" title="Export session as JSON"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></svg> JSON</button>
+              <button id="cal-export-csv-btn" class="manager-btn" type="button" title="Export run as CSV"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2" width="12" height="12" rx="1"/><line x1="5" y1="11" x2="5" y2="8"/><line x1="8" y1="11" x2="8" y2="5"/><line x1="11" y1="11" x2="11" y2="7"/></svg> CSV</button>
+              <button id="cal-export-pdf-btn" class="manager-btn" type="button" title="Export report as PDF"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 2h5l3 3v9H4z"/><line x1="6" y1="8" x2="10" y2="8"/><line x1="6" y1="11" x2="10" y2="11"/></svg> PDF</button>
+              <button id="cal-export-syx-btn" class="manager-btn" type="button" title="Export current patch .syx"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2h8l2 2v10H3z"/><rect x="5" y="9" width="6" height="5"/><line x1="6" y1="2" x2="6" y2="5"/></svg> .SYX</button>
               <span id="cal-export-feedback" class="cal-export-feedback"></span>
             </div>
             <div class="close-btn" id="cal-close-btn">&times;</div>
@@ -84,7 +84,7 @@ window._getCalibrationLabTemplate = function() {
               <!-- CL-08: Stratified Bank Run -->
               <div class="cal-run-section">
                 <div class="cal-run-header" id="cal-run-toggle">
-                  <span class="cal-run-title">⚙ Stratified Bank Run</span>
+                  <span class="cal-run-title"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg> Stratified Bank Run</span>
                   <span class="cal-run-toggle-icon" id="cal-run-icon">▶</span>
                 </div>
                 <div id="cal-run-controls" class="cal-run-controls hidden">

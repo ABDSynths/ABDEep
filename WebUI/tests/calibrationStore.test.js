@@ -10,9 +10,12 @@ import '../js/calibration_store_data.js';
 import '../js/calibration_store_utils.js';
 import '../js/calibration_store_normalize.js';
 import '../js/calibration_store_validation.js';
+import '../js/calibration_store_selectors_validation.js';
 import '../js/calibration_store_selectors.js';
 import '../js/calibration_store_selectors_bank.js';
+import '../js/calibration_store_actions_workflow.js';
 import '../js/calibration_store_actions.js';
+import '../js/calibration_store_setters.js';
 import '../js/calibration_store.js';
 
 describe('Calibration Store', () => {

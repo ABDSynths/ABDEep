@@ -38,6 +38,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // roundtrip_equality.js y registry.gen.js son UMD para seguir cargandose como
 // scripts clasicos en el navegador, asi que no pueden usar `export`: al
 // importarlos publican su API en globalThis (con type:module ya no hay `this`).
+import '../WebUI/js/roundtrip_equality_codec.js';
+import '../WebUI/js/roundtrip_equality_levels.js';
+import '../WebUI/js/roundtrip_equality_fuzz.js';
 import '../WebUI/js/roundtrip_equality.js';
 import '../WebUI/js/registry.gen.js';
 

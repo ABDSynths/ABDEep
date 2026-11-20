@@ -48,7 +48,7 @@ referencia del byte**, que es lo que el equipo acepta y acepta de vuelta.
 
 | # | Dónde | Qué dice |
 |---|---|---|
-| 1 | `Source/DSP/ModulationMatrix.h` (motor) | enum `ModSource` (23 códigos, 0–22) y `ModDestination` (46 entradas, tope `kMaxDestinations = 82`) con los 8 destinos FX en 74–81 |
+| 1 | `Source/DSP/ModulationMatrix.h` (motor) | enum `ModSource` (23 códigos, 0–22) y `ModDestination` (con miembros explícitos en `0..89`, tope `kMaxDestinations = 90`), incluyendo curvas y tasas de envolvente (`36..55`), `kVcaEnvDepth` (`58`), `kUnisonDetune` (`64`), los 8 destinos FX en `74..81` y `kModDepth1..kModDepth8` (`82..89`) |
 | 2 | `WebUI/js/modmatrix_data.js` (vista) | **23 fuentes (0–22)** y **130 destinos (0–129)**: síntesis en 0–69, `Mod 1..8 Depth` en 70–77, `FX 1..4 Param 1..12` en 78–125 y `FX 1..4 Level` en 126–129 |
 | 3 | `WebUI/js/components/mod-matrix-canvas_data.js` (vista de grafos) | Delega perezosamente en `MOD_SOURCES` (0–22) y `FULL_MOD_DESTINATIONS` (0–129) con clasificación de colores sincronizada 1:1 |
 | 4 | `docs/sysex_format.md` + `SynthEngine_Parameters.cpp` | bytes 93–116; fuente 0–22, destino 0–129, profundidad bipolar (centro 128); `mapHwSourceToModSource` y `mapHwDestToModDestination` alineados al byte real |
@@ -63,7 +63,7 @@ byte crudo a su propio enum (`SynthEngine_Parameters.cpp`, `setRoute` con
 queda más remedio que numerarlo con el manual. Ya lo está: `ModDestination` tiene
 **46 entradas declaradas en 0..81 con tope kMaxDestinations = 82**, cubriendo síntesis,
 arpegiador/secuenciador (71-72) y los ocho destinos FX en 74-81 (`Fx 1..4 Parameters` y
-`Fx 1..4 Level`). Los destinos 0–81 (46 índices) los cubre el motor,
+`Fx 1..4 Level`). Los destinos 0–89 (89 índices) los cubre el motor,
 y la medición de este mismo run lo confirma contando los códigos que el enum
 declara en vez de restar longitudes.
 
@@ -141,10 +141,15 @@ entero.
        - `70..77`: `Mod 1..8 Depth (70..77)`
        - `78..125`: `FX 1..4 Param 1..12 (78..89, 90..101, 102..113, 114..125)`
        - `126..129`: `FX 1..4 Level (126..129)`
-2. **Soporte DSP de destinos compuestos en `SynthVoice_Pitch.cpp` y `SynthVoice_Process.cpp`:**
-   - `hwDest 9` (`OSC 1+2 Pitch`) modula simultáneamente OSC 1 y OSC 2.
-   - `hwDest 12` (`OSC 1 PM Dep`) y `hwDest 15` (`OSC 2 PM Dep`) modulan la profundidad de PM dedicada de OSC 1 y OSC 2.
-   - `hwDest 21..28` (`Env Rates`, `All Attack`, `All Decay`, `All Sus`, `All Rel`, `Env1..3 Rates`) modulan las etapas y tasas de las envolventes 1..3.
+2. **Soporte DSP de destinos compuestos y meta-modulación en `ModulationMatrix.cpp`, `SynthVoice_Pitch.cpp`, `SynthVoice_Filter.cpp`, `SynthVoice_VCA.cpp` y `SynthVoice_Process.cpp`:**
+   - `hwSrc 16` (`LFO 1 (Fade)`) y `hwSrc 17` (`LFO 2 (Fade)`) exponen la ganancia de rampa de fade-in (`LfoAnalog::getFadeGain()`, `0.0 -> 1.0`).
+   - `hwSrc 19` (`Uni Voice`) y `hwSrc 20..22` (`CC X 115`, `CC Y 116`, `CC Z 117`) están cableados en `SynthEngine_MIDI.cpp` y `SynthEngine.cpp`.
+   - `hwDest 9` (`OSC 1+2 Pitch`) se mapea a `ModDestination::kOscBothPitch` y modula simultáneamente OSC 1 y OSC 2; `hwDest 10` (`OSC 1 Pitch`) modula exclusivamente OSC 1.
+   - `hwDest 12` (`OSC 1 PM Dep`), `hwDest 15` (`OSC 2 PM Dep`), `hwDest 16` (`Porta Time`) y `hwDest 64` (`Uni Detune`) modulan sus respectivos parámetros en `SynthVoice_Pitch.cpp`.
+   - `hwDest 17` (`VCF Freq`) aplica la pendiente medida en HIL (`vcfCutoffMod * 0.83f` en unidades de fader OTA).
+   - `hwDest 21..31` (`Env Rates`, `All Attack..Rel`, `Env1..3 Rates`, `Env1..3 Curves`) y `36..39`, `44..47`, `52..55` (curvas individuales de Env 1..3) tienen miembros explícitos en `ModDestination` (`36..62`) sin colisión con `21..31` (`kLfo2Rate..kEnv2Release`).
+   - `hwDest 58` (`VCA EnvDep`) modula `effectiveVcaEnvDepth` en `SynthVoice_VCA.cpp`.
+   - `hwDest 70..77` (`Mod 1..8 Depth`) se mapean a `ModDestination::kModDepth1..kModDepth8` (`82..89`) y modulan dinámicamente la profundidad efectiva de los slots `1..8` dentro de `ModulationMatrix::getModulationValue` (con guardia `isMetaDest` anti-recursión).
 3. **Normalización contextual de los 35 efectos del DeepMind 12 (`PatchByteCodec.h` y `browser_mapper.js`):**
    - Los bytes `167..217` (12 parámetros × 4 slots) se normalizan usando `fxParamHardwareMax(fxType, paramIndex)` según el ID real `1..35` de `FXSlot_Factory.cpp` (`RackAmp = 7`, `MoodFilter = 8`, `Phaser = 9`, `Chorus = 10`, `Flanger = 11`, `ModDlyRev = 12`, `Delay = 13`, `3TapDelay = 14`, `4TapDelay = 15`, `RotarySpkr = 16`, `Chorus-D = 17`, `Enhancer = 18`, `EdisonEX1 = 19`, `AutoPan = 20`, `T-RayDelay = 21`, `tcDeepRvrb = 22`, `FlangVerb = 23`, `ChorusVerb = 24`, `DelayVerb = 25`, `ChamberRev = 26`, `RoomRev = 27`, `VintageRev = 28`, `DualPitch = 29`, `MidasEQ = 30`, `FairComp = 31`, `MulBndDist = 32`, `NoiseGate = 33`, `DecimDelay = 34`, `VintagePitch = 35`).
    - Los taps de ganancia inactivos en modos en serie (`!isHardwareSlotGainActive(fxRouting, slot)` en `FXEngine.cpp`) se fuerzan a `1.0f` para que los presets con `fx1_gain = 0` en `M-1` (`Blue Dolphin BC`, `Chord Play RD`, `Robbie2 RBr`) pasen señal íntegra hacia el siguiente slot.

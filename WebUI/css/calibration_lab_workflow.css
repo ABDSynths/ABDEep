@@ -1,0 +1,174 @@
+
+.cal-run-status-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+  width: 16px;
+  text-align: center;
+}
+.cal-status-pass   { color: var(--accent-green); }
+.cal-status-review { color: var(--color-info); }
+.cal-status-fail   { color: var(--color-warning); }
+.cal-status-skip   { color: var(--text-dim); }
+
+/* Workflow drawer */
+.cal-workflow-mount {
+  flex-shrink: 0;
+}
+
+.cal-workflow-drawer {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-header);
+}
+
+.cal-workflow-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.cal-workflow-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.cal-workflow-progress {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.cal-workflow-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.cal-workflow-patch-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-workflow-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.cal-workflow-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.cal-workflow-label { color: var(--text-dim); }
+.cal-workflow-value { color: var(--text-primary); font-weight: 600; }
+
+.cal-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cal-workflow-nav {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+}
+
+/* ── End Sprint 3 ───────────────────────────────────────────────── */
+
+.cal-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius, 10px);
+  min-height: 420px;
+}
+
+.cal-header,
+.cal-toolbar,
+.cal-status-row,
+.cal-tabs,
+.cal-filters,
+.cal-inline,
+.cal-grid-2 {
+  display: flex;
+  align-items: center;
+}
+
+.cal-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cal-title {
+  margin: 0;
+  font-size: var(--text-lg, 14px);
+}
+
+.cal-subtitle {
+  font-size: var(--text-xs, 10px);
+  color: var(--text-dim);
+}
+
+.cal-toolbar,
+.cal-filters,
+.cal-inline,
+.cal-tabs {
+  gap: 8px;
+}
+
+.cal-filters {
+  flex-wrap: wrap;
+}
+
+.cal-status {
+  font-size: var(--text-xs, 10px);
+  color: var(--text-dim);
+}
+
+.cal-tab {
+  background: var(--bg-header);
+  border: 1px solid var(--border-dim);
+  color: var(--text-dim);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: var(--text-xs, 10px);
+  cursor: pointer;
+}
+
+.cal-tab.active {
+  color: var(--brand-accent);
+  border-color: var(--brand-accent);
+  background: color-mix(in srgb, var(--brand-accent) 18%, transparent);
+}
+
+.cal-panel {
+  min-height: 280px;
+}
+
+.cal-grid-2 {
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.cal-grid-2 > div {
+  flex: 1;
+  min-width: 0;
+}

@@ -101,8 +101,9 @@ function renderSummaryCards(store) {
       + '</div>';
   }).join('');
 
+  const warnIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 2L1.5 13.5h13z"/><line x1="8" y1="6.5" x2="8" y2="9.5"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor"/></svg>';
   const warningHtml = hasCritical
-    ? '<div class="cal-critical-warning">⚠ '
+    ? '<div class="cal-critical-warning">' + warnIcon + ' '
       + summary.criticalWarnings.length + ' critical contract warning' + (summary.criticalWarnings.length > 1 ? 's' : '') + ': '
       + summary.criticalWarnings.map(function (w) {
           return '<span class="cal-critical-param" title="offset ' + w.offset + '">' + escapeHtml(w.paramId) + '</span>';

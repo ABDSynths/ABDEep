@@ -45,8 +45,8 @@ struct CalibrationSpec
 
         struct
         {
-            float minHz         = 10.0f;    // SynthVoice.cpp:610 — hard floor
-            float maxHz         = 10000.0f; // SynthVoice.cpp:610 — hard ceiling
+            float minHz         = 38.6f;    // Juno-6 continuous HPF — suelo del hardware
+            float maxHz         = 2383.1f;  // techo medido en HW (raw 255, ajuste 1 polo sobre Welch); antes 2785.0
             float modScaleHz    = 500.0f;   // SynthVoice.cpp:610 — mod matrix depth -> Hz
             float bassBoostGain = 1.0f;     // JunoHPF.h:140 — default bass boost gain
         } hpf;
@@ -59,8 +59,8 @@ struct CalibrationSpec
 
         struct
         {
-            float rateScale = 0.041f;  // magic number scale multiplier
-            float rateExp   = 7.3747f; // magic number exponent coefficient
+            float rateScale = 0.041f;   // magic number scale multiplier
+            float rateExp   = 7.374747f; // magic number exponent coefficient (matched to schemas/parameter-conversion.json)
         } lfo;
     } transfer;
 

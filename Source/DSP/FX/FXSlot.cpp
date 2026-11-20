@@ -73,7 +73,7 @@ namespace ABD
 
     void FXSlot::setGain(float newGain)
     {
-        gain = std::clamp(newGain, 0.0f, 1.0f);
+        gain = std::clamp(newGain, 0.0f, 1.5f);
     }
 
     void FXSlot::setMix(float newMix)
@@ -83,15 +83,15 @@ namespace ABD
 
     void FXSlot::process(juce::AudioBuffer<float>& buffer, int numSamples)
     {
-        if (!isActive())
+        if (!isActive() || numSamples <= 0)
             return;
         
         int numChannels = std::min(buffer.getNumChannels(), 2);
         if (numChannels == 0) return;
         
-        // Usar buffer pre-alocado (evita alocaciones en audio thread)
-        prepareBuffers(numChannels, numSamples);
-        wetBuffer.clear();
+        // Pre-alocar unicamente si prepare() no se llamo o si faltan canales
+        if (!buffersPrepared || wetBuffer.getNumChannels() < numChannels)
+            prepareBuffers(numChannels, std::max(numSamples, 4096));
         
         // `Fx N Parameters`: los parametros que el EFECTO declara modulables,
         // con la cantidad de la matriz. Va ANTES de procesar, porque el efecto
@@ -136,31 +136,56 @@ namespace ABD
             }
         }
         
-        const float* inL = buffer.getReadPointer(0);
-        const float* inR = (numChannels > 1) ? buffer.getReadPointer(1) : buffer.getReadPointer(0);
-        float* outL = wetBuffer.getWritePointer(0);
-        float* outR = (numChannels > 1) ? wetBuffer.getWritePointer(1) : wetBuffer.getWritePointer(0);
-        
-        // Procesar el efecto
-        effect->process(inL, inR, outL, outR, numSamples);
-        
-        // Aplicar ganancia y mezcla wet/dry
-        for (int ch = 0; ch < numChannels; ++ch)
-        {
-            const float* dry = buffer.getReadPointer(ch);
-            float* wet = wetBuffer.getWritePointer(ch);
-            float* out = buffer.getWritePointer(ch);
-            
-            for (int s = 0; s < numSamples; ++s)
-            {
-                // `Fx N Level` entra AQUI, y no antes, porque este es el punto
-                // donde el nivel se aplica de verdad. Va muestra a muestra, que
-                // es lo que hace que un LFO en la ganancia no de escalones: el
-                // mismo bucle que ya recorre el bloque, sin trabajo nuevo.
-                const float nivel = gain * (1.0f + (levelMod != nullptr ? levelMod[s] : 0.0f));
-                const float wetSample = std::isfinite(wet[s]) ? wet[s] : 0.0f;
+        // Aplicar ganancia y mezcla wet/dry.
+        // Delay (type 13) sigue la ley TC Electronic verificada en hardware DM12D:
+        // al 50% de Mix tanto Dry como Echo 1 mantienen ganancia unitaria (1.0x) (verificado en C3_DELAY_T25..T75),
+        // mientras que por encima de Mix=50 el Dry cae rápidamente (~ -9.3 dB en Mix=65,
+        // verificado con stage_diff en DIFF_S3_DELAY_N36/N60).
+        // Las reverbs TC Electronic (type 1..6, ej. HallRev en A007 con Mix=50, Gain=50) mantienen
+        // ganancia wet unitaria desde el centro (min(1, mix*2)) y atenuación cuadrática dry ((1-mix)^2),
+        // verificado con stage_diff en DIFF_S4_REVERB_N36/N60 (dryFeedthroughDb ~ -18.9 dB, wetToDryDb ~ +7.8 dB).
+        const bool isReverbMix    = (type >= 1 && type <= 6);
+        const bool unityCenterWet = (type == 13) || isReverbMix;
+        const float delayDryLin   = std::min(1.0f, (1.0f - mix) * 2.0f);
+        const float dryMixGain    = (type == 13) ? (delayDryLin * delayDryLin * delayDryLin)
+                                  : isReverbMix  ? ((1.0f - mix) * (1.0f - mix))
+                                                 : (1.0f - mix);
+        const float wetMixGain    = unityCenterWet ? std::min(1.0f, mix * 2.0f) : mix;
+        const float gainLin       = (gain > 1.0f) ? (1.0f + (gain - 1.0f) * 2.0f) : gain;
 
-                out[s] = dry[s] * (1.0f - mix) + wetSample * mix * std::max(0.0f, nivel);
+        const int maxChunk = std::max(1, wetBuffer.getNumSamples());
+        for (int offset = 0; offset < numSamples; offset += maxChunk)
+        {
+            const int chunkLen = std::min(maxChunk, numSamples - offset);
+            wetBuffer.clear(0, chunkLen);
+
+            const float* inL = buffer.getReadPointer(0, offset);
+            const float* inR = (numChannels > 1) ? buffer.getReadPointer(1, offset) : buffer.getReadPointer(0, offset);
+            float* outL = wetBuffer.getWritePointer(0);
+            float* outR = (numChannels > 1) ? wetBuffer.getWritePointer(1) : wetBuffer.getWritePointer(0);
+
+            effect->process(inL, inR, outL, outR, chunkLen);
+
+            const float* chunkLevelMod = (levelMod != nullptr && offset + chunkLen <= levelModSamples)
+                ? (levelMod + offset)
+                : nullptr;
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                const float* dry = buffer.getReadPointer(ch, offset);
+                float* wet = wetBuffer.getWritePointer(ch);
+                float* out = buffer.getWritePointer(ch, offset);
+
+                for (int s = 0; s < chunkLen; ++s)
+                {
+                    // `Fx N Level` entra AQUI, y no antes, porque este es el punto
+                    // donde el nivel se aplica de verdad. Va muestra a muestra, que
+                    // es lo que hace que un LFO en la ganancia no de escalones: el
+                    // mismo bucle que ya recorre el bloque, sin trabajo nuevo.
+                    const float nivel = gainLin * (1.0f + (chunkLevelMod != nullptr ? chunkLevelMod[s] : 0.0f));
+                    const float wetSample = std::isfinite(wet[s]) ? wet[s] : 0.0f;
+
+                    out[s] = (dry[s] * dryMixGain + wetSample * wetMixGain) * std::max(0.0f, nivel);
+                }
             }
         }
     }
@@ -178,18 +203,8 @@ namespace ABD
         // audio por algo que ya existe. El llamante garantiza que `level` tiene
         // al menos `numSamples` elementos, que es lo mismo que garantiza ya con
         // `setModulatorInput`.
-        (void)numSamples;
-
-        // `level` YA LLEVA la cantidad dentro: el motor escribe en el buffer lo
-        // que devuelve `getModulationValue`, que es fuente por profundidad. Por
-        // eso aqui no se multiplica otra vez por nada, y por eso el puntero a
-        // nullptr es el unico "no modular".
-        //
-        // Y POR QUE SON DOS CANTIDADES Y NO UNA. Porque `Fx N Level` y `Fx N
-        // Parameters` son DOS destinos: les puede llegar la modulacion de fuentes
-        // distintas, con profundidades distintas, y si un solo numero las
-        // atara. Un LFO en el nivel con un LFO en el feedback es el caso normal.
         levelMod = level;
+        levelModSamples = numSamples;
         paramMod = paramAmount;
     }
 

@@ -44,8 +44,9 @@
 
         ctx.clearRect(0, 0, w, h);
 
+        const tok = function(k) { return typeof window.getThemeToken === 'function' ? window.getThemeToken(k) : 'var(' + k + ')'; };
         // Grid lines
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.strokeStyle = tok('--canvas-grid-subtle');
         ctx.lineWidth = 1;
         for (let i = 0; i <= 4; i++) {
             const x = pad + (i / 4) * graphW;
@@ -56,7 +57,7 @@
 
         // Center line for bipolar
         if (bipolar) {
-            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.strokeStyle = tok('--canvas-axis-center');
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(pad, centerY);
@@ -65,7 +66,7 @@
         }
 
         // Diagonal reference
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.strokeStyle = tok('--canvas-grid-line');
         ctx.lineWidth = 1;
         ctx.setLineDash([2, 3]);
         ctx.beginPath();
@@ -75,7 +76,7 @@
         ctx.setLineDash([]);
 
         // Curve line
-        const brandColor = getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim() || '#ff9900';
+        const brandColor = tok('--brand-accent');
         ctx.strokeStyle = brandColor;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -138,7 +139,7 @@
         ctx.textAlign = 'start';
 
         // Axis labels
-        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillStyle = tok('--canvas-axis-label');
         ctx.font = '7px Share Tech Mono, monospace';
         if (bipolar) {
             ctx.fillText('-1', pad, pad + graphH + 7);
@@ -171,16 +172,16 @@
                     
                     ctx.beginPath();
                     ctx.arc(cx, cy, radius + 2, 0, Math.PI * 2);
-                    ctx.fillStyle = isSelected ? brandColor : 'rgba(255,255,255,0.5)';
+                    ctx.fillStyle = isSelected ? brandColor : tok('--canvas-node-muted');
                     ctx.fill();
                     
                     ctx.beginPath();
                     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-                    ctx.fillStyle = isEndpoint ? 'rgba(255,255,255,0.3)' : brandColor;
+                    ctx.fillStyle = isEndpoint ? tok('--canvas-axis-label') : brandColor;
                     ctx.fill();
                     
                     if (isEndpoint) {
-                        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                        ctx.strokeStyle = tok('--canvas-node-border');
                         ctx.lineWidth = 1;
                         ctx.beginPath();
                         ctx.moveTo(cx - 3, cy - 3); ctx.lineTo(cx + 3, cy + 3);

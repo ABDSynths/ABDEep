@@ -1,0 +1,174 @@
+
+.badge-red {
+    background: var(--fx-rack-red);
+    color: var(--text-on-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--fx-rack-red) 60%, transparent);
+}
+
+.badge-purple {
+    background: var(--fx-rack-purple);
+    color: var(--text-on-dark);
+}
+
+.badge-dark {
+    background: var(--bg-surface);
+    color: var(--text-dim);
+}
+
+.badge-active {
+    background: var(--border-dim);
+    color: var(--text-primary);
+}
+
+.badge-pill {
+    padding: 1px 3px;
+    border-radius: 2px;
+}
+
+/* Tiny buttons used in effect templates */
+.fx-btn-tiny {
+    font-size: 6px;
+    padding: 2px 4px;
+    border: none;
+    border-radius: var(--radius-xs);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.fx-mode-selector {
+    display: flex;
+    background: var(--bg-surface);
+    padding: 1px;
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xs);
+}
+
+.fx-btn-tiny.orange { background: var(--fx-rack-orange); color: var(--text-on-dark); }
+.fx-btn-tiny.dark   { background: var(--border); color: var(--text-secondary); }
+
+.fx-btn-tiny-solo {
+    width: 16px;
+    height: 16px;
+    margin: 0 auto 3px;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* Text sizes commonly used in effect templates */
+.txt-4  { font-size: 4px; }
+.txt-5  { font-size: 5px; }
+.txt-6  { font-size: 6px; }
+.txt-7  { font-size: 7px; }
+.txt-8  { font-size: 8px; }
+.txt-9  { font-size: 9px; }
+.txt-10 { font-size: 10px; }
+.txt-11 { font-size: 11px; }
+.txt-12 { font-size: 12px; }
+
+.txt-upper   { text-transform: uppercase; }
+.txt-nowrap  { white-space: nowrap; }
+.txt-bold    { font-weight: bold; }
+.txt-light   { color: var(--text-on-dark); }
+.txt-dark    { color: var(--text-on-accent); }
+.txt-dim-soft { color: var(--text-secondary); }
+.txt-dim-hard { color: var(--text-dim); }
+.txt-accent-cyan { color: var(--accent-blue); }
+.txt-accent-orange { color: var(--fx-rack-orange); }
+.txt-accent-purple { color: var(--fx-rack-purple); }
+.txt-accent-green-soft { color: var(--fx-led-green-dim); }
+.txt-accent-red-soft { color: var(--fx-led-red-dim); }
+.txt-accent-blue-soft { color: var(--fx-led-blue-dim); }
+.txt-accent-brown { color: var(--fx-led-gold-dim); }
+
+/* Knob color modifiers */
+.knob-dark  { border-color: var(--bg-deepest); }
+.knob-dark .knob-pointer  { background: var(--bg-deepest); }
+.knob-light { border-color: var(--text-on-dark); }
+.knob-light .knob-pointer { background: var(--text-on-dark); }
+
+/* Knob size helpers */
+.knob-xs { width: 18px; height: 18px; margin-bottom: 2px; }
+.knob-sm { width: 20px; height: 20px; margin-bottom: 2px; }
+.knob-md { width: 22px; height: 22px; margin: 0 auto 2px; }
+.knob-lg { width: 24px; height: 24px; margin: 0 auto 3px; }
+.knob-xl { width: 26px; height: 26px; margin: 0 auto 3px; }
+.knob-xxl { width: 36px; height: 36px; margin: 0 auto 4px; }
+
+/* Generic variable-based effect theme */
+.fx-theme-custom {
+    background: var(--fx-bg, var(--bg-surface));
+    border: 1px solid var(--fx-border, var(--border));
+    color: var(--fx-text, var(--text-on-dark));
+}
+
+/* Value box used in VintageRoomReverb */
+.fx-value-box {
+    border-radius: var(--radius-xs);
+    padding: 4px;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    background: var(--fx-bg, var(--fx-rack-red-deep));
+    border: 1px solid var(--fx-border, var(--fx-rack-red));
+    color: var(--fx-text, var(--fx-rack-red));
+}
+
+.fx-value-box-label {
+    color: var(--fx-rack-red-dark);
+}
+
+.fx-value-box .label {
+    color: var(--fx-rack-red-dark);
+}
+
+/* LED indicator */
+.fx-led {
+    border-radius: 50%;
+    border: 1px solid var(--text-secondary);
+    margin: 0 auto 3px;
+}
+
+.fx-led.green {
+    background: var(--accent-green);
+    box-shadow: 0 0 6px var(--accent-green);
+}
+
+.fx-led.off {
+    background: var(--border-dim);
+    border-color: var(--bg-deepest);
+}
+
+.fx-led.size-28 {
+    width: 28px;
+    height: 28px;
+}
+
+.fx-led.size-14 {
+    width: 14px;
+    height: 14px;
+}
+
+.fx-led.size-12 {
+    width: 12px;
+    height: 12px;
+}
+
+.fx-led.freeze {
+    background: var(--text-dim);
+    border: 2px solid var(--text-secondary);
+    box-shadow: inset 0 2px 4px var(--shadow-soft);
+}
+
+/* Freeze panel */
+.fx-freeze-label {
+    margin-top: 4px;
+}
+
+.fx-freeze-panel {
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-header);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-dim);
+    padding: 4px;
+}
+

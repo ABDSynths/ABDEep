@@ -16,12 +16,10 @@
 (function (root, factory) {
     const api = factory();
     if (typeof module === 'object' && module.exports) { module.exports = api; }
-    if (typeof window !== 'undefined') {
-        window.SysExAssembler = api.SysExAssembler;
-        window.SysExAssemblerModule = api;
-    } else if (root) {
-        root.SysExAssembler = api.SysExAssembler;
-        root.SysExAssemblerModule = api;
+    const target = typeof window !== 'undefined' ? window : root;
+    if (target) {
+        target.SysExAssembler = api.SysExAssembler;
+        target.SysExAssemblerModule = api;
     }
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
@@ -29,6 +27,7 @@
     const ASSEMBLER_STATES = ['waiting', 'collecting', 'complete', 'malformed', 'timeout'];
     const SYSEX_START = 0xF0;
     const SYSEX_END = 0xF7;
+    const optFn = (fn, def) => (typeof fn === 'function' ? fn : def);
 
     class SysExAssembler {
         /**
@@ -46,13 +45,12 @@
             opts = opts || {};
             this.timeoutMs = opts.timeoutMs !== undefined ? opts.timeoutMs : 0;
             this.maxMessageLength = opts.maxMessageLength !== undefined ? opts.maxMessageLength : 1024;
-            this._onComplete = typeof opts.onComplete === 'function' ? opts.onComplete : null;
-            this._onMalformed = typeof opts.onMalformed === 'function' ? opts.onMalformed : null;
-            this._onTimeout = typeof opts.onTimeout === 'function' ? opts.onTimeout : null;
-            this._now = (typeof opts.now === 'function') ? opts.now : function () { return Date.now(); };
-            this._setTimerFn = (typeof opts.setTimer === 'function') ? opts.setTimer : function (fn, ms) { return setTimeout(fn, ms); };
-            this._clearTimerFn = (typeof opts.clearTimer === 'function') ? opts.clearTimer : function (t) { clearTimeout(t); };
-
+            this._onComplete = optFn(opts.onComplete, null);
+            this._onMalformed = optFn(opts.onMalformed, null);
+            this._onTimeout = optFn(opts.onTimeout, null);
+            this._now = optFn(opts.now, () => Date.now());
+            this._setTimerFn = optFn(opts.setTimer, (fn, ms) => setTimeout(fn, ms));
+            this._clearTimerFn = optFn(opts.clearTimer, (t) => clearTimeout(t));
             this._state = 'waiting';
             this._buffer = [];
             this._startedAt = null;
@@ -85,14 +83,10 @@
         _setState(to, reason) {
             const from = this._state;
             this._state = to;
-            this._emit({ from: from, to: to, reason: reason || null, ts: this._now() });
+            this._emit({ from, to, reason: reason || null, ts: this._now() });
         }
 
-        /**
-         * Alimenta el ensamblador con bytes. Acepta Uint8Array, Array o número.
-         * @param {Uint8Array|Array|number} data
-         * @returns {string} estado resultante
-         */
+        /** Alimenta el ensamblador con bytes. Acepta Uint8Array, Array o número. */
         feed(data) {
             if (data === null || data === undefined) { return this._state; }
             const bytes = (typeof data === 'number') ? [data] : Array.from(data);
@@ -108,11 +102,8 @@
         _feedByte(byte) {
             if (this._state === 'complete' || this._state === 'malformed' || this._state === 'timeout') {
                 // Mensaje previo terminado: un nuevo F0 reinicia automáticamente
-                if (byte === SYSEX_START) {
-                    this.reset();
-                } else {
-                    return;
-                }
+                if (byte === SYSEX_START) { this.reset(); }
+                else { return; }
             }
 
             if (this._state === 'waiting') {
@@ -122,16 +113,12 @@
                     this._setState('collecting');
                     this._armTimeout();
                 } else if (byte === SYSEX_END) {
-                    // F7 suelto sin F0
                     this._setState('malformed', 'stray_eox');
                     this._fireMalformed('stray_eox');
-                } else {
-                    // Basura previa al F0: se descarta (tolerante)
                 }
                 return;
             }
 
-            // collecting
             if (byte === SYSEX_END) {
                 this._buffer.push(byte);
                 this._clearTimer();
@@ -140,7 +127,6 @@
                 return;
             }
             if (byte === SYSEX_START) {
-                // Doble F0: reinicia (mensaje corrupto intercalado)
                 this._buffer = [byte];
                 this._armTimeout();
                 return;
@@ -175,10 +161,7 @@
             if (this._onMalformed) { this._onMalformed(reason, this); }
         }
 
-        /**
-         * Reinicia a 'waiting'. Devuelve el mensaje parcial si lo había.
-         * @returns {number[]|null}
-         */
+        /** Reinicia a 'waiting'. Devuelve el mensaje parcial si lo había. */
         reset() {
             this._clearTimer();
             const partial = this._buffer.length ? this._buffer.slice() : null;
@@ -188,18 +171,12 @@
             return partial;
         }
 
-        /**
-         * Mensaje completo ensamblado (incluye F0 y F7), o null si no hay.
-         * @returns {number[]|null}
-         */
+        /** Mensaje completo ensamblado (incluye F0 y F7), o null si no hay. */
         getMessage() {
-            if (this._state === 'complete') { return this._buffer.slice(); }
-            return null;
+            return this._state === 'complete' ? this._buffer.slice() : null;
         }
 
-        /**
-         * Snapshot serializable del ensamblador.
-         */
+        /** Snapshot serializable del ensamblador. */
         inspect() {
             return {
                 state: this._state,
@@ -212,10 +189,5 @@
         }
     }
 
-    return {
-        SysExAssembler: SysExAssembler,
-        ASSEMBLER_STATES: ASSEMBLER_STATES,
-        SYSEX_START: SYSEX_START,
-        SYSEX_END: SYSEX_END,
-    };
+    return { SysExAssembler, ASSEMBLER_STATES, SYSEX_START, SYSEX_END };
 });

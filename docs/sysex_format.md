@@ -221,7 +221,7 @@ function unpack7to8(packed) {
 | Byte | Parámetro | Tipo | NRPN | Valores | Notas |
 |------|-----------|------|------|---------|-------|
 | 39 | VCF Cutoff | value | 39 | 0=closed…255=open | |
-| 40 | HPF Cutoff | value | 40 | Mapa 20–2000 Hz | |
+| 40 | HPF Cutoff | value | 40 | Mapa 38.6–2383.1 Hz (LUT de 256 puntos medida) | |
 | 41 | VCF Resonance | value | 41 | 0=none…255=max (self-osc) | |
 | 42 | VCF Env Depth | **bipolar** | 42 | 128=centro, <128=neg, >128=pos | |
 | 43 | VCF Env Velocity Sens | value | 43 | Sensibilidad a velocidad | |

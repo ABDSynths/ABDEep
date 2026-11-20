@@ -28,7 +28,7 @@ void PatchDiffViewComponent::paintCell (juce::Graphics& g, int rowNumber, int co
     if (rowNumber >= (int)filteredSemanticDiffs.size()) return;
     const auto& diff = filteredSemanticDiffs[(size_t)rowNumber];
 
-    g.setFont (13.0f);
+    g.setFont (juce::Font (juce::FontOptions (13.0f)));
 
     // Colour by classification
     juce::Colour textColour = rowIsSelected ? juce::Colours::white : juce::Colours::lightgrey;

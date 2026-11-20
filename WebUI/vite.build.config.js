@@ -33,7 +33,13 @@ export const webUiRoot = __dirname;
  * seguiria sin resolver en el bundle).
  */
 const MODULE_ENTRIES = ['js/keyboard.js', 'js/fit-stage.js'];
-const EXTRA_MODULE_ENTRIES = ['js/live_sysex_inspector.js'];
+const EXTRA_MODULE_ENTRIES = [
+  'js/keyboard_helpers.js',
+  'js/live_sysex_inspector.js',
+  'js/live_sysex_inspector_about.js',
+  'js/live_sysex_inspector_codec.js',
+  'js/live_sysex_inspector_codec_helpers.js',
+];
 
 /** Arbol estatico que el runtime pide por ruta (addModule, url(), <script src>). */
 const STATIC_DIRS = ['js', 'css', 'assets', 'wasm', 'data', 'resources', 'schemas'];
@@ -114,7 +120,10 @@ export default defineConfig({
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
-        assetFileNames: 'assets/[name][extname]',
+        assetFileNames: (assetInfo) => {
+          const file = assetInfo.names?.[0] || assetInfo.name || '';
+          return file.endsWith('.woff2') ? 'assets/fonts/[name][extname]' : 'assets/[name][extname]';
+        },
       },
     },
   },

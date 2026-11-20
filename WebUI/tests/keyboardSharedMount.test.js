@@ -40,6 +40,7 @@ describe('montaje del keybed compartido', () => {
     const kbdJs = read('js/keyboard.js');
     const sectionJs = read('js/components/keyboard-section.js');
     const kbdCss = read('css/keyboard.css');
+    const varsCss = read('css/vars.css');
     const html = read('index.html');
 
     it('importa el componente compartido y monta createKeyboard', () => {
@@ -84,7 +85,8 @@ describe('montaje del keybed compartido', () => {
 
     it('la franja del KeyboardSection da altura definida al contenedor', () => {
         expect(sectionJs).toContain('<div id="piano-keyboard"></div>');
-        expect(kbdCss).toMatch(/\.keyboard-container \{[^}]*height: 185px/);
+        expect(varsCss).toMatch(/--keyboard-h:\s*185px/);
+        expect(kbdCss).toMatch(/\.keyboard-container \{[^}]*height:\s*(?:185px|var\(--keyboard-h\))/);
         expect(kbdCss).toMatch(/\.keyboard-container > #piano-keyboard \{[^}]*height: 100%/);
         // El keybed se carga como modulo (los modulos son deferred: la funcion ya
         // existe cuando script.js inicializa).

@@ -145,6 +145,7 @@ beforeEach(async () => {
   expect(win.BRIDGE_PARAM_MAPS).toBeDefined();
 
   // 2) Load bridge-dual.js (defines class DualMidiBridge & creates window.dualMidiBridge instance)
+  _evalSource('WebUI/js/bridge-dual_state.js');
   _evalSource('WebUI/js/bridge-dual.js');
 
   // 2b) Load bridge-dual init and params modules

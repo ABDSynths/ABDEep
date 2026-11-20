@@ -50,6 +50,7 @@ beforeAll(function() {
   globalThis.clearInterval = function() {};
   try {
     evalModule('bridge-engines.js');
+    evalModule('bridge-engines-arp-lifecycle.js');
     evalModule('bridge-engines-arp.js');
     evalModule('bridge-engines-seq.js');
     evalModule('keyboard_chord_memory.js');

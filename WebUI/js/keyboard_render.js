@@ -55,10 +55,10 @@ window._resolveKeyLedColor = function(bridge) {
     const chordActive = cache['chord_enable'] > 0.5;
     const polyChordActive = cache['poly_chord_enable'] > 0.5;
 
-    if (arpActive) { return '#ff3366'; }
-    if (seqActive) { return '#9933ff'; }
-    if (polyChordActive) { return '#00ffcc'; }
-    if (chordActive) { return '#ffcc00'; }
+    if (arpActive) { return 'var(--kbd-led-arp)'; }
+    if (seqActive) { return 'var(--kbd-led-seq)'; }
+    if (polyChordActive) { return 'var(--kbd-led-polychord)'; }
+    if (chordActive) { return 'var(--kbd-led-chord)'; }
 
     if (typeof window._getScopeColors === 'function') {
         return window._getScopeColors().waveform;

@@ -35,7 +35,7 @@ var Logger = globalThis.Logger || console;
         this.midiLearnActive = true;
         this.midiLearnTargetParam = null;
         this.midiLearnPendingCC = null;
-        Logger.log('[MIDI Learn] 🔵 Entered learn mode — move a hardware control or click a UI parameter');
+        Logger.log('[MIDI Learn] Entered learn mode — move a hardware control or click a UI parameter');
         this._notifyMidiLearnChange();
         this.refreshMidiLearnIndicators();
         this._showLcdLearnPrompt('MOVE a control or\\nCLICK a parameter');
@@ -47,7 +47,7 @@ var Logger = globalThis.Logger || console;
         this.midiLearnActive = false;
         this.midiLearnTargetParam = null;
         this.midiLearnPendingCC = null;
-        Logger.log('[MIDI Learn] ⏹ Exited learn mode');
+        Logger.log('[MIDI Learn] Exited learn mode');
         this._notifyMidiLearnChange();
         this.refreshMidiLearnIndicators();
         setTimeout(function() {
@@ -111,8 +111,8 @@ var Logger = globalThis.Logger || console;
         this._saveMidiLearnMappings();
 
         const meta = this._getParamName(paramId);
-        Logger.log('[MIDI Learn] ✅ Mapped ' + captured.desc + ' → ' + paramId + ' (' + meta + ')');
-        this._showLcdLearnPrompt('✅ MAPPED!\\n' + captured.desc + ' → ' + meta.toUpperCase());
+        Logger.log('[MIDI Learn] Mapped ' + captured.desc + ' → ' + paramId + ' (' + meta + ')');
+        this._showLcdLearnPrompt('MAPPED!\\n' + captured.desc + ' → ' + meta.toUpperCase());
 
         this._notifyMidiLearnChange();
         this.refreshMidiLearnIndicators();
@@ -139,7 +139,8 @@ var Logger = globalThis.Logger || console;
         // Fase 3 (§4.1): msg puede contener nombres de parámetro importados desde JSON
         // (mappings de MIDI Learn) → dato externo, escapar cada línea antes del sink.
         const parts = String(msg).split('\\n');
-        const html = '<span class=\"midi-learn-label\">🎯 MIDI LEARN</span><br>' +
+        const learnIcon = '<svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><line x1="8" y1="1" x2="8" y2="4"/><line x1="8" y1="12" x2="8" y2="15"/><line x1="1" y1="8" x2="4" y2="8"/><line x1="12" y1="8" x2="15" y2="8"/></svg>';
+        const html = '<span class=\"midi-learn-label\">' + learnIcon + ' MIDI LEARN</span><br>' +
             parts.map(function(p, i) {
                 const safe = escapeHtml(p);
                 if (i === 0) {return '<span class=\"midi-learn-title\">' + safe + '</span>';}

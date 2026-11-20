@@ -17,7 +17,15 @@
     },
     "hpf": {
       "minHz": 38.6,
-      "maxHz": 1394.2,
+      "maxHz": 2383.1,
+      "measuredAnchorsRawHz": [
+        [0, 38.6],
+        [80, 113.9],
+        [120, 273.6],
+        [160, 623.3],
+        [200, 1438.8],
+        [255, 2383.1]
+      ],
       "modScaleHz": 500.0,
       "bassBoostGain": 2.3533,
       "bassBoostGainDb": 6.999,

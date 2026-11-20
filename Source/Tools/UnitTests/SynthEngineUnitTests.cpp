@@ -299,14 +299,14 @@ public:
         }
 
         //==============================================================================
-        beginTest("Analog Output Roll-off Filter frequency response (5050 Hz Butterworth)");
+        beginTest("Analog Output Roll-off Filter frequency response (12000 Hz Butterworth)");
         {
             SynthEngine engine;
-            constexpr double sr = 44100.0;
+            constexpr double sr = 96000.0;
             engine.prepare(sr, 512);
 
             expect(engine.isAnalogOutputFilterEnabled(), "Analog output filter must be enabled by default");
-            expectWithinAbsoluteError(static_cast<float>(engine.getAnalogOutputFilterCutoff()), 5050.0f, 0.1f, "Cutoff default must be 5050 Hz");
+            expectWithinAbsoluteError(static_cast<float>(engine.getAnalogOutputFilterCutoff()), 12000.0f, 0.1f, "Cutoff default must be 12000 Hz");
 
             // Measure sine transmission through SynthEngine with bypass vs active
             auto measureTransmission = [&](double freqHz, bool enabled) -> float {
@@ -343,21 +343,74 @@ public:
             const float gainDb200 = 20.0f * std::log10(amp200_active / std::max(1e-6f, amp200_bypass));
             expect(std::abs(gainDb200) < 0.25f, "Passband at 200 Hz must have near-zero attenuation");
 
-            // 2. Cutoff frequency (5050 Hz): -3.0 dB (+/- 0.75 dB)
-            const float amp5050_active = measureTransmission(5050.0, true);
-            const float amp5050_bypass = measureTransmission(5050.0, false);
-            const float gainDb5050 = 20.0f * std::log10(amp5050_active / std::max(1e-6f, amp5050_bypass));
-            expectWithinAbsoluteError(gainDb5050, -3.01f, 0.75f, "Cutoff at 5050 Hz must be close to -3 dB");
-
-            // 3. High frequency (12500 Hz): roll-off matches hardware DeepMind analog stage (> -14 dB)
-            const float amp12k_active = measureTransmission(12500.0, true);
-            const float amp12k_bypass = measureTransmission(12500.0, false);
+            // 2. Cutoff frequency (12000 Hz): -3.0 dB (+/- 0.75 dB)
+            const float amp12k_active = measureTransmission(12000.0, true);
+            const float amp12k_bypass = measureTransmission(12000.0, false);
             const float gainDb12k = 20.0f * std::log10(amp12k_active / std::max(1e-6f, amp12k_bypass));
-            expect(gainDb12k < -14.0f, "Roll-off at 12.5 kHz must attenuate > 14 dB (was " + juce::String(gainDb12k) + " dB)");
+            expectWithinAbsoluteError(gainDb12k, -3.01f, 0.75f, "Cutoff at 12000 Hz must be close to -3 dB");
+
+            // 3. High frequency (18000 Hz): roll-off above cutoff (> -6 dB)
+            const float amp18k_active = measureTransmission(18000.0, true);
+            const float amp18k_bypass = measureTransmission(18000.0, false);
+            const float gainDb18k = 20.0f * std::log10(amp18k_active / std::max(1e-6f, amp18k_bypass));
+            expect(gainDb18k < -6.0f, "Roll-off at 18 kHz must attenuate > 6 dB (was " + juce::String(gainDb18k) + " dB)");
 
             logMessage("Analog Output Stage Roll-off: OK (200Hz=" + juce::String(gainDb200, 2) + 
-                       "dB, 5050Hz=" + juce::String(gainDb5050, 2) + 
-                       "dB, 12.5kHz=" + juce::String(gainDb12k, 2) + "dB)");
+                       "dB, 12kHz=" + juce::String(gainDb12k, 2) + 
+                       "dB, 18kHz=" + juce::String(gainDb18k, 2) + "dB)");
+
+            // ── AC-Coupling / Subsonic High-Pass stage tests ──
+            expect(engine.isAnalogOutputAcFilterEnabled(), "Analog output AC filter must be enabled by default");
+            expectWithinAbsoluteError(static_cast<float>(engine.getAnalogOutputAcFilterCutoff()), 15.0f, 0.1f, "AC Cutoff default must be 15 Hz");
+
+            auto measureAcTransmission = [&](double freqHz, bool acEnabled) -> float {
+                engine.setAnalogOutputFilterEnabled(false); // bypass LP para aislar AC HP
+                engine.setAnalogOutputAcFilterEnabled(acEnabled);
+                juce::AudioBuffer<float> buf(2, 512);
+                juce::MidiBuffer midi;
+                
+                buf.clear();
+                engine.processBlock(buf, midi);
+
+                engine.setDiagnosticTone(2, static_cast<float>(freqHz), 0.5f);
+                
+                float maxAmp = 0.0f;
+                // A frecuencias subsónicas (ej. 3 Hz), un ciclo dura 14700 muestras (~29 bloques).
+                // La ventana de evaluación debe cubrir al menos un ciclo completo para capturar el pico real.
+                const int numBlocks = (freqHz < 10.0) ? 90 : 16;
+                const int evalBlocks = (freqHz < 10.0) ? 35 : 4;
+                for (int b = 0; b < numBlocks; ++b)
+                {
+                    buf.clear();
+                    engine.processBlock(buf, midi);
+                    if (b >= numBlocks - evalBlocks)
+                    {
+                        for (int s = 0; s < 512; ++s)
+                            maxAmp = std::max(maxAmp, std::abs(buf.getSample(0, s)));
+                    }
+                }
+                engine.setDiagnosticTone(0);
+                return maxAmp;
+            };
+
+            // Infrasonic test tone (3 Hz): strong subsonic blocking (> 18 dB attenuation)
+            const float amp3_active = measureAcTransmission(3.0, true);
+            const float amp3_bypass = measureAcTransmission(3.0, false);
+            const float gainDb3 = 20.0f * std::log10(std::max(1e-6f, amp3_active) / std::max(1e-6f, amp3_bypass));
+            expect(gainDb3 < -18.0f, "Subsonic blocking at 3 Hz must attenuate > 18 dB (was " + juce::String(gainDb3) + " dB)");
+
+            // Passband (100 Hz): near-zero attenuation (< 0.15 dB)
+            const float amp100_active = measureAcTransmission(100.0, true);
+            const float amp100_bypass = measureAcTransmission(100.0, false);
+            const float gainDb100 = 20.0f * std::log10(amp100_active / std::max(1e-6f, amp100_bypass));
+            expect(std::abs(gainDb100) < 0.15f, "AC Passband at 100 Hz must have near-zero attenuation");
+
+            logMessage("Analog Output Stage AC-Coupling: OK (3Hz=" + juce::String(gainDb3, 2) + 
+                       "dB, 100Hz=" + juce::String(gainDb100, 2) + "dB)");
+
+            // Restore defaults
+            engine.setAnalogOutputFilterEnabled(true);
+            engine.setAnalogOutputAcFilterEnabled(true);
         }
     }
 };

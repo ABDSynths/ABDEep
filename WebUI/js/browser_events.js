@@ -92,7 +92,7 @@ window._initSysexDropZone = function(browserModal) {
     if (!browserModal) {return;}
     browserModal.addEventListener('dragover', function(e) {
         e.preventDefault(); e.stopPropagation();
-        browserModal.style.outline = '2px dashed var(--accent-primary, #ff9900)';
+        browserModal.style.outline = '2px dashed var(--accent-primary)';
         browserModal.style.outlineOffset = '-10px';
     });
     browserModal.addEventListener('dragleave', function(e) {

@@ -1,0 +1,52 @@
+/* Animación de mutación en vivo */
+.sysex-byte--mutated {
+  background-color: var(--sysex-highlight) !important;
+  color: var(--text-on-accent) !important;
+  font-weight: bold;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sysex-highlight) 80%, transparent);
+  animation: sysex-pulse 0.8s ease-out forwards;
+}
+
+@keyframes sysex-pulse {
+  0% {
+    background-color: var(--sysex-highlight);
+    color: var(--text-on-accent);
+    transform: scale(1.1);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--sysex-highlight) 12%, transparent);
+    color: var(--sysex-highlight);
+    transform: scale(1);
+  }
+}
+
+/* Diferencia en modo Diff A/B */
+.sysex-byte--diff {
+  background-color: color-mix(in srgb, var(--sysex-diff) 25%, transparent);
+  color: var(--sysex-diff);
+  font-weight: bold;
+  border-bottom: 2px solid var(--sysex-diff);
+}
+
+/* Barra de estado inferior */
+.sysex-inspector__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--sysex-header-bg);
+  border-top: 1px solid var(--sysex-border);
+  font-size: 11px;
+  color: var(--sysex-text-muted);
+}
+
+.sysex-inspector__feedback {
+  color: var(--sysex-highlight);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.sysex-inspector__feedback--visible {
+  opacity: 1;
+}

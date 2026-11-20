@@ -139,16 +139,15 @@ namespace
 
     void ensureEngineInitialized()
     {
-        if (!gInitialized)
-        {
-            gSynthEngine = std::make_unique<ABD::SynthEngine>();
-            gAPVTS = std::make_unique<juce::AudioProcessorValueTreeState>();
+        if (gInitialized)
+            return;
 
-            gSynthEngine->prepare(gSampleRate, gBlockSize);
-            gAudioBuffer.setSize(2, gBlockSize);
-            gMidiBuffer.clear();
-            gInitialized = true;
-        }
+        gSynthEngine = std::make_unique<ABD::SynthEngine>();
+        gAPVTS = std::make_unique<juce::AudioProcessorValueTreeState>();
+        gSynthEngine->prepare(gSampleRate, gBlockSize);
+        gAudioBuffer.setSize(2, gBlockSize);
+        gMidiBuffer.clear();
+        gInitialized = true;
     }
 
     void setDefaultParam(const char* id, float val) noexcept
@@ -200,22 +199,10 @@ WASM_EXPORT void wasm_process_audio(float* outL, float* outR, int numSamples)
     ensureEngineInitialized();
     if (!outL || !outR || numSamples <= 0) return;
 
-    if (gAudioBuffer.getNumSamples() < numSamples)
-    {
-        gAudioBuffer.setSize(2, numSamples, false, false, true);
-    }
-
+    if (gAudioBuffer.getNumSamples() < numSamples) gAudioBuffer.setSize(2, numSamples, false, false, true);
     gAudioBuffer.clear();
-
-    // Sincronizar parámetros SOLO si un wasm_set_parameter* escribió desde el
-    // último bloque — cero lookups por string en el hilo de audio en estado
-    // estable (Fase 5 §3.2: acceso por índice, no por cadena). El exchange con
-    // memory_order_acquire hace happens-before con los stores release de los
-    // setters: los valores escritos en hilo de control son visibles aquí.
     if (gSynthEngine && gAPVTS && gParamsDirty.exchange(false, std::memory_order_acquire))
-    {
         gSynthEngine->updateParameters(*gAPVTS);
-    }
 
     gSynthEngine->processBlock(gAudioBuffer, gMidiBuffer);
     gMidiBuffer.clear();

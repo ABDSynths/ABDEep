@@ -76,9 +76,14 @@ namespace ABD
 
         if (doTriggerEnvs)
         {
-            env1VCA.trigger();
-            env2VCF.trigger();
-            env3MOD.trigger();
+            // Trigger modes: 0=Key, 1=LFO1, 2=LFO2, 3=Loop(Key), 4=ControlSeq
+            // Envelopes driven by LFO1/LFO2 wait for the LFO zero-crossing (respecting LFO delay).
+            if (params.env1TriggerMode != 1 && params.env1TriggerMode != 2)
+                env1VCA.trigger();
+            if (params.env2TriggerMode != 1 && params.env2TriggerMode != 2)
+                env2VCF.trigger();
+            if (params.env3TriggerMode != 1 && params.env3TriggerMode != 2)
+                env3MOD.trigger();
         }
 
         // Resetear estado de zero-crossing de LFOs para esta nota
@@ -123,9 +128,18 @@ namespace ABD
         // Inicializar drift analógico para esta nota
         drift.resetForNote(voiceIndex);
 
-        modSources[(int)ModSource::kNoteNumber] = (float)midiNoteNumber / 127.0f;
+        // Note Num (byte 11 de la matriz) medido en el hardware: vale 0 en C3
+        // (nota 48) y 1,0 por cada octava que sube. Con la ruta byte 11 ->
+        // destino 9 (OSC 1+2 Pitch) y profundidad 190 el DeepMind da -5, +581 y
+        // +1163 cents en C3/C4/C5, que es exactamente (nota - 48) / 12 sobre la
+        // escala de 12 semitonos por unidad de la matriz. La normalización
+        // anterior (nota / 127) daba +228/+271/+331 cents y dejaba la fuente
+        // sin la dependencia de octava que el hardware sí tiene.
+        modSources[(int)ModSource::kNoteNumber] =
+            (static_cast<float>(midiNoteNumber) - 48.0f) / 12.0f;
         modSources[(int)ModSource::kVelocity] = velocity;
         modSources[(int)ModSource::kVoiceNumber] = voiceIndex;
+        modSources[(int)ModSource::kUniVoice] = voiceIndex;
     }
 
     void SynthVoice::stopNote(bool force)

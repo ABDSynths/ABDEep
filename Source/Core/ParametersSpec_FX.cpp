@@ -64,10 +64,10 @@ std::vector<ParametersSpec::ParamInfo> ParametersSpec::getFxSpecs()
         { "fx4_param11", "FX4 Parameter 11", "effects", "float", 0.0f, 1.0f, 0.5f, -1, 216, {} },
         { "fx4_param12", "FX4 Parameter 12", "effects", "float", 0.0f, 1.0f, 0.5f, -1, 217, {} },
 
-        { "fx1_gain", "FX1 Output Gain", "effects", "float", 0.0f, 1.0f, 1.0f, -1, 218, {} },
-        { "fx2_gain", "FX2 Output Gain", "effects", "float", 0.0f, 1.0f, 1.0f, -1, 219, {} },
-        { "fx3_gain", "FX3 Output Gain", "effects", "float", 0.0f, 1.0f, 1.0f, -1, 220, {} },
-        { "fx4_gain", "FX4 Output Gain", "effects", "float", 0.0f, 1.0f, 1.0f, -1, 221, {} },
+        { "fx1_gain", "FX1 Output Gain", "effects", "float", 0.0f, 1.5f, 1.0f, -1, 218, {} },
+        { "fx2_gain", "FX2 Output Gain", "effects", "float", 0.0f, 1.5f, 1.0f, -1, 219, {} },
+        { "fx3_gain", "FX3 Output Gain", "effects", "float", 0.0f, 1.5f, 1.0f, -1, 220, {} },
+        { "fx4_gain", "FX4 Output Gain", "effects", "float", 0.0f, 1.5f, 1.0f, -1, 221, {} },
 
         { "fx_mode", "FX Mode", "effects", "enum", 0.0f, 2.0f, 0.0f, -1, 222, { "Insert", "Send", "Bypass" } },
 

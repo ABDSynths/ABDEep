@@ -8,6 +8,12 @@
 
 @import url('tokens.css');
 @import url('global-components.css');
+@import url('global-components-canvas.css');
+@import url('global-components-lists.css');
 @import url('module-midi.css');
 @import url('module-browser.css');
+@import url('module-browser-lists.css');
 @import url('module-fx.css');
+@import url('module-fx-controls.css');
+@import url('module-fx-seq.css');
+@import url('module-fx-lcd.css');

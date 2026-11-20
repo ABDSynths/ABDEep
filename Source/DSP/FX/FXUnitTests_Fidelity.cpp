@@ -148,9 +148,9 @@ public:
         {
             // Contrato: un delay nunca deja pasar la entrada; el impulso solo reaparece
             // transcurrido el tiempo de retardo. (type 13 = Delay, docs/deepmind_fx.md)
-            // Calibrado con hardware DeepMind 12: con Time=1.0 y Factor=1.0 el retardo maestro es ~609.4 ms (26874 muestras @ 44.1 kHz).
+            // Calibrado con hardware DeepMind 12 (C3_DLY_T100 medido): con Time=1.0 y Factor=1.0 el retardo maestro es ~513.4 ms (22642 muestras @ 44.1 kHz).
             constexpr int kLen = 60000;
-            constexpr int kDelaySamp = 26874;            // ~609.4 ms @ 44.1 kHz
+            constexpr int kDelaySamp = 22642;            // ~513.4 ms @ 44.1 kHz
             constexpr int kBlockSamp = 256;
 
             juce::AudioBuffer<float> in(2, kLen);

@@ -82,7 +82,7 @@ public:
 
             std::uint8_t patch[242] = {};
             patch[27] = 128; // osc2_pitch center (~0.0 st in [-12, +12])
-            patch[40] = 0;   // hpf_cutoff min (20 Hz in [20, 2000])
+            patch[40] = 0;   // hpf_cutoff min (38.6 Hz in [38.6, 2383.1])
             patch[93] = 2;   // mod_matrix_slot1_src = 2 (Mod Wheel in [0..22])
             patch[94] = 17;  // mod_matrix_slot1_dest = 17 (VCF Freq in [0..129])
             patch[95] = 128; // mod_matrix_slot1_depth = 128 (0.0 in [-1, +1])
@@ -91,8 +91,8 @@ public:
 
             expectWithinAbsoluteError(apvts.getRawParameterValue("osc2_pitch")->load(), 0.0f, 0.1f,
                 "osc2_pitch raw=128 should map near 0.0 semitones, not +0.5");
-            expectWithinAbsoluteError(apvts.getRawParameterValue("hpf_cutoff")->load(), 20.0f, 0.1f,
-                "hpf_cutoff raw=0 should map to 20.0 Hz, not 0.0 Hz");
+            expectWithinAbsoluteError(apvts.getRawParameterValue("hpf_cutoff")->load(), 38.6f, 0.1f,
+                "hpf_cutoff raw=0 should map to 38.6 Hz, not 0.0 Hz");
             expectEquals((int)std::round(apvts.getRawParameterValue("mod_matrix_slot1_src")->load()), 2,
                 "mod_matrix_slot1_src raw=2 should map to index 2 (Mod Wheel)");
             expectEquals((int)std::round(apvts.getRawParameterValue("mod_matrix_slot1_dest")->load()), 17,
@@ -173,6 +173,71 @@ public:
                 "M-1 series preset with fx1_gain=0 (Blue Dolphin BC) must produce audible output (peak="
                 + juce::String(peak) + ")");
             logMessage("M-1 series preset audio output peak: " + juce::String(peak));
+        }
+
+        //==============================================================================
+        beginTest("Active FX slots with unmodulated fxLevelMod stay spike-free across 1024-sample runs");
+        {
+            constexpr int kBlockSize = 1024;
+            constexpr int kNumBlocks = 12;
+            constexpr int kNumRuns = 12;
+
+            std::uint8_t patch[242] = {};
+            patch[19]  = 1;   // osc1_saw_enable = On
+            patch[39]  = 200; // vcf_cutoff
+            patch[80]  = 220; // vca_level
+            patch[55]  = 255; // env1_sustain
+            patch[165] = 0;   // fx_routing = 0 (M-1: 1->2->3->4 series)
+            patch[166] = 10;  // fx1_type = 10 (Stereo Chorus)
+            patch[172] = 50;  // fx1_param6 (Mix)
+            patch[205] = 1;   // fx4_type = 1 (HallReverb)
+            patch[211] = 35;  // fx4_param6 (Mix)
+            patch[218] = 150; // fx1_gain = 150
+            patch[219] = 100; // fx2_gain
+            patch[220] = 100; // fx3_gain
+            patch[221] = 150; // fx4_gain = 150
+            patch[222] = 0;   // fx_mode = 0 (Insert)
+
+            for (int run = 0; run < kNumRuns; ++run)
+            {
+                DummyTestProcessor proc;
+                juce::AudioProcessorValueTreeState apvts(proc, nullptr, "Params", ParametersSpec::createLayout());
+
+                SynthEngine engine;
+                engine.prepare(kTestSampleRate, kBlockSize);
+                engine.loadPatchBytes(patch, apvts);
+
+                juce::MidiBuffer midi;
+                midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8)100), 0);
+
+                juce::AudioBuffer<float> buffer(2, kBlockSize);
+                float runPeak = 0.0f;
+                bool allFinite = true;
+
+                for (int b = 0; b < kNumBlocks; ++b)
+                {
+                    buffer.clear();
+                    engine.processBlock(buffer, midi);
+                    midi.clear();
+
+                    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+                    {
+                        const float* ptr = buffer.getReadPointer(ch);
+                        for (int s = 0; s < kBlockSize; ++s)
+                        {
+                            if (!std::isfinite(ptr[s]))
+                                allFinite = false;
+                        }
+                    }
+                    runPeak = std::max(runPeak, buffer.getMagnitude(0, kBlockSize));
+                }
+
+                expect(allFinite, "Run " + juce::String(run) + " produced non-finite samples");
+                expect(runPeak > 0.01f && runPeak < 1.0f,
+                    "Run " + juce::String(run) + " peak out of safe bounds (possible fxLevelMod use-after-free): "
+                    + juce::String(runPeak));
+            }
+            logMessage("FX fxLevelMod regression (12 runs x 12 blocks @ 1024 samples): OK");
         }
     }
 };

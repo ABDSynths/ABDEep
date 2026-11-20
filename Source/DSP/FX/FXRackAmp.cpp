@@ -12,6 +12,7 @@
 
 namespace ABD
 {
+    // Delega en DspRackAmp (SansAmp PSA-1 calibrado HW escala 0..40: Punch/Buzz pre-EQ, PreAmp 2.8x, Drive 3.2x, Low/High post-EQ, Cab 4.5 kHz).
     FXRackAmp::FXRackAmp()
     {
         reset();

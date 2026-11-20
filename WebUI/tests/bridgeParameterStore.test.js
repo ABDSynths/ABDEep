@@ -98,6 +98,8 @@ beforeEach(() => {
   vi.stubGlobal('window', _window);
 
   // Cargar los módulos Fase 2 (definen window.ParameterStore / HardwareMidiService / SysExAssembler)
+  _evalSource('WebUI/js/parameter_store_tx.js');
+  _evalSource('WebUI/js/parameter_store_ops.js');
   _evalSource('WebUI/js/parameter_store.js');
   _evalSource('WebUI/js/hardware_midi_service.js');
   _evalSource('WebUI/js/sysex_assembler.js');

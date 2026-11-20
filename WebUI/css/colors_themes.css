@@ -1,0 +1,132 @@
+/* ===============================================================
+   colors_themes.css — Temas oscuros (Fuego, Océano, Neón, Midnight, Dark v2)
+   Extraído de colors.css (modularización P4.4).
+   =============================================================== */
+
+/* TEMA: FUEGO (Rojo) */
+body[data-theme="red"],
+body[data-theme="expanded-red"] {
+    --accent-primary: #ff2a2a;
+    --accent-blue:    #ff6b6b;
+    --accent-green:   #ff9500;
+    --accent-teal:    #ff8833;
+    --accent-pink:    #ff0040;
+    --accent-red:     #cc0000;
+    --color-danger: #e63939;
+    --color-gold:   #ffaa00;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
+
+    --bg-deepest:  #080606;
+    --bg-surface:  #110e0e;
+    --bg-elevated: #181414;
+    --bg-header:   #1f1b1b;
+    --bg-hover:    #282323;
+
+    --border-dim:    #221b1b;
+    --border:        #332828;
+    --border-strong: #4a3737;
+}
+
+/* TEMA: OCÉANO (Azul) */
+body[data-theme="blue"],
+body[data-theme="expanded-blue"] {
+    --accent-primary: #0088ff;
+    --accent-blue:    #00ddff;
+    --accent-green:   #00cc88;
+    --accent-teal:    #00ffee;
+    --accent-pink:    #6633ff;
+    --accent-red:     #ff0066;
+    --color-danger: #e63950;
+    --color-gold:   #ffdd44;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
+
+    --bg-deepest:  #06070a;
+    --bg-surface:  #0d0f14;
+    --bg-elevated: #12151b;
+    --bg-header:   #191c23;
+    --bg-hover:    #21252c;
+
+    --border-dim:    #1b1e26;
+    --border:        #2a2e38;
+    --border-strong: #3d424f;
+}
+
+/* TEMA: NEÓN (Verde) */
+body[data-theme="green"],
+body[data-theme="expanded-green"] {
+    --accent-primary: #00ff66;
+    --accent-blue:    #00ddff;
+    --accent-green:   #33ff33;
+    --accent-teal:    #00ffaa;
+    --accent-pink:    #ff00aa;
+    --accent-red:     #ff2233;
+    --color-danger:   #e63939;
+    --color-gold:     #ccdd00;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
+
+    --bg-deepest:  #050a06;
+    --bg-surface:  #0a110c;
+    --bg-elevated: #0f1611;
+    --bg-header:   #151c17;
+    --bg-hover:    #1c241e;
+
+    --border-dim:    #182217;
+    --border-strong: #364d35;
+    --border:        #263326;
+}
+
+/* TEMA: MIDNIGHT (Púrpura / Azul profundo) */
+body[data-theme="midnight"] {
+    --accent-primary: #7744ff;
+    --accent-blue:    #4488ff;
+    --accent-green:   #00ccaa;
+    --accent-teal:    #00ddcc;
+    --accent-pink:    #aa44ff;
+    --accent-red:     #ff3366;
+    --color-danger:   #e63950;
+    --color-gold:     #ffcc66;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
+
+    --bg-deepest:  #030305;
+    --bg-surface:  #07080b;
+    --bg-elevated: #0b0d12;
+    --bg-header:   #111318;
+    --bg-hover:    #181a20;
+
+    --border-dim:    #14161c;
+    --border:        #1e2128;
+    --border-strong: #2c2f38;
+}
+
+/* TEMA: DARK-V2 (Púrpura real / Ultra oscuro) */
+body[data-theme="dark-v2"] {
+    --accent-primary: #9933ff;
+    --accent-blue:    #6666ff;
+    --accent-green:   #00ddaa;
+    --accent-teal:    #00ddcc;
+    --accent-pink:    #cc44ff;
+    --accent-red:     #ff3377;
+    --color-danger:   #e63950;
+    --color-gold:     #ffcc66;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
+
+    --bg-deepest:  #020203;
+    --bg-surface:  #050508;
+    --bg-elevated: #08080d;
+    --bg-header:   #0c0d12;
+    --bg-hover:    #121318;
+
+    --border-dim:    #0e0f16;
+    --border:        #181922;
+    --border-strong: #252733;
+}

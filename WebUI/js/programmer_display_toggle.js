@@ -48,11 +48,11 @@
                 const isActive = btn.dataset.mode === mode;
                 btn.classList.toggle('active', isActive);
                 if (isActive) {
-                    btn.style.borderColor = 'var(--accent-primary, #ff9900)';
-                    btn.style.color = 'var(--accent-primary, #ff9900)';
+                    btn.style.borderColor = 'var(--accent-primary)';
+                    btn.style.color = 'var(--accent-primary)';
                 } else {
-                    btn.style.borderColor = 'var(--border, #444)';
-                    btn.style.color = 'var(--text-secondary, #ccc)';
+                    btn.style.borderColor = 'var(--border)';
+                    btn.style.color = 'var(--text-secondary)';
                 }
             });
 

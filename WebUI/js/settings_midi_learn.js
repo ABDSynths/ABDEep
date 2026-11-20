@@ -127,10 +127,10 @@ function initMidiLearnEditor() {
                         });
                         if (bridge._saveMidiLearnMappings) {bridge._saveMidiLearnMappings();}
                         refreshMappingsList();
-                        if (importStatus) {importStatus.textContent = '✅ Imported ' + addedCount + ' mappings';}
+                        if (importStatus) {importStatus.textContent = 'Imported ' + addedCount + ' mappings';}
                         setTimeout(function() { if (importStatus) {importStatus.textContent = '';} }, 3000);
                     } catch(e) {
-                        if (importStatus) {importStatus.textContent = '❌ Invalid JSON';}
+                        if (importStatus) {importStatus.textContent = 'Invalid JSON';}
                         setTimeout(function() { if (importStatus) {importStatus.textContent = '';} }, 3000);
                     }
                 };

@@ -16,7 +16,7 @@
 
 .midi-dev-item.active {
     font-size: var(--text-base);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 28%, #111), color-mix(in srgb, var(--accent-primary) 10%, #000));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 28%, var(--bg-surface)), color-mix(in srgb, var(--accent-primary) 10%, var(--bg-deepest)));
     border: 1px solid var(--accent-primary);
     border-radius: var(--radius-sm);
     font-weight: bold;
@@ -92,9 +92,9 @@
 
 /* ── SYSEX MONITOR PRO WARNING ── */
 .sysex-byte-pro-warning {
-    background: color-mix(in srgb, var(--accent-red, #ff4d4d) 25%, transparent) !important;
-    border: 1px solid var(--accent-red, #ff4d4d) !important;
-    color: var(--accent-red, #ff4d4d) !important;
+    background: color-mix(in srgb, var(--accent-red) 25%, transparent) !important;
+    border: 1px solid var(--accent-red) !important;
+    color: var(--accent-red) !important;
     font-weight: bold;
 }
 

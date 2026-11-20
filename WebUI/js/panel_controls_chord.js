@@ -3,43 +3,42 @@
  * Carga secuencial vía script tags.
  */
 
+function _bindExclusiveChordToggle(elId, onParam, offParam) {
+    const box = document.getElementById(elId);
+    if (!box) { return; }
+    const isEnabled = getBridge() && getBridge().parameterCache[onParam] > 0.5;
+    box.classList.toggle('active', isEnabled);
+    box.addEventListener('click', () => {
+        const bridge = getBridge();
+        if (!bridge) { return; }
+        const nextVal = box.classList.contains('active') ? 0.0 : 1.0;
+        bridge.setParameter(onParam, nextVal);
+        bridge.handleParameterChangeFromBackend(onParam, nextVal);
+        if (nextVal > 0.5) {
+            bridge.setParameter(offParam, 0.0);
+            bridge.handleParameterChangeFromBackend(offParam, 0.0);
+        }
+    });
+}
+
+function _bindActionBtn(elId, handler) {
+    const btn = document.getElementById(elId);
+    if (btn) { btn.addEventListener('click', handler); }
+}
+
 window.bindPanelChordControls = function(container, state, titleEl) {
     titleEl.innerText = 'Chord Memory';
     container.innerHTML = window.PANEL_TEMPLATES.CHORD();
 
-    if (getBridge()) {getBridge().requestMidiDump('chord');}
+    if (getBridge()) { getBridge().requestMidiDump('chord'); }
+    _bindExclusiveChordToggle('panel-chord-enable-box', 'chord_enable', 'poly_chord_enable');
 
-    const chordBox = document.getElementById('panel-chord-enable-box');
-    if (chordBox) {
-        const isEnabled = getBridge() && getBridge().parameterCache['chord_enable'] > 0.5;
-        chordBox.classList.toggle('active', isEnabled);
-        chordBox.addEventListener('click', () => {
-            const active = chordBox.classList.contains('active');
-            const nextVal = active ? 0.0 : 1.0;
-            if (getBridge()) {
-                getBridge().setParameter('chord_enable', nextVal);
-                getBridge().handleParameterChangeFromBackend('chord_enable', nextVal);
-                if (nextVal > 0.5) {
-                    getBridge().setParameter('poly_chord_enable', 0.0);
-                    getBridge().handleParameterChangeFromBackend('poly_chord_enable', 0.0);
-                }
-            }
-        });
-    }
-
-    const btnLoad = document.getElementById('panel-chord-load-btn');
-    if (btnLoad) {
-        btnLoad.addEventListener('click', () => {
-            if (getBridge()) {getBridge().requestMidiDump('chord');}
-        });
-    }
-
-    const btnSend = document.getElementById('panel-chord-send-btn');
-    if (btnSend) {
-        btnSend.addEventListener('click', () => {
-            if (getBridge()) {getBridge().sendWebMidiParameter('chord_enable', getBridge().parameterCache['chord_enable'] || 0.0);}
-        });
-    }
+    _bindActionBtn('panel-chord-load-btn', () => {
+        if (getBridge()) { getBridge().requestMidiDump('chord'); }
+    });
+    _bindActionBtn('panel-chord-send-btn', () => {
+        if (getBridge()) { getBridge().sendWebMidiParameter('chord_enable', getBridge().parameterCache['chord_enable'] || 0.0); }
+    });
 
     window.bindPanelChordAndPolyCommon(container);
 };
@@ -48,53 +47,31 @@ window.bindPanelPolyChordControls = function(container, state, titleEl) {
     titleEl.innerText = 'Poly Chord';
     container.innerHTML = window.PANEL_TEMPLATES.POLY_CHORD();
 
-    if (typeof window._initPolyChordNotes === 'function') {window._initPolyChordNotes();}
-    if (getBridge()) {getBridge().requestMidiDump('polychord');}
-
-    const polyChordBox = document.getElementById('panel-poly-chord-enable-box');
-    if (polyChordBox) {
-        const isEnabled = getBridge() && getBridge().parameterCache['poly_chord_enable'] > 0.5;
-        polyChordBox.classList.toggle('active', isEnabled);
-        polyChordBox.addEventListener('click', () => {
-            const active = polyChordBox.classList.contains('active');
-            const nextVal = active ? 0.0 : 1.0;
-            if (getBridge()) {
-                getBridge().setParameter('poly_chord_enable', nextVal);
-                getBridge().handleParameterChangeFromBackend('poly_chord_enable', nextVal);
-                if (nextVal > 0.5) {
-                    getBridge().setParameter('chord_enable', 0.0);
-                    getBridge().handleParameterChangeFromBackend('chord_enable', 0.0);
-                }
-            }
-        });
-    }
+    if (typeof window._initPolyChordNotes === 'function') { window._initPolyChordNotes(); }
+    if (getBridge()) { getBridge().requestMidiDump('polychord'); }
+    _bindExclusiveChordToggle('panel-poly-chord-enable-box', 'poly_chord_enable', 'chord_enable');
 
     let selectedKeyIdx = 0;
-    const noteNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-    const chordTypeNames = ['Memory','Major','Minor','Maj7','Min7','Dom7','Sus4','Pwr'];
+    const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const chordTypeNames = ['Memory', 'Major', 'Minor', 'Maj7', 'Min7', 'Dom7', 'Sus4', 'Pwr'];
 
     function _updatePolyAssignUI() {
         const bridge = getBridge();
-        if (!bridge) {return;}
-        const polyMap = bridge.parameterCache['poly_chord_map'];
-        if (!polyMap) {return;}
+        const polyMap = bridge ? bridge.parameterCache['poly_chord_map'] : null;
+        if (!polyMap) { return; }
 
         const keyLabel = document.getElementById('poly-selected-key-label');
-        if (keyLabel) {keyLabel.textContent = noteNames[selectedKeyIdx];}
+        if (keyLabel) { keyLabel.textContent = noteNames[selectedKeyIdx]; }
 
-        container.querySelectorAll('.poly-key-select-row').forEach(function(row) {
-            const idx = parseInt(row.getAttribute('data-keyidx'));
-            row.classList.toggle('active', idx === selectedKeyIdx);
+        container.querySelectorAll('.poly-key-select-row').forEach((row) => {
+            row.classList.toggle('active', parseInt(row.getAttribute('data-keyidx'), 10) === selectedKeyIdx);
         });
-
         const currentChord = polyMap[selectedKeyIdx] || { rootKey: 0, chordType: 1 };
-        container.querySelectorAll('.poly-root-row').forEach(function(row) {
-            const r = parseInt(row.getAttribute('data-val'));
-            row.classList.toggle('active', r === currentChord.rootKey);
+        container.querySelectorAll('.poly-root-row').forEach((row) => {
+            row.classList.toggle('active', parseInt(row.getAttribute('data-val'), 10) === currentChord.rootKey);
         });
-        container.querySelectorAll('.poly-type-row').forEach(function(row) {
-            const t = parseInt(row.getAttribute('data-val'));
-            row.classList.toggle('active', t === currentChord.chordType);
+        container.querySelectorAll('.poly-type-row').forEach((row) => {
+            row.classList.toggle('active', parseInt(row.getAttribute('data-val'), 10) === currentChord.chordType);
         });
 
         const summaryEl = document.getElementById('poly-mapping-summary');
@@ -102,110 +79,71 @@ window.bindPanelPolyChordControls = function(container, state, titleEl) {
             let html = '';
             for (let i = 0; i < 12; i++) {
                 const a = polyMap[i] || { rootKey: i, chordType: 1 };
-                const typeName = chordTypeNames[a.chordType] || 'Major';
-                html += '<div class=\"poly-chord-summary-item\">' + noteNames[i] + ': ' + typeName + '</div>';
+                html += '<div class="poly-chord-summary-item">' + noteNames[i] + ': ' + (chordTypeNames[a.chordType] || 'Major') + '</div>';
             }
             summaryEl.innerHTML = html;
         }
     }
 
-    container.querySelectorAll('.poly-key-select-row').forEach(function(row) {
-        row.addEventListener('click', function() {
-            selectedKeyIdx = parseInt(row.getAttribute('data-keyidx'));
+    container.querySelectorAll('.poly-key-select-row').forEach((row) => {
+        row.addEventListener('click', () => {
+            selectedKeyIdx = parseInt(row.getAttribute('data-keyidx'), 10);
             _updatePolyAssignUI();
         });
     });
 
-    container.querySelectorAll('.poly-root-row').forEach(function(row) {
-        row.addEventListener('click', function() {
-            const val = parseInt(row.getAttribute('data-val'));
-            const bridge = getBridge();
-            if (!bridge) {return;}
-            const polyMap = bridge.parameterCache['poly_chord_map'];
-            if (!polyMap) {return;}
-            if (!polyMap[selectedKeyIdx]) {polyMap[selectedKeyIdx] = { rootKey: 0, chordType: 1 };}
-            polyMap[selectedKeyIdx].rootKey = val;
-            _updatePolyAssignUI();
+    function bindPolyField(selector, field) {
+        container.querySelectorAll(selector).forEach((row) => {
+            row.addEventListener('click', () => {
+                const bridge = getBridge();
+                const polyMap = bridge ? bridge.parameterCache['poly_chord_map'] : null;
+                if (!polyMap) { return; }
+                if (!polyMap[selectedKeyIdx]) { polyMap[selectedKeyIdx] = { rootKey: 0, chordType: 1 }; }
+                polyMap[selectedKeyIdx][field] = parseInt(row.getAttribute('data-val'), 10);
+                _updatePolyAssignUI();
+            });
         });
+    }
+    bindPolyField('.poly-root-row', 'rootKey');
+    bindPolyField('.poly-type-row', 'chordType');
+
+    _bindActionBtn('panel-polychord-defaults-btn', () => {
+        const bridge = getBridge();
+        if (!bridge) { return; }
+        if (typeof window.POLY_CHORD_DEFAULTS !== 'undefined') {
+            bridge.parameterCache['poly_chord_map'] = window.POLY_CHORD_DEFAULTS.map((a) => ({ rootKey: a.rootKey, chordType: a.chordType }));
+        }
+        _updatePolyAssignUI();
     });
-
-    container.querySelectorAll('.poly-type-row').forEach(function(row) {
-        row.addEventListener('click', function() {
-            const val = parseInt(row.getAttribute('data-val'));
-            const bridge = getBridge();
-            if (!bridge) {return;}
-            const polyMap = bridge.parameterCache['poly_chord_map'];
-            if (!polyMap) {return;}
-            if (!polyMap[selectedKeyIdx]) {polyMap[selectedKeyIdx] = { rootKey: 0, chordType: 1 };}
-            polyMap[selectedKeyIdx].chordType = val;
-            _updatePolyAssignUI();
-        });
+    _bindActionBtn('panel-polychord-load-btn', () => {
+        if (getBridge()) { getBridge().requestMidiDump('polychord'); }
     });
-
-    const resetBtn = document.getElementById('panel-polychord-defaults-btn');
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function() {
-            const bridge = getBridge();
-            if (!bridge) {return;}
-            if (typeof window.POLY_CHORD_DEFAULTS !== 'undefined') {
-                bridge.parameterCache['poly_chord_map'] = window.POLY_CHORD_DEFAULTS.map(function(a) {
-                    return { rootKey: a.rootKey, chordType: a.chordType };
-                });
-            }
-            _updatePolyAssignUI();
-        });
-    }
-
-    const btnLoad = document.getElementById('panel-polychord-load-btn');
-    if (btnLoad) {
-        btnLoad.addEventListener('click', function() {
-            if (getBridge()) {getBridge().requestMidiDump('polychord');}
-        });
-    }
-
-    const btnSend = document.getElementById('panel-polychord-send-btn');
-    if (btnSend) {
-        btnSend.addEventListener('click', function() {
-            if (getBridge()) {getBridge().sendWebMidiParameter('poly_chord_enable', getBridge().parameterCache['poly_chord_enable'] || 0.0);}
-        });
-    }
+    _bindActionBtn('panel-polychord-send-btn', () => {
+        if (getBridge()) { getBridge().sendWebMidiParameter('poly_chord_enable', getBridge().parameterCache['poly_chord_enable'] || 0.0); }
+    });
 
     window.bindPanelChordAndPolyCommon(container);
     setTimeout(_updatePolyAssignUI, 100);
 };
 
 window.bindPanelChordAndPolyCommon = function(container) {
-    if (getBridge()) {
-        const keyVal = Math.round((getBridge().parameterCache['chord_key'] || 0.0) * 11.0);
-        const activeKeyRow = container.querySelector(`.chord-key-led-row[data-val="${keyVal}"]`);
-        if (activeKeyRow) {
-            container.querySelectorAll('.chord-key-led-row').forEach(r => r.classList.remove('active'));
-            activeKeyRow.classList.add('active');
+    function bindLedGroup(selector, paramId) {
+        if (getBridge()) {
+            const curVal = Math.round((getBridge().parameterCache[paramId] || 0.0) * 11.0);
+            const match = container.querySelector(`${selector}[data-val="${curVal}"]`);
+            if (match) {
+                container.querySelectorAll(selector).forEach((r) => r.classList.remove('active'));
+                match.classList.add('active');
+            }
         }
-
-        const typeVal = Math.round((getBridge().parameterCache['chord_type'] || 0.0) * 11.0);
-        const activeTypeRow = container.querySelector(`.chord-type-led-row[data-val="${typeVal}"]`);
-        if (activeTypeRow) {
-            container.querySelectorAll('.chord-type-led-row').forEach(r => r.classList.remove('active'));
-            activeTypeRow.classList.add('active');
-        }
+        container.querySelectorAll(selector).forEach((row) => {
+            row.addEventListener('click', () => {
+                container.querySelectorAll(selector).forEach((r) => r.classList.remove('active'));
+                row.classList.add('active');
+                if (getBridge()) { getBridge().setParameter(paramId, parseInt(row.getAttribute('data-val'), 10) / 11.0); }
+            });
+        });
     }
-
-    container.querySelectorAll('.chord-key-led-row').forEach(row => {
-        row.addEventListener('click', () => {
-            const val = parseInt(row.getAttribute('data-val'));
-            container.querySelectorAll('.chord-key-led-row').forEach(r => r.classList.remove('active'));
-            row.classList.add('active');
-            if (getBridge()) {getBridge().setParameter('chord_key', val / 11.0);}
-        });
-    });
-
-    container.querySelectorAll('.chord-type-led-row').forEach(row => {
-        row.addEventListener('click', () => {
-            const val = parseInt(row.getAttribute('data-val'));
-            container.querySelectorAll('.chord-type-led-row').forEach(r => r.classList.remove('active'));
-            row.classList.add('active');
-            if (getBridge()) {getBridge().setParameter('chord_type', val / 11.0);}
-        });
-    });
+    bindLedGroup('.chord-key-led-row', 'chord_key');
+    bindLedGroup('.chord-type-led-row', 'chord_type');
 };

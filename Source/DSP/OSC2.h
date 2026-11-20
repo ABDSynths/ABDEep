@@ -25,6 +25,7 @@ namespace ABD
 
         float nextSample() override;
         void resetPhase() override { phase = 0.0; }
+        void setPhase(double newPhase) override { phase = newPhase - std::floor(newPhase); }
         double getPhase() const override { return phase; }
         double getPhaseInc() const noexcept { return phaseInc; }
         void syncPhase(double newPhase) noexcept

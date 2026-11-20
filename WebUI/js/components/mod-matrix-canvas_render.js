@@ -22,6 +22,8 @@ window.drawModMatrixCanvas = function(ctx, w, h, dpr, slots, hoverSlot, activeCo
 
   if (w < 50 || h < 50) { return; }
 
+  const tok = function(n) { return typeof window.getThemeToken === 'function' ? window.getThemeToken(n) : 'var(' + n + ')'; };
+  const res = function(c, fallback) { return typeof window.resolveCssColor === 'function' ? window.resolveCssColor(c || fallback) : (c || fallback); };
   const slotH = h / 8;
   const cx = w / 2;
   const srcColRight = 85;
@@ -44,12 +46,12 @@ window.drawModMatrixCanvas = function(ctx, w, h, dpr, slots, hoverSlot, activeCo
 
     // Source label
     ctx.textAlign = 'right';
-    ctx.fillStyle = sl.srcColor || '#666';
+    ctx.fillStyle = res(sl.srcColor, tok('--canvas-mod-muted'));
     ctx.fillText(sl.srcName, srcColRight - 4, y);
 
     // Dest label
     ctx.textAlign = 'left';
-    ctx.fillStyle = sl.dstColor || '#666';
+    ctx.fillStyle = res(sl.dstColor, tok('--canvas-mod-muted'));
     ctx.fillText(sl.dstName, dstColLeft + 4, y);
 
     if (sl.active) {
@@ -83,19 +85,19 @@ window.drawModMatrixCanvas = function(ctx, w, h, dpr, slots, hoverSlot, activeCo
 
       // Slot number badge
       ctx.textAlign = 'center';
-      ctx.fillStyle = isHover ? '#fff' : '#aaa';
+      ctx.fillStyle = isHover ? tok('--canvas-mod-badge-hover') : tok('--canvas-mod-badge');
       ctx.font = 'bold 8px "Share Tech Mono", monospace';
       ctx.fillText('#' + (i + 1), cx, y - 10);
 
       // Depth text
       ctx.font = '7px "Share Tech Mono", monospace';
       const dStr = (depth >= 0 ? '+' : '') + Math.round(depth * 128);
-      ctx.fillStyle = polarity === 'pos' ? '#6abf69' : '#e68a8a';
+      ctx.fillStyle = polarity === 'pos' ? tok('--canvas-mod-pos') : tok('--canvas-mod-neg');
       ctx.fillText(dStr, cx, y + 11);
     } else {
       // Inactive: ghost slot number
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#444';
+      ctx.fillStyle = tok('--canvas-mod-ghost');
       ctx.font = 'bold 8px "Share Tech Mono", monospace';
       ctx.fillText('#' + (i + 1), cx, y);
     }
@@ -106,6 +108,6 @@ window.drawModMatrixCanvas = function(ctx, w, h, dpr, slots, hoverSlot, activeCo
   // Top summary
   ctx.textAlign = 'center';
   ctx.font = '8px "Share Tech Mono", monospace';
-  ctx.fillStyle = '#666';
+  ctx.fillStyle = tok('--canvas-mod-muted');
   ctx.fillText('Active: ' + activeCount + '/8', cx, 10);
 };

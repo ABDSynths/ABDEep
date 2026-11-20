@@ -165,67 +165,9 @@ const api = {
       },
     };
 
-    // ── Mix in simple setters (factory inline para evitar dependencia de carga externa) ──
-    (function () {
-      const validTabs = ['raw', 'semantic', 'engine', 'effective', 'audio-ab', 'patchdiff', 'roundtrip', 'live'];
-      const validFilterKeys = ['showOnlyDifferences', 'showOnlyCritical', 'showOnlyAliases', 'search'];
-
-      api.setActiveTab = function (tab) {
-        if (validTabs.indexOf(tab) === -1) { return; }
-        setState({ activeTab: tab });
-      };
-
-      api.setSelectedVoiceIndex = function (index) {
-        const safeIndex = Math.max(0, Math.min(11, Number(index) || 0));
-        setState({ selectedVoiceIndex: safeIndex });
-      };
-
-      api.setSelectedPatchA = function (patch) {
-        setState({ selectedPatchA: patch || null });
-      };
-
-      api.setSelectedPatchB = function (patch) {
-        setState({ selectedPatchB: patch || null });
-      };
-
-      api.setFilters = function (partialFilters) {
-        const cleaned = {};
-        for (let ki = 0; ki < validFilterKeys.length; ki++) {
-          const key = validFilterKeys[ki];
-          if (partialFilters && key in partialFilters) { cleaned[key] = partialFilters[key]; }
-        }
-        setState({ filters: { ...state.filters, ...cleaned } });
-      };
-
-      api.setSelectedRow = function (key) {
-        setState({ selectedRowKey: key || null });
-      };
-
-      api.swapPatches = function () {
-        const a = state.selectedPatchA;
-        const b = state.selectedPatchB;
-        setState({ selectedPatchA: b, selectedPatchB: a });
-      };
-
-      api.setCalibrationSpec = function (spec) {
-        setState({ calibrationSpec: (typeof spec === 'object' && spec !== null) ? spec : null });
-      };
-
-      api.setLiveScanActive = function (active) {
-        const wasActive = state.liveScanActive;
-        if (active && !wasActive) {
-          setState({ liveScanActive: true });
-          api.startLiveScan();
-        } else if (!active && wasActive) {
-          api.stopLiveScan();
-          setState({ liveScanActive: false, liveScanTimerId: null });
-        }
-      };
-
-      api.setComplianceReport = function (report) {
-        setState({ complianceReport: report });
-      };
-    })();
+    if (typeof globalThis._attachCalStoreSetters === 'function') {
+      globalThis._attachCalStoreSetters(api, function () { return state; }, setState);
+    }
 
     return api;
   }

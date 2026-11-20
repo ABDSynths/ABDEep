@@ -9,6 +9,7 @@
 #include "ModulationMatrix.h"
 #include "OSC1.h"
 #include "OSC2.h"
+#include "SynthVoice_Types.h"
 #if DEEP_TARGET_MODEL >= 2
 #include "KorgMS20VCF.h"
 #include "MoogLadderVCF.h"
@@ -25,104 +26,74 @@ namespace ABD
 class SynthVoice
 {
   public:
+    using FilterCalibrationParams = SynthVoiceFilterCalibrationParams;
+    using VoiceParams = SynthVoiceParams;
+
     SynthVoice();
     ~SynthVoice() = default;
 
     void prepare(double sampleRate);
     void initializeVoicePersonality(int voiceSlotIndex);
-
     void startNote(int midiNoteNumber, float velocity, float voiceIndexNormalized);
     void stopNote(bool force = false);
 
-    bool isActive() const
-    {
-        return env1VCA.isActive();
-    }
-    int getMidiNote() const
-    {
-        return currentMidiNote;
-    }
-    int getRootNote() const
-    {
-        return rootNoteTriggered;
-    }
-    void setRootNote(int note)
-    {
-        rootNoteTriggered = note;
-    }
-    /** Envelope VCA en fase de Release (tier de robo por fase de caída). */
-    bool isReleasing() const
-    {
-        return env1VCA.getCurrentStage() == Envelope::Stage::kRelease;
-    }
-    /** Nivel actual de la envolvente VCA (robo de la voz más cercana al silencio). */
-    float getVcaEnvelopeLevel() const
-    {
-        return env1VCA.getCurrentLevel();
-    }
+    bool isActive() const { return env1VCA.isActive(); }
+    int getMidiNote() const { return currentMidiNote; }
+    int getRootNote() const { return rootNoteTriggered; }
+    void setRootNote(int note) { rootNoteTriggered = note; }
+    bool isReleasing() const { return env1VCA.getCurrentStage() == Envelope::Stage::kRelease; }
+    float getVcaEnvelopeLevel() const { return env1VCA.getCurrentLevel(); }
+    float getVelocity() const noexcept { return noteVelocity; }
+    float getVoiceIndexNormalized() const noexcept { return voiceIndex; }
+    float getEnv1Level() const noexcept { return env1VCA.getCurrentLevel(); }
+    float getEnv2Level() const noexcept { return env2VCF.getCurrentLevel(); }
+    float getEnv3Level() const noexcept { return env3MOD.getCurrentLevel(); }
 
-    /** Set immutable calibration snapshot for this block (called by SynthEngine) */
-    void setCalibration(const CalibrationSpec *cal)
-    {
-        calibration = cal;
-    }
-
-    // Modulación externa (ModWheel, Aftertouch, PitchBend, etc.)
+    void setCalibration(const CalibrationSpec *cal) { calibration = cal; }
     void setExternalModulation(ModSource source, float value);
 
-    // Configurar modo Mono/Spread para LFOs
-    float lfo1MonoMode = 0.0f;  // normalized 0-1 (0=Poly, ~0.004=Mono, 0.008-1.0=Spread)
+    // Configurar modo Mono/Spread para LFOs (0=Poly, ~0.004=Mono, 0.008-1.0=Spread)
+    float lfo1MonoMode = 0.0f;
     float lfo2MonoMode = 0.0f;
-
-    // Global Tune: offset en cents aplicado a ambos osciladores (propagado desde SynthEngine)
     float globalTuneCents = 0.0f;
 
     // Unison stacking — set before startNote()
-    float unisonDetuneSemitones = 0.0f;  // detune offset for this voice in the stack
-    float unisonPanPosition = 0.5f;      // 0=left, 0.5=center, 1.0=right
-    float voicePanSpread = 0.0f;         // from VCA Pan Spread (0=centered, 1=full spread)
+    float unisonDetuneSemitones = 0.0f;
+    float unisonPanPosition = 0.5f;
+    float voicePanSpread = 0.0f;
 
     // Portamento / Glide state
-    float currentPortaPitch = 0.0f;  // current interpolated pitch (MIDI note + fraction)
-    float targetPortaPitch = 0.0f;   // target MIDI note number (integer)
-    float portaBasePitch = 0.0f;     // starting pitch at trigger time
-    bool portaActive = false;        // true while glide is in progress
+    float currentPortaPitch = 0.0f;
+    float targetPortaPitch = 0.0f;
+    float portaBasePitch = 0.0f;
+    bool portaActive = false;
 
     // Hard Sync state
-    double prevOsc1Phase = 0.0;  // previous sample's OSC1 phase (for wrap detection)
+    double prevOsc1Phase = 0.0;
 
     // LFO trigger mode state (zero-crossing detection for envelope retrigger)
-    float prevLfo1Sample = 0.0f;  // previous sample's LFO1 output (for zero-crossing detection)
-    float prevLfo2Sample = 0.0f;  // previous sample's LFO2 output (for zero-crossing detection)
+    float prevLfo1Sample = 0.0f;
+    float prevLfo2Sample = 0.0f;
 
-    // Arpeggiator clock frequency for LFO Arp Sync (propagated from SynthEngine)
+    // Arpeggiator clock frequency & LFO Arp Sync rates (Clock Divide tabla HW)
     float arpClockHz = 1.0f;
-
-    // LFO Arp Sync rates desde la tabla de Clock Divide del hardware (por-LFO, distintos entre sí)
     float lfo1ArpSyncHz = 1.0f;
     float lfo2ArpSyncHz = 1.0f;
 
-    // Instantaneous modulated values (updated every sample in process sample)
-    // Read from getVoiceState() in SynthEngine for real-time debug
-    float lastModOsc1DetuneSemitones = 0.0f;  // total pitch modulation for OSC1 (pitchBend + pitchMod + drift + unison)
-    float lastModOsc2DetuneSemitones =
-        0.0f;                 // total pitch modulation for OSC2 (pitchBend + osc2Pitch + pitchMod + drift + unison)
-    float lastModPan = 0.5f;  // final pan value after modulation matrix
-    float lastModVcfCutoffHz = 1000.0f;  // final VCF cutoff in Hz after all modulations
+    // Instantaneous modulated values (updated every sample in processSample)
+    float lastModOsc1DetuneSemitones = 0.0f;
+    float lastModOsc2DetuneSemitones = 0.0f;
+    float lastModPan = 0.5f;
+    float lastModVcfCutoffHz = 1000.0f;
 
     // Procesamiento de un bloque de audio
-    void process(juce::AudioBuffer<float> &outputBuffer,
-                 int startSample,
-                 int numSamples,
-                 const ModulationMatrix &matrix,
-                 const float *globalLfo1Buffer = nullptr,
-                 const float *globalLfo2Buffer = nullptr,
-                 float engineLfo1MonoMode = -1.0f,
-                 float engineLfo2MonoMode = -1.0f,
-                 const float *controlSeqBuffer = nullptr);
+    void process(juce::AudioBuffer<float> &outputBuffer, int startSample, int numSamples,
+                 const ModulationMatrix &matrix, const float *globalLfo1Buffer = nullptr,
+                 const float *globalLfo2Buffer = nullptr, float engineLfo1MonoMode = -1.0f,
+                 float engineLfo2MonoMode = -1.0f, const float *controlSeqBuffer = nullptr,
+                 const uint8_t *controlSeqTriggerBuffer = nullptr);
 
     VoiceDiagnosticSnapshot getDiagnosticSnapshot(int voiceIndex) const;
-
     float getCurrentOscFreqHz() const noexcept;
     void setPortamentoTimeNormalized(float norm);
     void setPortamentoModeRaw(int rawMode);
@@ -136,74 +107,51 @@ class SynthVoice
         diagnosticToneFreqHz = freqHz;
         diagnosticToneLevel = level;
     }
-    float getVcfEnvelopeLevel() const noexcept
-    {
-        return env2VCF.getCurrentLevel();
-    }
+    float getVcfEnvelopeLevel() const noexcept { return env2VCF.getCurrentLevel(); }
 
   private:
     int diagnosticTonePoint = 0;
     float diagnosticToneFreqHz = 440.0f;
     float diagnosticToneLevel = 0.25f;
     double diagnosticTonePhase = 0.0;
-    // Parámetros de calibración para el filtro (extraídos del CalibrationSpec)
-    struct FilterCalibrationParams
-    {
-        float vcfMinHz, vcfCurveBase;
-        float keytrackRefHz, keytrackAmountScale;
-        float pitchBendCutoffScale;
-        float hpfMinHz, hpfMaxHz, hpfModScaleHz;
-        float cutoffDriftScale, resonanceDriftScale;
-    };
 
     // Helpers extraídos de processSample para división modular
-    // (SynthVoice_Pitch.cpp) — pitch modulation, portamento, osc generation
-    float processOscillatorSection(const ModulationMatrix &matrix,
-                                   int sampleIndex,
-                                   const float *globalLfo1,
-                                   const float *globalLfo2,
-                                   float driftOsc1,
-                                   float driftOsc2,
-                                   float &freq1,
-                                   float &freq2);
-
-    // (SynthVoice_Filter.cpp) — VCF + HPF filtering con switching de modelo
-    float processFilterSection(const ModulationMatrix &matrix,
-                               float combinedOsc,
-                               float freq1,
-                               float driftCutoff,
-                               float driftResonance,
-                               float velocityValue,
-                               const FilterCalibrationParams &cal);
-
-    // (SynthVoice_VCA.cpp) — VCA amplification (Transparent / Ballsy)
+    float processOscillatorSection(const ModulationMatrix &matrix, int sampleIndex, const float *globalLfo1,
+                                   const float *globalLfo2, float driftOsc1, float driftOsc2,
+                                   float &freq1, float &freq2);
+    float processFilterSection(const ModulationMatrix &matrix, float combinedOsc, float freq1, float driftCutoff,
+                               float driftResonance, float velocityValue, const FilterCalibrationParams &cal);
+    static float evalVcfLfoDepthOctaves(float normalizedDepth) noexcept;
+    float syncAndProcessFilterModel(int activeModel, float combinedOsc, float cutoffHz, float effectiveRes);
+    void applySampleModulation(const ModulationMatrix &matrix, float driftEnvScale);
+    static float evalPitchModDepthSemitones(float normalizedDepth) noexcept;
+    static float calcGlideRate(float portaTime, int portaMode, float intervalSemitones, float sampleRate);
+    void computeOscPitchModulations(float &osc1PitchMod, float &osc2PitchMod);
+    void updateOscPwmAndToneMod();
     float processVCASection(float finalFiltered, float velocityValue, const ModulationMatrix &matrix);
 
     double sampleRate = 44100.0;
-    double invSampleRate = 0.0;       // cached 1/sampleRate (avoid per-sample division)
-    float cutoffSmoothCoeff = 0.05f;  // per-sample coeff, recomputed in prepare() from DAW SR
-    float ampSmoothCoeff = 0.05f;     // per-sample coeff, recomputed in prepare() from DAW SR
-    // Cutoff/amp smoothing time constant in seconds. Legacy per-sample coeff
-    // was 0.05 @ 44.1 kHz: tau = -1/(ln(1-0.05)·44100) = 0.0004421 s.
-    // Defined centrally in DSPHelpers.h as kCutoffSmoothTauSec / kAmpSmoothTauSec
+    double invSampleRate = 0.0;
+    float cutoffSmoothCoeff = 0.05f;
+    float ampSmoothCoeff = 0.05f;
     static constexpr float kSmoothTauSec = DSP::kCutoffSmoothTauSec;
     int currentMidiNote = -1;
-    int lastMidiNote = -1;       // preserved across force-stops (for portamento glide)
-    int rootNoteTriggered = -1;  // root MIDI note that triggered this voice (for chord/poly release)
+    int lastMidiNote = -1;
+    int rootNoteTriggered = -1;
     float noteVelocity = 0.0f;
     float voiceIndex = 0.0f;
 
-    // --- Voice personality: static tolerances (set once at init) ---
-    float staticPitchOffset1 = 0.0f;   // cents, per-voice tuning tolerance
-    float staticPitchOffset2 = 0.0f;   // cents
-    float staticCutoffOffset = 0.0f;   // normalized -1..+1
-    float staticResOffset = 0.0f;      // normalized -1..+1
-    float staticEnvTimeOffset = 0.0f;  // normalized -1..+1
+    // Voice personality: static tolerances (set once at init)
+    float staticPitchOffset1 = 0.0f;
+    float staticPitchOffset2 = 0.0f;
+    float staticCutoffOffset = 0.0f;
+    float staticResOffset = 0.0f;
+    float staticEnvTimeOffset = 0.0f;
 
     // Per-voice white noise LCG seed (deterministic, no global std::rand())
     uint32_t noiseSeed = 0u;
-    float noiseFilterState = 0.0f;   // 2-pole RC cascade stage 1 for analog Zener rolloff (~8.9 kHz)
-    float noiseFilterState2 = 0.0f;  // 2-pole RC cascade stage 2 (preamp stray capacitance)
+    float noiseFilterState = 0.0f;
+    float noiseFilterState2 = 0.0f;
 
     // Cached filter config (only update VCF when params change)
     int lastPoleMode = -1;
@@ -215,137 +163,48 @@ class SynthVoice
     int lastKorgSubMode = -1;
 #endif
 
-    // Calibration snapshot (immutable per-block, set by SynthEngine)
     const CalibrationSpec *calibration = nullptr;
 
-    // Módulos DSP
     OSC1 osc1;
     OSC2 osc2;
     VCF vcf;
 #if DEEP_TARGET_MODEL >= 2
     MoogLadderVCF moogVcf;
     KorgMS20VCF korgVcf;
-    int cachedVcfModel = 0;  // 0=OTA, 1=Moog, 2=Korg (tracks params.vcfModel)
+    int cachedVcfModel = 0;
 #endif
 
-    Envelope env1VCA;
-    Envelope env2VCF;
-    Envelope env3MOD;
-
-    LFO lfo1;
-    LFO lfo2;
+    Envelope env1VCA, env2VCF, env3MOD;
+    LFO lfo1, lfo2;
     DriftEngine drift;
 
-    // Sub Oscillator state (square wave, 1 octave below)
+    float lastEffVoiceDrift = -1.0f;
+    float lastEffParamDrift = -1.0f;
+    float lastEffDriftRate  = -1.0f;
     double subPhase = 0.0;
 
-    // Parameter smoothing & Voice Stealing anti-click
     float smoothedCutoffLvl = 1.0f;
     float smoothedAmpLevel = 1.0f;
-    float stealingFadeGain = 1.0f;  // 1.0 normal, decrements to 0.0 when stolen
+    float stealingFadeGain = 1.0f;
 
-    // Caches for the per-sample cutoff pow(): the exp-smoothed cutoff level
-    // (coeff 0.05) converges to a constant, so std::pow only needs to be
-    // re-evaluated while it is still moving beyond epsilon.
     float lastSmoothedCutoffLvl = -1.0f;
     float lastCutoffHz = 0.0f;
     float lastCalVcfMinHz = 0.0f;
     float lastCalVcfCurveBase = 1.0f;
-    // Diagnostic base-cutoff pow() cache (recomputed only when its inputs change)
     float lastDiagVcfMinHz = 0.0f;
     float lastDiagVcfCurveBase = 1.0f;
     float lastDiagVcfCutoff = -1.0f;
 
-    // Valores instantáneos de las fuentes de modulación (24 fuentes)
     float modSources[(int) ModSource::kMaxSources];
+    std::array<float, static_cast<size_t>(ModDestination::kMaxDestinations)> modDestValues {};
+    bool modDestDirty = true;
 
-    // Parámetros base del sintetizador (sincronizados desde el Engine)
-    struct VoiceParams
+    [[nodiscard]] inline float getDestMod(ModDestination dest) const noexcept
     {
-        // OSC
-        bool osc1SawEnable = true;
-        bool osc1PulseEnable = false;
-        float osc1PwmAmount = 0.5f;
-        int osc1Range = 1;  // 0=16', 1=8', 2=4'
-        float osc1PitchMod = 0.0f;
-        int osc1PmSource = 0;            // 0-6: LFO1, LFO2, Env1, Env2, Env3, LFO1Uni, LFO2Uni
-        int osc1PwmSource = 0;           // 0-5: Manual, LFO1, LFO2, Env1, Env2, Env3
-        int osc1PmMode = 0;              // 0=OSC1+2, 1=OSC1 Only
-        float osc1LfoAftertouch = 0.0f;  // 0-1: depth for aftertouch → pitch mod
-        float osc1LfoModwheel = 0.0f;    // 0-1: depth for mod wheel → pitch mod
+        return modDestValues[static_cast<size_t>(dest)];
+    }
 
-        float osc2Pitch = 0.0f;
-        float osc2ToneMod = 0.0f;
-        float osc2Level = 0.5f;
-        float osc2PitchMod = 0.0f;
-        int osc2Range = 1;
-        int osc2PmSource = 0;              // 0-6: LFO1, LFO2, Env1, Env2, Env3, LFO1Uni, LFO2Uni
-        int osc2TpmSource = 0;             // 0-5: Manual, LFO1, LFO2, Env1, Env2, Env3
-        float osc2AftertouchPitch = 0.0f;  // 0-1: depth for aftertouch → pitch mod
-        float osc2ModwheelPitch = 0.0f;    // 0-1: depth for mod wheel → pitch mod
-
-        bool oscSync = false;
-        float noiseLevel = 0.0f;
-        float subLevel = 0.0f;  // 0-1, Sub Oscillator level (square wave, 1 octave down)
-
-        // Filtros
-        float vcfCutoff = 1.0f;
-        float vcfResonance = 0.0f;
-#if DEEP_TARGET_MODEL >= 2
-        int vcfModel = 0;        // 0=DM12 OTA, 1=Moog Ladder, 2=Korg MS-20
-        int vcfMoogSubMode = 0;  // 0=LP, 1=BP, 2=HP (Moog sub-type)
-        int vcfKorgSubMode = 0;  // 0=K35 LP, 1=K35 HP (Korg sub-type)
-#endif
-        int vcfPoleMode = 1;     // 24dB
-        int vcfOversample = 1;   // 1x/2x/4x oversampling
-        int vcfVoicingMode = 0;  // 0=DeepMind, 1=Juno106
-        float vcfEnvDepth = 0.0f;
-        float vcfEnvVel = 0.0f;
-        float vcfLfoDepth = 0.0f;
-        int vcfLfoSelect = 0;
-        int vcfEnvPolarity = 1;  // Normal
-        float vcfKeyTrack = 0.0f;
-        float vcfPitchBend = 0.0f;
-        float vcfAftertouchLfo = 0.0f;  // 0-1: aftertouch → LFO depth on cutoff
-        float vcfModwheelLfo = 0.0f;    // 0-1: mod wheel → LFO depth on cutoff
-
-        float hpfCutoff = 20.0f;
-        bool hpfBassBoost = false;
-        float hpfBassBoostGain = 1.0f;
-
-        // VCA
-        float vcaLevel = 0.8f;
-        int vcaMode = 0;  // Transparent
-        float vcaEnvDepth = 1.0f;
-        float vcaVelSens = 0.0f;
-
-        // Analog Drift
-        float voiceDrift = 0.0f;  // 0-1, pitch instability
-        float paramDrift = 0.0f;  // 0-1, filter/env instability
-        float driftRate = 0.0f;   // 0-1, speed of drift fluctuations
-
-        // Portamento / Glide
-        float portaTime = 0.0f;    // 0-1, glide time
-        int portaMode = 0;         // 0-9, mode selector
-        float portaOscBal = 0.0f;  // -128..127, OSC1/OSC2 balance during glide
-
-        // Pitch Bend Range (semitonos)
-        float pitchBendUp = 2.0f;    // 0-24, max upward bend
-        float pitchBendDown = 2.0f;  // 0-24, max downward bend
-
-        // Trigger Mode & Key Reset
-        int triggerMode = 0;       // 0=Mono, 1=Retrig, 2=Legato, 3=One-shot
-        bool oscKeyReset = false;  // reset oscillator phase on key down
-
-        // Envelope trigger modes (0=Key, 1=LFO1, 2=LFO2, 3=Loop, 4=Seq)
-        int env1TriggerMode = 0;  // ENV1 (VCA) trigger mode
-        int env2TriggerMode = 0;  // ENV2 (VCF) trigger mode
-        int env3TriggerMode = 0;  // ENV3 (MOD) trigger mode
-
-        // LFO Arp Sync
-        bool lfo1ArpSync = false;  // LFO1 sync to arpeggiator clock
-        bool lfo2ArpSync = false;  // LFO2 sync to arpeggiator clock
-    } params;
+    VoiceParams params;
 
     // Variables para diagnóstico (Diagnostic Trace)
     float lastBaseCutoffHz = 0.0f;
@@ -354,14 +213,12 @@ class SynthVoice
     float lastEnvDepthSign = 0.0f;
     float lastKeytrackHz = 0.0f;
     float lastHpfCutoffHz = 0.0f;
-
     float lastLfo1Value = 0.0f;
     float lastLfo2Value = 0.0f;
     float lastEnv1Value = 0.0f;
     float lastEnv2Value = 0.0f;
     float lastDriftHz = 0.0f;
     float lastCalculatedFreq1 = 440.0f;
-
     float lastCutoffFromEnv = 0.0f;
     float lastCutoffFromLfo = 0.0f;
     float lastCutoffFromDrift = 0.0f;
@@ -369,15 +226,13 @@ class SynthVoice
 
     friend class SynthEngine;
     friend class SynthEngineRapidSweepTests;
+    friend class SynthEngineArpSeqUnitTests;
 
-    void updateModulationSources(int sampleIndex = 0,
-                                 const float *globalLfo1 = nullptr,
-                                 const float *globalLfo2 = nullptr,
-                                 const float *controlSeqBuffer = nullptr);
-    float processSample(const ModulationMatrix &matrix,
-                        int sampleIndex = 0,
-                        const float *globalLfo1 = nullptr,
-                        const float *globalLfo2 = nullptr,
-                        const float *controlSeqBuffer = nullptr);
+    void updateModulationSources(int sampleIndex = 0, const float *globalLfo1 = nullptr,
+                                 const float *globalLfo2 = nullptr, const float *controlSeqBuffer = nullptr,
+                                 const uint8_t *controlSeqTriggerBuffer = nullptr);
+    float processSample(const ModulationMatrix &matrix, int sampleIndex, const float *globalLfo1,
+                        const float *globalLfo2, const float *controlSeqBuffer,
+                        const uint8_t *controlSeqTriggerBuffer);
 };
 }  // namespace ABD

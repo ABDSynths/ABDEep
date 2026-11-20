@@ -61,6 +61,7 @@ from preset_ab_analyzer import (
     calibrate_anchor_from_pair,
     analyze_preset_pair,
     extract_patch_features,
+    OSC_RANGE_NAMES,
     generate_markdown_report,
 )
 
@@ -161,7 +162,11 @@ def load_bank_patches(bank_letter: str) -> List[bytearray]:
 
 
 def get_patch_name(patch_242: bytes | bytearray) -> str:
-    return bytes(patch_242[223:239]).decode("ascii", errors="replace").strip()
+    raw = bytes(patch_242[223:239])
+    # Recortar en el primer byte nulo para evitar contaminar CSVs y Markdown con \x00
+    if b"\x00" in raw:
+        raw = raw.split(b"\x00", 1)[0]
+    return raw.decode("ascii", errors="replace").strip()
 
 
 def strip_fx_from_patch(patch_242: bytes | bytearray, zero_drift: bool = False) -> bytearray:
@@ -206,8 +211,13 @@ def render_software_bin(
     tail: float,
     sr: int = 44100,
     calib_path: Optional[str] = None,
+    cc_at: Optional[str] = None,
 ) -> str:
-    """Renders exact 242-byte patch binary through ABDEep_Render.exe."""
+    """Renders exact 242-byte patch binary through ABDEep_Render.exe.
+
+    `cc_at` passes a controller event to the renderer so the software side sees
+    the same hand position as the hardware take (format T:CC=VAL, e.g. "0:1=127").
+    """
     if not os.path.isfile(RENDER_EXE):
         raise FileNotFoundError(
             f"ABDEep_Render.exe not found at {RENDER_EXE}. Build target ABDEep_Render first."
@@ -224,6 +234,8 @@ def render_software_bin(
     ]
     if calib_path:
         cmd.extend(["--calib", calib_path])
+    if cc_at:
+        cmd.extend(["--cc-at", cc_at])
 
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
@@ -311,11 +323,26 @@ def build_preset_list(args: argparse.Namespace) -> List[Dict[str, Any]]:
     return entries
 
 
-def save_csv_summary(csv_path: str, results: List[PointToPointResult]):
+def save_csv_summary(
+    csv_path: str,
+    results: List[PointToPointResult],
+    patch_features_by_id: Dict[str, Dict[str, Any]] | None = None,
+):
     if not results:
         return
     rows = [r.to_dict() for r in results]
+    feats_by_id = patch_features_by_id or {}
     for row in rows:
+        # Rangos de oscilador y pitch real del patch, para que el CSV no dependa
+        # de la linea "Arquitectura Patch" del Markdown.
+        feat = feats_by_id.get(row.get("preset_id"), {}) or {}
+        o1 = feat.get("osc1_range")
+        o2 = feat.get("osc2_range")
+        row["osc1_range"] = o1
+        row["osc1_range_oct"] = OSC_RANGE_NAMES.get(o1, "?") if o1 is not None else None
+        row["osc2_range"] = o2
+        row["osc2_range_oct"] = OSC_RANGE_NAMES.get(o2, "?") if o2 is not None else None
+        row["osc2_pitch_st"] = feat.get("osc2_pitch")
         row["tags"] = ";".join(row.get("tags", []))
     fieldnames = list(rows[0].keys())
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
@@ -597,7 +624,7 @@ def cmd_run_live(args: argparse.Namespace) -> int:
             rf.write(report_md)
 
         csv_path = os.path.join(session_dir, "summary_metrics.csv")
-        save_csv_summary(csv_path, results)
+        save_csv_summary(csv_path, results, patch_features_by_id)
 
         os.makedirs(LIVE_ROOT, exist_ok=True)
         with open(LATEST_PTR_FILE, "w", encoding="utf-8") as pf:
@@ -707,10 +734,93 @@ def cmd_rerender_sw(args: argparse.Namespace) -> int:
     out_md = os.path.join(session_dir, "REPORT_rerender.md")
     with open(out_md, "w", encoding="utf-8") as f:
         f.write(report_md)
-    save_csv_summary(os.path.join(session_dir, "summary_metrics_rerender.csv"), results)
+    save_csv_summary(os.path.join(session_dir, "summary_metrics_rerender.csv"), results, patch_features_by_id)
 
     print(f" -> New Mean Score: {new_mean:.1f}% (Delta vs initial capture: {delta_score:+.2f}%)")
     print(f" -> Updated Report: {out_md}")
+    return 0
+
+
+def cmd_rescore(args: argparse.Namespace) -> int:
+    """Re-scores an existing session's captured WAVs with the current analyzer (no HW, no re-render)."""
+    session_dir = args.session_dir
+    if not session_dir:
+        if os.path.isfile(LATEST_PTR_FILE):
+            session_dir = open(LATEST_PTR_FILE, "r", encoding="utf-8").read().strip()
+        else:
+            print("[ERROR] No --session-dir provided and no latest session pointer found.")
+            return 1
+
+    manifest_path = os.path.join(session_dir, "session_manifest.json")
+    if not os.path.isfile(manifest_path):
+        print(f"[ERROR] session_manifest.json not found in {session_dir}")
+        return 1
+
+    manifest = json.load(open(manifest_path, "r", encoding="utf-8"))
+    sr = int(manifest["sample_rate"])
+    pre_roll_sec = float(manifest.get("pre_roll_sec", 0.22))
+    stimuli = manifest["stimuli"]
+    prev_results = manifest.get("results", [])
+    prev_mean = float(np.mean([r["parity_score"] for r in prev_results if r.get("status") != "silent"])) if prev_results else 0.0
+
+    hw_dir = os.path.join(session_dir, "wav_hw")
+    sw_dir = os.path.join(session_dir, "wav_sw")
+    hw_anchor_wav = os.path.join(hw_dir, "ANCHOR_INIT_SAW.wav")
+    sw_anchor_wav = os.path.join(sw_dir, "ANCHOR_INIT_SAW.wav")
+    if not (os.path.isfile(hw_anchor_wav) and os.path.isfile(sw_anchor_wav)):
+        print("[ERROR] Anchor WAVs missing (ANCHOR_INIT_SAW.wav in wav_hw/wav_sw).")
+        return 1
+
+    hw_anchor_audio, _ = sf.read(hw_anchor_wav)
+    sw_anchor_audio, _ = sf.read(sw_anchor_wav)
+    anchor = calibrate_anchor_from_pair(sw_anchor_audio, hw_anchor_audio, sr=sr, pre_roll_sec=pre_roll_sec, hold_sec=1.0)
+
+    patches_dir = os.path.join(session_dir, "patches")
+    results: List[PointToPointResult] = []
+    patch_features_by_id: Dict[str, Dict[str, Any]] = {}
+    for p_info in manifest["presets"]:
+        pid, pname = p_info["id"], p_info["name"]
+        patch_bin = os.path.join(patches_dir, f"{pid}_242.bin")
+        if os.path.isfile(patch_bin):
+            patch_features_by_id[pid] = extract_patch_features(open(patch_bin, "rb").read())
+        for stim in stimuli:
+            hw_wav = os.path.join(hw_dir, f"{pid}_{stim['tag']}.wav")
+            sw_wav = os.path.join(sw_dir, f"{pid}_{stim['tag']}.wav")
+            if not (os.path.isfile(hw_wav) and os.path.isfile(sw_wav)):
+                continue
+            hw_audio, _ = sf.read(hw_wav)
+            sw_audio, _ = sf.read(sw_wav)
+            results.append(analyze_preset_pair(
+                preset_id=pid, preset_name=pname,
+                sw_audio=sw_audio, hw_audio=hw_audio, sr=sr,
+                note=stim["note"], velocity=stim["vel"],
+                hold_sec=stim["hold"], tail_sec=stim["tail"],
+                pre_roll_sec=pre_roll_sec, anchor=anchor,
+            ))
+
+    new_mean = float(np.mean([r.parity_score for r in results if r.status != "silent"])) if results else 0.0
+    delta = new_mean - prev_mean
+    report_md = generate_markdown_report(
+        anchor, results, patch_features_by_id,
+        title=f"ABDEep Re-Score Report (New: {new_mean:.1f}% vs Baseline: {prev_mean:.1f}%, Delta: {delta:+.1f}%)",
+    )
+    out_md = os.path.join(session_dir, "REPORT_rescore.md")
+    with open(out_md, "w", encoding="utf-8") as f:
+        f.write(report_md)
+    save_csv_summary(os.path.join(session_dir, "summary_metrics_rescore.csv"), results, patch_features_by_id)
+
+    unvalidated = [r for r in results if r.pitch_confident and not r.pitch_octave_validated]
+    folded = [r for r in results if r.pitch_octave_shift != 0]
+    print(f"[MEDIA] Baseline {prev_mean:.2f}%  ->  Re-score {new_mean:.2f}%  (Delta {delta:+.2f}%)")
+    print(f"[PITCH] plegadas validadas: {len(folded)} | octava no validada: {len(unvalidated)} | "
+          f"confiadas: {sum(1 for r in results if r.pitch_confident)}")
+    print(f"[REPORT] {out_md}")
+    for r in results:
+        if r.pitch_confident:
+            print(f"  {r.preset_id} n{r.note:<3d} HW={r.hw_f0_hz:8.2f} SW={r.sw_f0_hz:8.2f} "
+                  f"raw={r.pitch_raw_err_cents:+8.1f}c shift={r.pitch_octave_shift:+d} "
+                  f"valid={str(r.pitch_octave_validated):5s} err={r.pitch_err_cents:+8.1f}c "
+                  f"score={r.parity_score:5.1f}")
     return 0
 
 
@@ -720,6 +830,7 @@ def main() -> int:
     parser.add_argument("--list-presets", action="store_true", help="List selected factory presets without recording")
     parser.add_argument("--run", action="store_true", help="Run live hardware recording + software A/B comparison")
     parser.add_argument("--rerender-sw", action="store_true", help="Re-render software C++ only against existing HW session")
+    parser.add_argument("--rescore", action="store_true", help="Re-score already captured WAVs with the current analyzer (no HW, no re-render)")
 
     parser.add_argument("--bank", type=str, default=None, help="Optional specific Factory Bank letter (A..H)")
     parser.add_argument("--programs", type=str, default=None, help="Program range/list e.g. '0-29' or '0,3,4,7'")
@@ -745,6 +856,8 @@ def main() -> int:
         return cmd_list_presets(args)
     if args.rerender_sw:
         return cmd_rerender_sw(args)
+    if args.rescore:
+        return cmd_rescore(args)
     if args.run:
         return cmd_run_live(args)
 

@@ -1,0 +1,81 @@
+/* Radio-style selector buttons used in OSC range, pitch mode, VCF poles, etc. */
+.env-type-btn {
+    background: var(--bg-deepest);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    font-family: 'Share Tech Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 5px 2px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.env-type-btn:hover {
+    background: color-mix(in srgb, var(--accent-primary) 7%, transparent);
+    border-color: color-mix(in srgb, var(--accent-primary) 40%, transparent);
+    color: var(--text-secondary);
+}
+.env-type-btn.active {
+    background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent-primary) 30%, transparent);
+}
+
+/* Custom scrollbar for sliding edit panel content */
+.slide-edit-panel .panel-content::-webkit-scrollbar {
+    width: 6px;
+}
+.slide-edit-panel .panel-content::-webkit-scrollbar-track {
+    background: var(--bg-surface);
+}.slide-edit-panel .panel-content::-webkit-scrollbar-thumb        { background: var(--brand-accent); border-radius: var(--radius-sm); }
+.slide-edit-panel .panel-content::-webkit-scrollbar-thumb:hover  { background: color-mix(in srgb, var(--accent-primary) 88%, var(--bg-deepest)); }
+
+/* Collapse/Expand toggle button for the graphic screen */
+#panel-graphic-toggle {
+    display: block;
+    transition: color 0.2s, background 0.2s;
+}
+#panel-graphic-toggle:hover {
+    color: var(--brand-accent) !important;
+    background: var(--bg-elevated) !important;
+}
+
+/* ── SCOPE TOOLBAR ── */
+.scope-btn {
+    background: var(--bg-deepest);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xs);
+    color: var(--text-dim);
+    font-size: 8px;
+    padding: 1px 4px;
+    cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    line-height: 1.6;
+    transition: all 0.12s;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.scope-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+.scope-btn.active {
+    background: color-mix(in srgb, var(--accent-primary) 15%, transparent);
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
+    box-shadow: 0 0 4px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+}
+.scope-btn .scope-color-indicator {
+    font-size: 10px;
+    line-height: 1;
+    filter: drop-shadow(0 0 2px currentColor);
+}
+.scope-zoom-btn {
+    font-size: 7px;
+    padding: 1px 3px;
+}

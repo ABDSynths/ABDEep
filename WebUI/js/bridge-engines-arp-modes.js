@@ -19,41 +19,24 @@ function _arpCalcStep(mode, stepIndex, heldLength, arpOctave) {
 
     switch (mode) {
         case 0: // UP
+        case 3: // UP-INV
+        case 9: // AS-PLAYED
             noteIdx = stepIndex % heldLength;
             octaveOffset = Math.floor(stepIndex / heldLength) * 12;
             break;
         case 1: // DOWN
-            noteIdx = (heldLength - 1) - (stepIndex % heldLength);
-            octaveOffset = Math.floor(stepIndex / heldLength) * 12;
-            break;
-        case 2: // UP-DOWN
-const cycleLen = heldLength * 2 - (heldLength > 1 ? 2 : 1);
-const pos = stepIndex % cycleLen;
-            if (pos < heldLength) {
-                noteIdx = pos;
-            } else {
-                noteIdx = cycleLen - pos;
-            }
-            octaveOffset = Math.floor(stepIndex / cycleLen) * 12;
-            break;
-        case 3: // UP-INV
-            noteIdx = stepIndex % heldLength;
-            octaveOffset = Math.floor(stepIndex / heldLength) * 12;
-            break;
         case 4: // DOWN-INV
             noteIdx = (heldLength - 1) - (stepIndex % heldLength);
             octaveOffset = Math.floor(stepIndex / heldLength) * 12;
             break;
-        case 5: // UP-DN-INV
-const cycleLen2 = heldLength * 2 - (heldLength > 1 ? 2 : 1);
-const pos2 = stepIndex % cycleLen2;
-            if (pos2 < heldLength) {
-                noteIdx = pos2;
-            } else {
-                noteIdx = cycleLen2 - pos2;
-            }
-            octaveOffset = Math.floor(stepIndex / cycleLen2) * 12;
+        case 2: // UP-DOWN
+        case 5: { // UP-DN-INV
+            const cycleLen = heldLength * 2 - (heldLength > 1 ? 2 : 1);
+            const pos = stepIndex % cycleLen;
+            noteIdx = pos < heldLength ? pos : cycleLen - pos;
+            octaveOffset = Math.floor(stepIndex / cycleLen) * 12;
             break;
+        }
         case 6: // UP-ALT
             noteIdx = stepIndex % heldLength;
             octaveOffset = (Math.floor(stepIndex / heldLength) % 2) * 12;
@@ -66,26 +49,13 @@ const pos2 = stepIndex % cycleLen2;
             noteIdx = Math.floor(Math.random() * heldLength);
             octaveOffset = Math.floor(Math.random() * (arpOctave + 1)) * 12;
             break;
-        case 9: // AS-PLAYED
-            noteIdx = stepIndex % heldLength;
-            octaveOffset = Math.floor(stepIndex / heldLength) * 12;
-            break;
         default:
             noteIdx = stepIndex % heldLength;
     }
 
     // NOTA: El clamping de octava y reset de stepIndex se maneja en _arpStep (bridge-engines-arp.js)
     // para mantener la lógica de reinicio del patrón completa.
-
-    return { noteIdx: noteIdx, octaveOffset: octaveOffset };
-}
-
-// Exponer globalmente
-if (typeof window !== 'undefined') {
-    window._arpCalcStep = _arpCalcStep;
-}
-if (typeof global !== 'undefined') {
-    global._arpCalcStep = _arpCalcStep;
+    return { noteIdx, octaveOffset };
 }
 
 /** Velocidad de SALIDA de la nota arpegiada en modo Gate.
@@ -125,7 +95,6 @@ const ARP_VEL_GATE = 100;
  */
 function _arpVelocityFor(mode, playedVelocity, noteIdx, heldLength) {
     let velocity;
-
     switch (mode) {
         case 1: // VELOCITY — la salida es la de la tecla
             velocity = playedVelocity;
@@ -137,9 +106,7 @@ function _arpVelocityFor(mode, playedVelocity, noteIdx, heldLength) {
             const fase = pos < n ? pos : period - pos;
             // De 40 a 127: fuerte abajo, suave arriba. Con una sola nota la rampa
             // es degenerada, y entonces se queda con la velocidad de la tecla.
-            velocity = (n > 1)
-                ? Math.round(127 - (fase / (n - 1)) * 87)
-                : playedVelocity;
+            velocity = (n > 1) ? Math.round(127 - (fase / (n - 1)) * 87) : playedVelocity;
             break;
         }
         case 0: // GATE — constante, la velocidad neutra del puente
@@ -151,14 +118,6 @@ function _arpVelocityFor(mode, playedVelocity, noteIdx, heldLength) {
     // Acota siempre a 1-127: un noteOn con 0 es silencio, y por encima de 127 es
     // basura que cada driver MIDI redondea a su manera.
     return Math.max(1, Math.min(127, Math.round(velocity)));
-}
-
-// Exponer globalmente (mismo patrón que _arpCalcStep).
-if (typeof window !== 'undefined') {
-    window._arpVelocityFor = _arpVelocityFor;
-}
-if (typeof global !== 'undefined') {
-    global._arpVelocityFor = _arpVelocityFor;
 }
 
 /** Longitud de la rejilla de patrones del arpegiador (32 pasos). */
@@ -177,7 +136,7 @@ const ARP_PATTERN_STEPS = 32;
  * @returns {boolean[]|null} Array de 32 booleanos, o `null` si no hay patrón
  */
 function _arpNormalizePattern(steps) {
-    if (!Array.isArray(steps)) {return null;}
+    if (!Array.isArray(steps)) { return null; }
     const out = new Array(ARP_PATTERN_STEPS);
     for (let i = 0; i < ARP_PATTERN_STEPS; i++) {
         out[i] = !!steps[i];
@@ -195,24 +154,20 @@ function _arpNormalizePattern(steps) {
  * Sin patrón (null) devuelve `true` siempre: es el caso por defecto y no puede
  * cambiar lo que sonaba antes de que esto existiera.
  *
- * Función pura, como las otras dos del fichero.
- *
  * @param {boolean[]|null} pattern - Patrón normalizado, o null
  * @param {number} stepIndex - Índice de paso del arpegiador
  * @returns {boolean}
  */
 function _arpStepEnabled(pattern, stepIndex) {
-    if (!pattern) {return true;}
+    if (!pattern) { return true; }
     const pos = ((Math.floor(stepIndex) % ARP_PATTERN_STEPS) + ARP_PATTERN_STEPS) % ARP_PATTERN_STEPS;
     return pattern[pos];
 }
 
-// Exponer globalmente (mismo patrón que _arpCalcStep).
+// Exponer globalmente (en window y en global de Node/Vitest)
 if (typeof window !== 'undefined') {
-    window._arpNormalizePattern = _arpNormalizePattern;
-    window._arpStepEnabled = _arpStepEnabled;
+    Object.assign(window, { _arpCalcStep, _arpVelocityFor, _arpNormalizePattern, _arpStepEnabled });
 }
 if (typeof global !== 'undefined') {
-    global._arpNormalizePattern = _arpNormalizePattern;
-    global._arpStepEnabled = _arpStepEnabled;
+    Object.assign(global, { _arpCalcStep, _arpVelocityFor, _arpNormalizePattern, _arpStepEnabled });
 }

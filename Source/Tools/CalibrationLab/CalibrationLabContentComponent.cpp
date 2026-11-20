@@ -17,7 +17,7 @@ CalibrationLabContentComponent::CalibrationLabContentComponent()
 
     // 2. Título principal y botón de settings
     titleLabel.setText ("ABD Eep Calibration Lab - Diagnostics Console", juce::dontSendNotification);
-    titleLabel.setFont (juce::Font (18.0f, juce::Font::bold));
+    titleLabel.setFont (juce::Font (juce::FontOptions (18.0f, juce::Font::bold)));
     addAndMakeVisible (titleLabel);
 
     settingsButton.onClick = [this] { openSettingsWindow(); };

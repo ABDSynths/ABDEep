@@ -1,5 +1,5 @@
 /**
- * @purpose Arpeggiator Control UI Helpers — LCD display helpers, enable feedback, reset button flash.
+ * @purpose Arpeggiator Control UI Helpers — LCD display, fader listeners, bridge sync, reset flash.
  * Extracted from arpeggiator_controls.js for SRP separation.
  */
 
@@ -37,7 +37,7 @@ window._showArpEnableFeedback = function() {
     window._arpLastResetTime = Date.now();
     window._arpResetCount = (window._arpResetCount || 0) + 1;
     const engine = getBridge()._arpEngine;
-    if (!engine) {return;}
+    if (!engine) { return; }
     const heldNotes = engine.heldNotes.length;
     const stepIdx = engine.stepIndex;
     const bar = window._genFillBar(Math.round((heldNotes / 12) * 18), 18);
@@ -69,4 +69,83 @@ window._flashArpResetBtn = function(btn) {
         btn.style.color = '';
         setTimeout(function() { btn.style.transition = ''; }, 320);
     }, 60);
+};
+
+/**
+ * Binds vertical fader/slider drag listeners inside the arpeggiator modal backdrop.
+ */
+window._bindArpFaders = function(backdrop) {
+    backdrop.querySelectorAll('.v-slider').forEach(function(slider) {
+        const ctrlUnit = slider.closest('[data-param]');
+        if (!ctrlUnit) { return; }
+        const paramId = ctrlUnit.getAttribute('data-param');
+        const handle = slider.querySelector('.handle');
+        let isDragging = false;
+
+        function updateSliderPos(clientY) {
+            const rect = slider.getBoundingClientRect();
+            const handleHeight = 16;
+            const limit = rect.height - handleHeight;
+            let y = clientY - rect.top - (handleHeight / 2);
+            y = Math.max(0, Math.min(limit, y));
+            handle.style.top = y + 'px';
+            if (getBridge()) {
+                getBridge().setParameter(paramId, 1.0 - (y / limit));
+            }
+        }
+        function onSliderMove(e) {
+            if (isDragging) { updateSliderPos(e.clientY); }
+        }
+        function onSliderEnd() {
+            isDragging = false;
+            window.removeEventListener('mousemove', onSliderMove);
+            window.removeEventListener('mouseup', onSliderEnd);
+        }
+
+        slider.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            updateSliderPos(e.clientY);
+            e.preventDefault();
+            window.addEventListener('mousemove', onSliderMove);
+            window.addEventListener('mouseup', onSliderEnd);
+        });
+    });
+};
+
+/**
+ * Synchronizes bridge parameter updates to arpeggiator modal controls.
+ */
+window._bindArpBridgeSync = function(backdrop, els) {
+    const bridge = getBridge();
+    if (!bridge) { return; }
+    const selectScales = {
+        arp_clock_divider: [els.selectClock, 12.0],
+        arp_velocity_gate: [els.selectVelGate, 2.0],
+        arp_mode: [els.selectMode, 10.0],
+        arp_octave: [els.selectOctave, 3.0],
+        arp_pattern: [els.selectPattern, 64.0],
+    };
+    bridge.onParameterChanged(function(paramId, val) {
+        if (backdrop.style.display === 'none') { return; }
+        if (paramId === 'arp_enable' && els.arpBox) {
+            els.arpBox.classList.toggle('active', val > 0.5);
+            if (val > 0.5 && bridge._arpEngine) { window._showArpEnableFeedback(); }
+        }
+        if (paramId === 'arp_hold' && els.holdBox) { els.holdBox.classList.toggle('active', val > 0.5); }
+        if (paramId === 'arp_key_sync' && els.keySyncBox) { els.keySyncBox.classList.toggle('active', val > 0.5); }
+
+        const selMeta = selectScales[paramId];
+        if (selMeta && selMeta[0]) { selMeta[0].value = Math.round(val * selMeta[1]); }
+
+        if (paramId === 'arp_swing' || paramId === 'arp_rate' || paramId === 'arp_gate_time') {
+            const sliderEl = backdrop.querySelector('[data-param="' + paramId + '"] .v-slider');
+            if (sliderEl) {
+                const handle = sliderEl.querySelector('.handle');
+                const rect = sliderEl.getBoundingClientRect();
+                if (rect.height > 0 && handle) {
+                    handle.style.top = ((1.0 - val) * (rect.height - 16)) + 'px';
+                }
+            }
+        }
+    });
 };

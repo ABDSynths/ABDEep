@@ -1,16 +1,48 @@
 #include <JuceHeader.h>
 #include <WebView2Bridge/WebView2ResourceProvider.h>
 
+const char* findEmbeddedBinaryResource (const char* fileNameUtf8, int& outSize) noexcept
+{
+    outSize = 0;
+
+   #if JUCE_TARGET_HAS_BINARY_DATA
+    if (fileNameUtf8 == nullptr || *fileNameUtf8 == '\0')
+        return nullptr;
+
+    const juce::String requestedName = juce::String::fromUTF8 (fileNameUtf8).replace ("\\", "/");
+    const juce::String requestedBasename = requestedName.containsChar ('/')
+                                               ? requestedName.fromLastOccurrenceOf ("/", false, false)
+                                               : requestedName;
+
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+    {
+        const juce::String orig = juce::String::fromUTF8 (BinaryData::originalFilenames[i]).replace ("\\", "/");
+        const juce::String origBasename = orig.containsChar ('/')
+                                              ? orig.fromLastOccurrenceOf ("/", false, false)
+                                              : orig;
+
+        if (orig.equalsIgnoreCase (requestedName) || origBasename.equalsIgnoreCase (requestedBasename))
+            return BinaryData::getNamedResource (BinaryData::namedResourceList[i], outSize);
+    }
+   #else
+    juce::ignoreUnused (fileNameUtf8);
+   #endif
+
+    return nullptr;
+}
+
 std::optional<juce::WebBrowserComponent::Resource> pluginResourceProvider (const juce::String& url)
 {
+    const juce::String decodedPath = abd::webview2::normalizeResourcePath (url);
+
+   #if JUCE_DEBUG
     // Development mode: derive paths from source tree (__FILE__ ensures portability)
+    // Only active in Debug so Release always exercises BinaryData identically to end-user machines.
     juce::File thisFile (__FILE__);
     juce::File projectDir = thisFile.getParentDirectory()          // Source/Plugin/
                                       .getParentDirectory()       // Source/
                                       .getParentDirectory();       // ABDEep/
     juce::File webUiDir = projectDir.getChildFile ("WebUI");
-
-    juce::String decodedPath = abd::webview2::normalizeResourcePath (url);
 
     // 0. Bundle de Vite (WebUI/dist): es el sitio que sirve el host cuando existe.
     //    Trae los bare imports @abdsynths/* YA resueltos (keybed compartido,
@@ -54,35 +86,20 @@ std::optional<juce::WebBrowserComponent::Resource> pluginResourceProvider (const
         std::memcpy (data.data(), mb.getData(), mb.getSize());
         return juce::WebBrowserComponent::Resource { std::move (data), abd::webview2::getMimeTypeForFilename (file.getFileName()).toStdString() };
     }
+   #endif
 
-    // 1. Fallback to BinaryData (Release / Distribution Mode)
-    // Convert path into a BinaryData-compatible resource name
-    // (e.g. js/settings.js -> js_settings_js)
-    juce::String resourceName = decodedPath.replace ("/", "_")
-                                           .replace (".", "_")
-                                           .replace ("-", "_")
-                                           .replace (" ", "_");
+    // 2. Embedded BinaryData (Release / Distribution Mode, resolving via originalFilenames)
+   #if JUCE_TARGET_HAS_BINARY_DATA
+    const abd::webview2::BinaryAssetsCatalog catalog {
+        BinaryData::namedResourceListSize,
+        BinaryData::namedResourceList,
+        BinaryData::originalFilenames,
+        &BinaryData::getNamedResource
+    };
 
-    int binSize = 0;
-    const char* binData = BinaryData::getNamedResource (resourceName.toRawUTF8(), binSize);
-
-    // Numeric name mangling fallback (e.g. 0.png -> _0_png)
-    if (binData == nullptr && decodedPath.length() > 0)
-    {
-        juce::String filename = decodedPath.fromLastOccurrenceOf ("/", false, false);
-        if (filename.isEmpty()) filename = decodedPath;
-        juce::String flattenedName = filename.replace (".", "_").replace ("-", "_").replace (" ", "_");
-        if (juce::CharacterFunctions::isDigit (flattenedName[0]))
-            flattenedName = "_" + flattenedName;
-        binData = BinaryData::getNamedResource (flattenedName.toRawUTF8(), binSize);
-    }
-
-    if (binData != nullptr)
-    {
-        std::vector<std::byte> bytes (binSize);
-        std::memcpy (bytes.data(), binData, (size_t)binSize);
-        return juce::WebBrowserComponent::Resource { std::move (bytes), abd::webview2::getMimeTypeForFilename (decodedPath).toStdString() };
-    }
+    if (auto embedded = abd::webview2::resolveEmbeddedAsset (decodedPath, catalog))
+        return embedded;
+   #endif
 
     // Log missing file for debug
     DBG ("[ResourceProvider] ERROR: File not found on disk or BinaryData for path: " + decodedPath);

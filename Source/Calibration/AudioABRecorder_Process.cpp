@@ -55,16 +55,13 @@ bool AudioABRecorder::renderSoftwareReference(ABD::SynthEngine& engine)
 
         // Extract MIDI events for this sample range
         juce::MidiBuffer blockMidi;
-        int nextEventSample;
-        juce::MidiBuffer::Iterator it(midiEvents);
-        it.setNextSamplePosition(processedSamples);
 
-        juce::MidiMessage m;
-        while (it.getNextEvent(m, nextEventSample))
+        for (const auto metadata : midiEvents)
         {
-            if (nextEventSample >= processedSamples + chunk)
-                break;
-            blockMidi.addEvent(m, nextEventSample - processedSamples);
+            const int eventSample = metadata.samplePosition;
+
+            if (eventSample >= processedSamples && eventSample < processedSamples + chunk)
+                blockMidi.addEvent(metadata.getMessage(), eventSample - processedSamples);
         }
 
         // Render block through engine

@@ -6,11 +6,11 @@
 (function() {
     const template = `
         <!-- BANK MANAGER MODAL -->
-        <div class="modal-backdrop" id="browser-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99999999;background:rgba(10,11,13,0.96)">
-            <div class="modal" style="width:1024px;height:680px">
+        <div class="modal-backdrop" id="browser-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-backdrop);background:var(--backdrop-strong)">
+            <div class="modal" role="dialog" aria-modal="true" aria-label="Bank and Preset Manager" style="width:1024px;height:680px">
                 <div class="modal-header">
                     <h2>Bank & Preset Manager (Dual Container)</h2>
-                    <div class="close-btn" id="browser-close-btn">&times;</div>
+                    <div class="close-btn" id="browser-close-btn" role="button" tabindex="0" aria-label="Close Bank Manager">&times;</div>
                 </div>
                 <div class="modal-body" style="display:grid;grid-template-columns:1fr 1fr;gap:15px;overflow:hidden">
                     
@@ -52,9 +52,9 @@
                         </div>
 
                         <div class="flex-row gap-4" style="margin-bottom:6px">
-                            <input type="text" id="browser-search-input" placeholder="🔍 Search patches by name…" style="flex:1;background:var(--bg-deepest);border:1px solid var(--border);color:var(--text-primary);padding:4px 8px;font-size:10px;border-radius:var(--radius-xs);outline:none">
-                            <button class="manager-btn btn-sm" id="browser-search-clear" style="font-size:9px;padding:3px 8px">✕ Clear</button>
-                            <button class="manager-btn btn-sm" id="browser-view-toggle" title="Toggle grid/list view" style="font-size:10px;padding:3px 6px;min-width:28px">⊞</button>
+                            <input type="text" id="browser-search-input" aria-label="Search patches by name" placeholder="Search patches by name…" style="flex:1;background:var(--bg-deepest);border:1px solid var(--border);color:var(--text-primary);padding:4px 8px;font-size:10px;border-radius:var(--radius-xs);outline:none">
+                            <button class="manager-btn btn-sm" id="browser-search-clear" style="font-size:9px;padding:3px 8px"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg> Clear</button>
+                            <button class="manager-btn btn-sm" id="browser-view-toggle" title="Toggle grid/list view" aria-label="Toggle grid/list view" style="font-size:10px;padding:3px 6px;min-width:28px"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg></button>
                         </div>
 
                         <div class="flex-row gap-3 flex-wrap" id="browser-category-filters" style="margin-bottom:6px;min-height:20px">
@@ -76,27 +76,17 @@
         </div>
 
         <style>
-        .cat-filter {
-            font-size:9px;padding:1px 6px;border-radius:8px;
-            cursor:pointer;background:var(--bg-header,#222);
-            color:var(--text-dim,#888);border:1px solid var(--border-dim,#333);
-            transition:all 0.15s;user-select:none;white-space:nowrap;line-height:16px;
-        }
-        .cat-filter:hover {
-            color:var(--text-primary,#ddd);border-color:var(--brand-accent,#ff9900);
-        }
-        .cat-filter.active {
-            background:color-mix(in srgb,var(--brand-accent,#ff9900) 25%,transparent);
-            color:var(--brand-accent,#ff9900);border-color:var(--brand-accent,#ff9900);
-        }
+        .cat-filter { font-size:9px;padding:1px 6px;border-radius:8px;cursor:pointer;background:var(--bg-header);color:var(--text-dim);border:1px solid var(--border-dim);transition:all 0.15s;user-select:none;white-space:nowrap;line-height:16px; }
+        .cat-filter:hover { color:var(--text-primary);border-color:var(--brand-accent); }
+        .cat-filter.active { background:color-mix(in srgb,var(--brand-accent) 25%,transparent);color:var(--brand-accent);border-color:var(--brand-accent); }
         </style>
 
         <!-- SAVE AS MODAL -->
-        <div class="modal-backdrop" id="saveas-modal-backdrop" style="display:none;z-index:11000">
-            <div class="modal" data-accent="orange" style="width:820px;height:580px">
+        <div class="modal-backdrop" id="saveas-modal-backdrop" style="display:none;z-index:var(--z-modal-nested)">
+            <div class="modal" data-accent="orange" role="dialog" aria-modal="true" aria-label="Save Patch As" style="width:820px;height:580px">
                 <div class="modal-header">
                     <h2>Save Patch As (Select Destination)</h2>
-                    <div class="close-btn" id="saveas-close-btn">&times;</div>
+                    <div class="close-btn" id="saveas-close-btn" role="button" tabindex="0" aria-label="Close Save As">&times;</div>
                 </div>
                 
                 <div class="flex-row gap-15" style="padding:15px;overflow:hidden;flex:1">
@@ -123,44 +113,44 @@
             </div>
         </div>
         <!-- PASTE SYSEX EDITOR MODAL -->
-        <div class="modal-backdrop" id="paste-sysex-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:999999999;background:rgba(10,11,13,0.98)">
-            <div class="modal" data-accent="teal" style="width:640px;height:460px;display:flex;flex-direction:column">
+        <div class="modal-backdrop" id="paste-sysex-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-strong)">
+            <div class="modal" data-accent="teal" role="dialog" aria-modal="true" aria-label="Paste or Edit SysEx Data" style="width:640px;height:460px;display:flex;flex-direction:column">
                 <div class="modal-header">
-                    <h2>📋 Paste / Edit SysEx Data</h2>
-                    <div class="close-btn" id="paste-sysex-close-btn">&times;</div>
+                    <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="3" width="8" height="11" rx="1"/><path d="M6 3V2h4v1"/></svg> Paste / Edit SysEx Data</h2>
+                    <div class="close-btn" id="paste-sysex-close-btn" role="button" tabindex="0" aria-label="Close Paste SysEx">&times;</div>
                 </div>
                 <div class="modal-body flex-col" style="padding:15px;flex:1;gap:10px;overflow:hidden">
-                    <div style="font-size:11px;color:var(--text-secondary,#aaa)">
+                    <div style="font-size:11px;color:var(--text-secondary)">
                         Pega texto SysEx en formato Hex (soporta <code>Win+V</code>, espacios, saltos de línea o prefijos <code>0x</code>). Puedes editar valores a mano antes de procesar:
                     </div>
-                    <textarea id="paste-sysex-textarea" style="flex:1;width:100%;background:var(--bg-deepest,#0d0d0d);border:1px solid var(--border-dim,#333);color:var(--text-primary,#ddd);font-family:monospace;font-size:11px;padding:10px;border-radius:var(--radius-xs,#4px);resize:none;outline:none" placeholder="F0 00 20 32 20 7F 02 07 ... F7"></textarea>
-                    <div id="paste-sysex-status" style="font-size:11px;font-weight:bold;min-height:16px;color:var(--accent-teal,#00e5ff)"></div>
+                    <textarea id="paste-sysex-textarea" style="flex:1;width:100%;background:var(--bg-deepest);border:1px solid var(--border-dim);color:var(--text-primary);font-family:monospace;font-size:11px;padding:10px;border-radius:var(--radius-xs);resize:none;outline:none" placeholder="F0 00 20 32 20 7F 02 07 ... F7"></textarea>
+                    <div id="paste-sysex-status" style="font-size:11px;font-weight:bold;min-height:16px;color:var(--accent-teal)"></div>
                 </div>
-                <div class="modal-footer justify-between" style="padding:10px 15px;border-top:1px solid var(--border-dim,#333)">
+                <div class="modal-footer justify-between" style="padding:10px 15px;border-top:1px solid var(--border-dim)">
                     <div class="flex-row gap-10">
-                        <button class="manager-btn" id="paste-sysex-btn-clear" style="background:var(--bg-hover,#222);color:var(--text-secondary,#aaa)">Clear</button>
-                        <button class="manager-btn" id="paste-sysex-btn-read-clip" style="background:color-mix(in srgb,var(--accent-teal,#00e5ff) 20%,transparent);border-color:var(--accent-teal,#00e5ff);color:var(--accent-teal,#00e5ff)">📋 Paste from Clipboard</button>
+                        <button class="manager-btn" id="paste-sysex-btn-clear" style="background:var(--bg-hover);color:var(--text-secondary)">Clear</button>
+                        <button class="manager-btn" id="paste-sysex-btn-read-clip" style="background:color-mix(in srgb,var(--accent-teal) 20%,transparent);border-color:var(--accent-teal);color:var(--accent-teal)"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="3" width="8" height="11" rx="1"/><path d="M6 3V2h4v1"/></svg> Paste from Clipboard</button>
                     </div>
                     <div class="flex-row gap-10">
-                        <button class="manager-btn" id="paste-sysex-btn-cancel" style="background:var(--bg-hover,#222);color:var(--text-primary,#ddd)">Cancel</button>
-                        <button class="manager-btn btn-solid" id="paste-sysex-btn-apply" style="padding:6px 20px;font-size:var(--text-base);background:var(--accent-teal,#00e5ff);color:#000;border-color:var(--accent-teal,#00e5ff)">Process & Paste</button>
+                        <button class="manager-btn" id="paste-sysex-btn-cancel" style="background:var(--bg-hover);color:var(--text-primary)">Cancel</button>
+                        <button class="manager-btn btn-solid" id="paste-sysex-btn-apply" style="padding:6px 20px;font-size:var(--text-base);background:var(--accent-teal);color:var(--text-on-accent);border-color:var(--accent-teal)">Process & Paste</button>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- RENAME PRESET MODAL -->
-        <div class="modal-backdrop" id="rename-patch-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:999999999;background:rgba(10,11,13,0.85)">
-            <div class="modal" data-accent="orange" style="width:420px;height:auto;display:flex;flex-direction:column">
+        <div class="modal-backdrop" id="rename-patch-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
+            <div class="modal" data-accent="orange" role="dialog" aria-modal="true" aria-label="Rename Preset" style="width:420px;height:auto;display:flex;flex-direction:column">
                 <div class="modal-header">
-                    <h2>✏️ Rename Preset</h2>
-                    <div class="close-btn" id="rename-patch-close-btn">&times;</div>
+                    <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2-8 8H3.5v-2z"/></svg> Rename Preset</h2>
+                    <div class="close-btn" id="rename-patch-close-btn" role="button" tabindex="0" aria-label="Close Rename Preset">&times;</div>
                 </div>
                 <div class="modal-body flex-col" style="padding:15px;gap:12px">
-                    <span style="font-size:12px;color:var(--text-secondary,#aaa)">Enter new patch name (max 15 characters):</span>
+                    <span style="font-size:12px;color:var(--text-secondary)">Enter new patch name (max 15 characters):</span>
                     <input type="text" id="rename-patch-input" maxlength="15" class="modal-input" style="width:100%;font-size:14px;padding:8px" placeholder="Preset Name">
                 </div>
-                <div class="modal-footer justify-end" style="padding:10px 15px;gap:10px;border-top:1px solid var(--border-dim,#333)">
+                <div class="modal-footer justify-end" style="padding:10px 15px;gap:10px;border-top:1px solid var(--border-dim)">
                     <button class="manager-btn" id="rename-patch-btn-cancel">Cancel</button>
                     <button class="manager-btn btn-solid" id="rename-patch-btn-save" style="padding:6px 20px">Save Name</button>
                 </div>
@@ -168,15 +158,14 @@
         </div>
 
         <!-- CATEGORY PICKER MODAL -->
-        <div class="modal-backdrop" id="category-picker-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:999999999;background:rgba(10,11,13,0.85)">
-            <div class="modal" data-accent="blue" style="width:380px;height:auto;display:flex;flex-direction:column">
+        <div class="modal-backdrop" id="category-picker-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
+            <div class="modal" data-accent="blue" role="dialog" aria-modal="true" aria-label="Select Category" style="width:380px;height:auto;display:flex;flex-direction:column">
                 <div class="modal-header">
-                    <h2>🏷️ Select Category</h2>
-                    <div class="close-btn" id="cat-picker-close-btn">&times;</div>
+                    <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 8.5V3h5.5l6.5 6.5-5.5 5.5z"/><circle cx="5.2" cy="5.8" r="0.9" fill="currentColor"/></svg> Select Category</h2>
+                    <div class="close-btn" id="cat-picker-close-btn" role="button" tabindex="0" aria-label="Close Category Picker">&times;</div>
                 </div>
-                <div class="modal-body flex-col" style="padding:15px;gap:8px" id="cat-picker-options">
-                </div>
-                <div class="modal-footer justify-end" style="padding:10px 15px;border-top:1px solid var(--border-dim,#333)">
+                <div class="modal-body flex-col" style="padding:15px;gap:8px" id="cat-picker-options"></div>
+                <div class="modal-footer justify-end" style="padding:10px 15px;border-top:1px solid var(--border-dim)">
                     <button class="manager-btn" id="cat-picker-btn-cancel">Cancel</button>
                 </div>
             </div>
@@ -187,6 +176,11 @@
         connectedCallback() {
             if (this.children.length === 0) {
                 this.innerHTML = template;
+                this.querySelectorAll('.close-btn').forEach((btn) => {
+                    btn.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+                    });
+                });
             }
         }
     }

@@ -50,7 +50,8 @@ function _buildCtxMenuItemHtml(text) {
  * @returns {string} HTML del aviso
  */
 function _buildProNoticeHtml() {
-    return '<div class="ctx-menu-title" style="color:var(--accent-red,#ff4d4d);font-size:9px">&#9889; PRO EXCLUSIVE PATCH</div>';
+    const boltSvg = '<svg class="ui-icon" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+    return '<div class="ctx-menu-title" style="color:var(--accent-red);font-size:9px">' + boltSvg + ' PRO EXCLUSIVE PATCH</div>';
 }
 
 /**

@@ -15,13 +15,20 @@ ABDEepAudioProcessorEditor::ABDEepAudioProcessorEditor (ABDEepAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
 
+    const auto userDataFolder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                                    .getChildFile ("ABDSynths")
+                                    .getChildFile ("ABD Eep")
+                                    .getChildFile ("WebView2");
+    userDataFolder.createDirectory();
+
     // Build WebBrowserComponent options chain
     auto options = juce::WebBrowserComponent::Options{}
         .withBackend (juce::WebBrowserComponent::Options::Backend::webview2)
         .withNativeIntegrationEnabled (true)
         .withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2()
-            .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory)
-                .getChildFile ("ABD_Eep_WebView2")))
+            .withUserDataFolder (userDataFolder)
+            .withBackgroundColour (juce::Colour (0xff0f1013))
+            .withStatusBarDisabled())
         .withResourceProvider (pluginResourceProvider);
 
     // Register all native bridge functions
@@ -43,59 +50,79 @@ ABDEepAudioProcessorEditor::ABDEepAudioProcessorEditor (ABDEepAudioProcessor& p)
     // Liberar foco de teclado para que el DAW pueda recibir atajos (Espacio = Play/Stop)
     setWantsKeyboardFocus (false);
 
-    // Callback para notificar a la WebUI cuando el DAW restaura un proyecto (con banco/programa restaurados)
-    audioProcessor.onStateRestored = [this] (int bankIdx, int progIdx)
+    // Helper para ejecutar notificaciones UI en el message thread de forma segura
+    juce::Component::SafePointer<ABDEepAudioProcessorEditor> safeEditor (this);
+    auto dispatchToUi = [safeEditor] (auto&& fn)
     {
-        if (webComponent != nullptr)
+        auto invoke = [safeEditor, fn = std::forward<decltype (fn)> (fn)]() mutable
         {
+            if (auto* editor = safeEditor.getComponent(); editor != nullptr && editor->webComponent != nullptr)
+                fn (*editor);
+        };
+
+        if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && mm->isThisTheMessageThread())
+            invoke();
+        else
+            juce::MessageManager::callAsync (std::move (invoke));
+    };
+
+    // Callback para notificar a la WebUI cuando el DAW restaura un proyecto (con banco/programa restaurados)
+    audioProcessor.onStateRestored = [safeEditor] (int bankIdx, int progIdx)
+    {
+        juce::MessageManager::callAsync ([safeEditor, bankIdx, progIdx]()
+        {
+            auto* editor = safeEditor.getComponent();
+            if (editor == nullptr || editor->webComponent == nullptr)
+                return;
+
             if (bankIdx >= 0 && bankIdx < 8 && progIdx >= 0 && progIdx < 128)
             {
                 juce::String bankLetter = juce::String::charToString (juce::juce_wchar ('A' + bankIdx));
                 juce::String js = "if (typeof window._onStateRestored === 'function') "
                                 "  window._onStateRestored(" + bankLetter.quoted() + ", " + juce::String (progIdx) + ");";
-                webComponent->getWebBrowser().evaluateJavascript (js);
+                editor->webComponent->getWebBrowser().evaluateJavascript (js);
 
                 auto* obj = new juce::DynamicObject();
                 obj->setProperty ("bank", bankLetter);
                 obj->setProperty ("program", progIdx);
-                webComponent->emitEventIfBrowserIsVisible ("onStateRestored", juce::var (obj));
+                editor->webComponent->emitEventIfBrowserIsVisible ("onStateRestored", juce::var (obj));
             }
             else
             {
                 // Sin banco/programa guardado: notificar sin args para reset genérico
-                webComponent->getWebBrowser().evaluateJavascript (
+                editor->webComponent->getWebBrowser().evaluateJavascript (
                     "if (typeof window._onStateRestored === 'function')"
                     "  window._onStateRestored();"
                     "else"
                     "  console.log('[WebUI] State restored — _onStateRestored not registered');"
                 );
-                webComponent->emitEventIfBrowserIsVisible ("onStateRestored", juce::var (new juce::DynamicObject()));
+                editor->webComponent->emitEventIfBrowserIsVisible ("onStateRestored", juce::var (new juce::DynamicObject()));
             }
-        }
+        });
     };
 
     // Callback para notificar a la WebUI cuando cambia el patch vía Program Change
-    audioProcessor.getPatchController().onProgramChanged = [this] (int bankIdx, int progIdx, const juce::String& patchName)
+    audioProcessor.getPatchController().onProgramChanged = [dispatchToUi] (int bankIdx, int progIdx, const juce::String& patchName)
     {
-        if (webComponent != nullptr)
+        dispatchToUi ([bankIdx, progIdx, patchName] (ABDEepAudioProcessorEditor& editor)
         {
             juce::String bankLetter = juce::String::charToString (juce::juce_wchar ('A' + bankIdx));
             juce::String js = "if (typeof window._onProgramChanged === 'function') "
                             "  window._onProgramChanged(" + bankLetter.quoted() + ", " + juce::String (progIdx) + ");";
-            webComponent->getWebBrowser().evaluateJavascript (js);
+            editor.webComponent->getWebBrowser().evaluateJavascript (js);
 
             auto* obj = new juce::DynamicObject();
             obj->setProperty ("bank", bankLetter);
             obj->setProperty ("program", progIdx);
             obj->setProperty ("name", patchName);
-            webComponent->emitEventIfBrowserIsVisible ("onProgramChanged", juce::var (obj));
-        }
+            editor.webComponent->emitEventIfBrowserIsVisible ("onProgramChanged", juce::var (obj));
+        });
     };
 
     // Callback para notificar a la WebUI cuando falla la carga de un banco
-    audioProcessor.getPatchController().onBankLoadFailed = [this] (int bankIdx, const juce::String& reason)
+    audioProcessor.getPatchController().onBankLoadFailed = [dispatchToUi] (int bankIdx, const juce::String& reason)
     {
-        if (webComponent != nullptr)
+        dispatchToUi ([bankIdx, reason] (ABDEepAudioProcessorEditor& editor)
         {
             juce::String bankLetter = juce::String::charToString (juce::juce_wchar ('A' + bankIdx));
             // replaceCharacter solo cambia un caracter por otro: aqui se busca escaparla
@@ -103,25 +130,26 @@ ABDEepAudioProcessorEditor::ABDEepAudioProcessorEditor (ABDEepAudioProcessor& p)
             juce::String escapedReason = reason.replace ("'", "\\'");
             juce::String js = "if (typeof window._onBankLoadFailed === 'function') "
                             "  window._onBankLoadFailed(" + bankLetter.quoted() + ", " + escapedReason.quoted() + ");";
-            webComponent->getWebBrowser().evaluateJavascript (js);
+            editor.webComponent->getWebBrowser().evaluateJavascript (js);
 
             auto* obj = new juce::DynamicObject();
             obj->setProperty ("bank", bankLetter);
             obj->setProperty ("reason", reason);
-            webComponent->emitEventIfBrowserIsVisible ("onBankLoadFailed", juce::var (obj));
-        }
+            editor.webComponent->emitEventIfBrowserIsVisible ("onBankLoadFailed", juce::var (obj));
+        });
     };
 
     // Callback asíncrono de ABDShared::AutoUpdater → WebUI (AboutDialog)
     if (auto* updater = audioProcessor.getAutoUpdater())
     {
-        updater->setUpdateCallback ([this] (const ABDShared::AutoUpdater::UpdateInfo& info, bool isManual)
+        updater->setUpdateCallback ([safeEditor] (const ABDShared::AutoUpdater::UpdateInfo& info, bool isManual)
         {
-            if (webComponent == nullptr)
+            auto* editor = safeEditor.getComponent();
+            if (editor == nullptr || editor->webComponent == nullptr)
                 return;
 
             juce::DynamicObject::Ptr result = new juce::DynamicObject();
-            if (auto* u = audioProcessor.getAutoUpdater())
+            if (auto* u = editor->audioProcessor.getAutoUpdater())
             {
                 result->setProperty ("currentVersion", u->getCurrentVersion());
                 result->setProperty ("isUpdateAvailable", u->isUpdateAvailable());
@@ -133,7 +161,7 @@ ABDEepAudioProcessorEditor::ABDEepAudioProcessorEditor (ABDEepAudioProcessor& p)
                 result->setProperty ("errorMessage", info.errorMessage);
             }
             juce::var payload (result.get());
-            webComponent->emitEventIfBrowserIsVisible ("updateCheckResult", payload);
+            editor->webComponent->emitEventIfBrowserIsVisible ("updateCheckResult", payload);
         });
     }
 
@@ -168,19 +196,6 @@ void ABDEepAudioProcessorEditor::resized()
 void ABDEepAudioProcessorEditor::timerCallback()
 {
     auto& engine = audioProcessor.getSynthEngine();
-
-    // One-shot diagnostic: verify JUCE 8 native integration is working
-    static int testCounter = 0;
-    if (++testCounter == 90) // ~3 seconds after startup
-    {
-        webComponent->getWebBrowser().evaluateJavascript (
-            "var info = 'juce=' + typeof window.juce"
-            " + ' __JUCE__=' + typeof window.__JUCE__"
-            " + ' backend=' + (window.__JUCE__ && window.__JUCE__.backend ? 'yes' : 'no')"
-            " + ' logFn=' + (window.juce && typeof window.juce.logFromJS);"
-            "console.log('[Diag] ' + info);"
-        );
-    }
 
     // Read all active notes from voice snapshot (thread-safe)
     juce::String currentNotes = engine.getActiveNotesJSON();

@@ -26,7 +26,14 @@ import path from 'path';
 function cargarModulos () {
   const jsDir = path.resolve(__dirname, '../js');
 
-  for (const file of ['fx_contract.gen.js', 'effects_templates.js', 'fx_slot_knobs.js', 'effects_render_params.js']) {
+  for (const file of [
+    'fx_contract.gen.js',
+    'effects_templates.js',
+    'fx_slot_knobs_table.js',
+    'fx_slot_knobs_render.js',
+    'fx_slot_knobs.js',
+    'effects_render_params.js'
+  ]) {
     const code = fs.readFileSync(path.join(jsDir, file), 'utf-8');
     // eslint-disable-next-line no-eval
     eval(code);

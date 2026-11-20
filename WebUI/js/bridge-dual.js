@@ -27,70 +27,9 @@ class DualMidiBridge {
         this._isJuce = val;
     }
     constructor() {
-        this._isJuce = false;
-        this.midiAccess = null;
-        this.midiOutput = null;
-        this.midiInput = null;
-        this.midiChannel = 1; // Canal MIDI base (1-16)
-        this.parameterCache = {};
-        this._globalParams = {};
-        this.onParameterChangedCallbacks = [];
-
-        // Sistema de peticiones SysEx con timeout
-        this._pendingSysExRequests = [];
-        this._connected = false;
-
-        // Variables de MIDI Learn
-        this.midiLearnActive = false;
-        this.midiLearnTargetParam = null;
-        this.midiLearnPendingCC = null;
-        this.midiLearnMappings = {};
-        this.midiLearnChangeCallbacks = [];
-
-        // Info de hardware capturada
-        this._hardwareInfo = {
-            hostVersion: '-',
-            voiceVersion: '-',
-            dspVersion: '-',
-            bootVersion: '-',
-            wifiVersion: '-',
-            deviceId: '0',
-            midiChannel: 1,
-            connectionType: '-',
-            globalDumpBytes: null  // Bytes crudos del Global Dump
-        };
-
-        // Cache de envío de NRPN
-        this._lastNrpnMsb = null;
-        this._lastNrpnLsb = null;
-        this._lastNrpnValue = null;
-        this._lastNrpnByte = null;
-
-        // Estado NRPN entrante (para decode desde hardware)
-        this._nrpnInMsb = null;      // último CC99 recibido
-        this._nrpnInLsb = null;      // último CC98 recibido
-        this._nrpnInDataMsb = 0;     // último CC6 recibido
-        this._nrpnInTimestamp = 0;   // timestamp del último CC99/CC98
-
-        // Tráfico NRPN
-        this._nrpnTxBytes = 0;
-        this._nrpnRxBytes = 0;
-        this._nrpnPktCount = 0;
-        this._nrpnTrafficCallbacks = [];
-
-        // Estado de cambio de banco/programa para auto-dump
-        this._lastBankSelectMSB = null;
-        this._lastBankSelectLSB = null;
-        this._lastProgramChange = null;
-        this._autoDumpTimer = null;
-
-        // Colección de bank dump
-        this._bankDumpInProgress = false;
-        this._bankDumpCallback = null;
-        this._bankDumpCancel = false;
-        this._bankDumpResolve = null;
-        this._bankDumpTimeout = null;
-
+        if (typeof globalThis._initDualMidiBridgeState === 'function') {
+            globalThis._initDualMidiBridgeState(this);
+        }
         this.init();
     }
 

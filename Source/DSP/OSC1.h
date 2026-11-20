@@ -32,6 +32,7 @@ namespace ABD
 
         float nextSample() override;
         void resetPhase() override { phase = 0.0; wrappedThisSample = false; }
+        void setPhase(double newPhase) override { phase = newPhase - std::floor(newPhase); wrappedThisSample = false; }
         double getPhase() const override { return phase; }
         double getPhaseInc() const noexcept { return phaseInc; }
         bool didWrap() const noexcept { return wrappedThisSample; }

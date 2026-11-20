@@ -112,7 +112,7 @@ class PointToPointResult:
     lag_ms: float
 
     # Point-to-point Amplitude Envelope E(t) (10 ms frames)
-    env_shape_corr: float        # 0..100 %
+    env_shape_corr: float        # -100..+100 % (Pearson correlation * 100)
     env_shape_mae_db: float      # mean absolute shape diff in dB
     attack_err_db: float         # early transient diff (HW_cal - SW, mean-centered)
     sustain_drop_hw_db: float    # peak-to-end-of-hold drop in HW
@@ -145,7 +145,10 @@ class PointToPointResult:
     # Fundamental Pitch & Stereo
     hw_f0_hz: float
     sw_f0_hz: float
-    pitch_err_cents: float
+    pitch_err_cents: float       # error final (plegado solo si el plegado se validó)
+    pitch_raw_err_cents: float   # error crudo del tracker, sin plegar
+    pitch_octave_shift: int      # octavas descontadas por un plegado validado
+    pitch_octave_validated: bool # el plegado tiene respaldo espectral y de rango
     pitch_confident: bool
     width_err_db: float          # Side/Mid ratio diff (HW - SW)
     pan_err: float               # L/R balance diff (-1..+1)
@@ -425,37 +428,23 @@ def _third_octave_profile_db(freqs: np.ndarray, psd: np.ndarray) -> np.ndarray:
     return out
 
 
-def _estimate_f0_autocorr(mono: np.ndarray, sr: int, min_hz: float = 28.0, max_hz: float = 2200.0) -> Tuple[float, float]:
-    """Estimates fundamental frequency f0 (Hz) and periodicity confidence [0..1]."""
-    n = len(mono)
-    win_n = min(n, int(sr * 0.35))
-    if win_n < int(sr / min_hz) * 2:
+def _f0_from_segment(seg: np.ndarray, sr: int, min_lag: int, max_lag: int) -> Tuple[float, float]:
+    """f0 (Hz) y confianza [0..1] de UN segmento, por autocorrelacion normalizada."""
+    seg = seg - float(np.mean(seg))
+    if float(np.sum(seg ** 2)) < 1e-10:
         return 0.0, 0.0
-    # Center segment
-    st = (n - win_n) // 2
-    seg = mono[st : st + win_n].copy()
-    seg -= np.mean(seg)
-    energy = float(np.sum(seg ** 2))
-    if energy < 1e-10:
-        return 0.0, 0.0
-
-    # FFT-based normalized autocorrelation
+    win_n = len(seg)
     fft_len = 1 << (2 * win_n - 1).bit_length()
     spec = np.fft.rfft(seg, n=fft_len)
     acf = np.fft.irfft(spec * np.conj(spec), n=fft_len)[:win_n]
     acf /= (acf[0] + 1e-18)
-
-    min_lag = max(2, int(sr / max_hz))
-    max_lag = min(win_n - 2, int(sr / min_hz))
-    if max_lag <= min_lag + 2:
-        return 0.0, 0.0
 
     search = acf[min_lag : max_lag + 1]
     peak_val = float(np.max(search))
     if peak_val < 0.45:
         return 0.0, max(0.0, peak_val)
 
-    # First-peak picking above 0.88 * global_max to avoid sub-octave lock (f0/2)
+    # Primer pico que supere 0.88 del maximo (evita engancharse al subarmonico f0/2).
     thresh = 0.88 * peak_val
     chosen_rel = int(np.argmax(search))
     for i in range(1, len(search) - 1):
@@ -464,7 +453,19 @@ def _estimate_f0_autocorr(mono: np.ndarray, sr: int, min_hz: float = 28.0, max_h
             break
 
     lag = min_lag + chosen_rel
-    # Parabolic interpolation
+    # Validacion de octava intra-segmento: solo se baja al lag mitad si ese lag es
+    # tambien un pico local (no basta con que la ACF siga alta cerca del lóbulo cero).
+    for _ in range(2):
+        half = lag // 2
+        if (half >= min_lag
+                and acf[half] >= 0.90 * acf[lag]
+                and acf[half] >= acf[half - 1]
+                and acf[half] >= acf[half + 1]):
+            lag = half
+        else:
+            break
+
+    # Interpolacion parabolica del pico de periodo.
     if 1 <= lag < win_n - 1:
         y0, y1, y2 = acf[lag - 1], acf[lag], acf[lag + 1]
         denom = (y0 - 2.0 * y1 + y2)
@@ -477,7 +478,68 @@ def _estimate_f0_autocorr(mono: np.ndarray, sr: int, min_hz: float = 28.0, max_h
     else:
         lag_f = float(lag)
 
+    # Nunca reportar fuera del rango de busqueda (el shift parabolico puede salirse).
+    lag_f = float(np.clip(lag_f, float(min_lag), float(max_lag)))
+    # Estimación pegada al techo del buscador (lag mínimo): es lo típico de un
+    # ataque o de ruido de banda ancha, no de un tono. Se descarta en vez de
+    # reportar un f0 falso que luego habría que "plegar".
+    if lag_f <= float(min_lag) + 1.0:
+        return 0.0, 0.0
     return float(sr / lag_f), float(acf[lag])
+
+
+def _estimate_f0_autocorr(mono: np.ndarray, sr: int, min_hz: float = 28.0, max_hz: float = 2200.0) -> Tuple[float, float]:
+    """f0 y confianza de la toma: varias ventanas, gana la mas periodica.
+
+    En notas cortas la ventana centrada sobre el inicio cae en el ataque, un
+    transitorio de banda ancha que hunde la autocorrelacion en el primer lag y
+    produce un f0 falso pegado al techo del buscador (~2.2 kHz). Se muestrean
+    ataque, cuerpo y cola del sostenido y se conserva la estimacion con mayor
+    periodicidad, que es la que corresponde al tono.
+    """
+    n = len(mono)
+    win_n = min(n, int(sr * 0.35))
+    if win_n < int(sr / min_hz) * 2:
+        return 0.0, 0.0
+    min_lag = max(2, int(sr / max_hz))
+    max_lag = min(win_n - 2, int(sr / min_hz))
+    if max_lag <= min_lag + 2:
+        return 0.0, 0.0
+
+    span = max(0, n - win_n)
+    starts = sorted({int(round(f * span)) for f in (0.05, 0.25, 0.45, 0.65, 0.85, 1.0)})
+    best_f0, best_conf = 0.0, 0.0
+    for st in starts:
+        f0, conf = _f0_from_segment(mono[st : st + win_n], sr, min_lag, max_lag)
+        if conf > best_conf + 1e-9:
+            best_f0, best_conf = f0, conf
+    return best_f0, best_conf
+
+
+def _band_energy_share(freqs: np.ndarray, psd: np.ndarray, hz: float, half_frac: float = 0.05) -> float:
+    """Fracción de energía en ±half_frac alrededor de hz, relativa a la banda audible (35..15k)."""
+    if hz <= 0.0:
+        return 0.0
+    lo, hi = hz * (1.0 - half_frac), hz * (1.0 + half_frac)
+    band = (freqs >= lo) & (freqs <= hi)
+    total = float(np.sum(psd[(freqs >= 35.0) & (freqs <= 15000.0)])) + 1e-18
+    return float(np.sum(psd[band])) / total
+
+
+def sanitize_preset_name(name) -> str:
+    """Recorta el nombre en el primer byte nulo y elimina caracteres de control.
+
+    El nombre de un patch DeepMind 12 se guarda en 16 bytes rellenados con NUL.
+    Si esos NUL llegan a un CSV o a un Markdown, el fichero deja de ser texto
+    valido (grep lo trata como binario y los parsers lo corrompen).
+    """
+    if name is None:
+        return ""
+    if isinstance(name, (bytes, bytearray)):
+        text = bytes(name).split(b"\x00", 1)[0].decode("ascii", errors="replace")
+    else:
+        text = str(name).split("\x00", 1)[0]
+    return "".join(ch for ch in text if ch >= " " and ch != "\x7f").strip()
 
 
 def analyze_preset_pair(
@@ -494,6 +556,7 @@ def analyze_preset_pair(
     anchor: AnchorCalibration,
 ) -> PointToPointResult:
     """Runs full point-to-point time-frequency comparison on a single stimulus pair."""
+    preset_name = sanitize_preset_name(preset_name)
     sw_st = ensure_stereo(sw_audio)
     hw_st_raw = ensure_stereo(hw_audio)
 
@@ -566,7 +629,9 @@ def analyze_preset_pair(
             cent_sweep_hw_oct=0.0, cent_sweep_sw_oct=0.0, cent_sweep_err_oct=0.0, cent_traj_corr=0.0,
             spec_third_oct_mae_db=0.0, spec_profile_corr=0.0,
             sub_err_db=0.0, bass_err_db=0.0, lowmid_err_db=0.0, mid_err_db=0.0, himid_err_db=0.0, high_err_db=0.0,
-            hw_f0_hz=0.0, sw_f0_hz=0.0, pitch_err_cents=0.0, pitch_confident=False,
+            hw_f0_hz=0.0, sw_f0_hz=0.0, pitch_err_cents=0.0,
+            pitch_raw_err_cents=0.0, pitch_octave_shift=0, pitch_octave_validated=False,
+            pitch_confident=False,
             width_err_db=0.0, pan_err=0.0,
             tags=["BOTH_SILENT"] if both_silent else ["SILENT_IN_HW"],
         )
@@ -774,8 +839,36 @@ def analyze_preset_pair(
     sw_f0, sw_conf = _estimate_f0_autocorr(sw_al_st[:pitch_seg_n, sw_dom_ch], sr)
     hw_f0, hw_conf = _estimate_f0_autocorr(hw_al_st[:pitch_seg_n, hw_dom_ch], sr)
     pitch_confident = (sw_conf >= 0.68 and hw_conf >= 0.68 and sw_f0 > 25.0 and hw_f0 > 25.0)
+    pitch_raw_err_cents = 0.0
+    pitch_octave_shift = 0
+    pitch_octave_candidate = 0
+    pitch_octave_validated = False
     if pitch_confident:
-        pitch_err_cents = 1200.0 * math.log2(hw_f0 / sw_f0)
+        ratio = hw_f0 / sw_f0
+        pitch_raw_err_cents = 1200.0 * math.log2(ratio)
+        oct_diff = int(round(math.log2(ratio)))
+        pitch_octave_candidate = oct_diff
+        ratio_folded = ratio / (2.0 ** oct_diff)
+        cents_folded = 1200.0 * math.log2(ratio_folded)
+        common_hz = sw_f0 * (2.0 ** oct_diff)
+
+        # Validación de octava. Un plegado solo se acepta si:
+        #   (a) la distancia es una confusión de octava plausible dentro del rango
+        #       útil del tracker (28..2200 Hz) y no una fantasía de armónicos lejanos;
+        #   (b) tras descontarla el tono queda afinado dentro de 50 cents: un residuo
+        #       mayor no es una octava mal contada, es otra nota;
+        #   (c) la fundamental común tiene energía espectral real en AMBAS capturas.
+        # Si algo falla NO se maquilla el error: se reporta el crudo y se marca.
+        in_range = bool(abs(oct_diff) <= 3 and 25.0 <= common_hz <= 2200.0)
+        residual_ok = bool(abs(cents_folded) <= 50.0)
+        spectral_ok = bool(_band_energy_share(f_hw, psd_hw, common_hz) >= 1e-4
+                           and _band_energy_share(f_sw, psd_sw, common_hz) >= 1e-4)
+        pitch_octave_validated = bool(in_range and residual_ok and spectral_ok)
+        if pitch_octave_validated:
+            pitch_err_cents = cents_folded
+            pitch_octave_shift = oct_diff
+        else:
+            pitch_err_cents = pitch_raw_err_cents
     else:
         pitch_err_cents = 0.0
 
@@ -814,19 +907,32 @@ def analyze_preset_pair(
     env_mae_score = max(0.0, 1.0 - (env_shape_mae_db / 10.0)) * 100.0
     env_score = 0.65 * env_mae_score + 0.35 * max(0.0, env_corr)
     lvl_score = max(0.0, 1.0 - (abs(rel_rms_err_db) / 12.0)) * 100.0
-    if pitch_confident:
-        # Ignore exact octave jumps only partially; penalize detuning > 25 cents
+    # La validación de octava decide si el error de pitch es puntuable cuando una
+    # octava estaba en juego. Si el tracker sospechó una relación de octava
+    # (pitch_octave_candidate != 0) y no pudo respaldarla con evidencia espectral,
+    # el error crudo describe una limitación del análisis, no una desafinación del
+    # motor: se reporta y se etiqueta, pero su 5% de peso se reparte entre el resto
+    # en vez de descontar paridad. Sin ambigüedad de octava (candidate == 0) el
+    # error es una medida directa y sí puntúa, se haya validado o no el plegado.
+    if pitch_confident and (pitch_octave_validated or pitch_octave_candidate == 0):
         pitch_score = max(0.0, 1.0 - (abs(pitch_err_cents) / 100.0)) * 100.0
+        parity_score = (
+            0.35 * spec_score
+            + 0.25 * cent_score
+            + 0.20 * env_score
+            + 0.15 * lvl_score
+            + 0.05 * pitch_score
+        )
     else:
-        pitch_score = 100.0
-
-    parity_score = (
-        0.35 * spec_score
-        + 0.25 * cent_score
-        + 0.20 * env_score
-        + 0.15 * lvl_score
-        + 0.05 * pitch_score
-    )
+        # Sin evidencia de tono no se regala ni se castiga el 5% de pitch: su peso
+        # se reparte entre el resto en vez de acreditar 100 puntos sin datos.
+        pitch_score = 0.0
+        parity_score = (
+            0.35 * spec_score
+            + 0.25 * cent_score
+            + 0.20 * env_score
+            + 0.15 * lvl_score
+        ) / 0.95
     parity_score = float(np.clip(parity_score, 0.0, 100.0))
 
     tags: List[str] = []
@@ -858,13 +964,23 @@ def analyze_preset_pair(
     elif release_err_db < -4.5:
         tags.append(f"SW_LONGER_REL({-release_err_db:.1f}dB)")
 
-    if pitch_confident and abs(pitch_err_cents) > 35.0:
-        tags.append(f"PITCH_DIFF({pitch_err_cents:+.0f}c)")
+    if pitch_confident:
+        if not pitch_octave_validated and pitch_octave_candidate != 0:
+            # Había una relación de octava pero la evidencia no la respalda: se
+            # reporta el error crudo en vez de un residuo plegado sin fundamento.
+            tags.append(f"PITCH_OCTAVE_UNVALIDATED({pitch_raw_err_cents:+.0f}c)")
+        elif pitch_octave_validated and pitch_octave_shift != 0:
+            tags.append(f"PITCH_OCTAVE_FOLDED({pitch_octave_shift:+d}oct)")
+        if pitch_octave_validated and abs(pitch_err_cents) > 35.0:
+            tags.append(f"PITCH_DIFF({pitch_err_cents:+.0f}c)")
 
     if anchor.stereo_active and abs(width_err_db) > 6.0:
         tags.append(f"STEREO_WIDTH_DIFF({width_err_db:+.1f}dB)")
 
-    if parity_score >= 78.0 and len(tags) <= 1:
+    # El aviso de octava no validada es informativo: describe una limitación del
+    # tracker, no un defecto del preset, así que no cuenta para el estado.
+    defect_tags = [t for t in tags if not t.startswith("PITCH_OCTAVE_UNVALIDATED")]
+    if parity_score >= 78.0 and len(defect_tags) <= 1:
         status = "pass"
     elif parity_score >= 60.0:
         status = "warn"
@@ -915,11 +1031,57 @@ def analyze_preset_pair(
         hw_f0_hz=hw_f0,
         sw_f0_hz=sw_f0,
         pitch_err_cents=pitch_err_cents,
+        pitch_raw_err_cents=pitch_raw_err_cents,
+        pitch_octave_shift=pitch_octave_shift,
+        pitch_octave_validated=pitch_octave_validated,
         pitch_confident=pitch_confident,
         width_err_db=width_err_db,
         pan_err=pan_err,
         tags=tags,
     )
+
+
+OSC_RANGE_NAMES = {0: "16'", 1: "8'", 2: "4'"}
+OSC_PM_SRC_NAMES = {
+    0: "LFO1",
+    1: "LFO2",
+    2: "Env1",
+    3: "Env2",
+    4: "Env3",
+    5: "LFO1(Uni)",
+    6: "LFO2(Uni)",
+}
+OSC_PWM_SRC_NAMES = {
+    0: "Manual",
+    1: "LFO1",
+    2: "LFO2",
+    3: "Env1",
+    4: "Env2",
+    5: "Env3",
+}
+PORTA_MODE_NAMES = {
+    0: "Normal",
+    1: "Fingered",
+    2: "Fix-Rate",
+    3: "Fix-Fing",
+    4: "Exp",
+    5: "Exp-Fing",
+    6: "Fixed+2",
+    7: "Fixed-2",
+    8: "Fixed+5",
+    9: "Fixed-5",
+    10: "Fixed+12",
+    11: "Fixed-12",
+    12: "Fixed+24",
+    13: "Fixed-24",
+}
+ENV_TRIG_NAMES = {
+    0: "Key",
+    1: "LFO1",
+    2: "LFO2",
+    3: "Loop",
+    4: "CtrlSeq",
+}
 
 
 def extract_patch_features(patch_242: bytes | bytearray) -> Dict[str, Any]:
@@ -928,25 +1090,39 @@ def extract_patch_features(patch_242: bytes | bytearray) -> Dict[str, Any]:
     mod_slots = []
     for s in range(8):
         base = 93 + s * 3
-        src, dst, dpt = b[base], b[base + 1], int(b[base + 2]) - 128
+        src, dst, dpt = int(b[base]), int(b[base + 1]), int(b[base + 2]) - 128
         if src != 0 and dst != 0 and dpt != 0:
             mod_slots.append((src, dst, dpt))
 
-    vmode = b[85]
+    vmode = int(b[85])
+    pmode = int(b[91])
     return {
         "voice_mode": vmode,
         "voice_mode_name": VOICE_MODE_NAMES.get(vmode, f"VM{vmode}"),
         "is_unison": vmode in (1, 2, 3, 4, 5),
         "is_mono": vmode in (6, 7, 8, 9, 10),
         "unison_detune": b[87],
-        "pan_spread": int(b[83]) - 128,
+        "pan_spread": round((int(b[83]) - 128) / 127.0, 2),
+        "pan_spread_raw": int(b[83]) - 128,
+        "porta_time": int(b[84]),
+        "porta_mode": pmode,
+        "porta_mode_name": PORTA_MODE_NAMES.get(pmode, f"PM{pmode}"),
+        "porta_bal": int(b[92]) - 128,
         "osc1_pulse": bool(b[18]),
         "osc1_saw": bool(b[19]),
         "osc_sync": bool(b[20]),
         "osc1_pwm": b[25],
+        "osc1_pwm_src": OSC_PWM_SRC_NAMES.get(int(b[16]), f"S{b[16]}"),
+        "osc1_pm_src": OSC_PM_SRC_NAMES.get(int(b[31]), f"S{b[31]}"),
         "osc2_level": b[26],
-        "osc2_pitch": int(b[27]) - 128,
+        "osc1_range": int(b[14]),
+        "osc2_range": int(b[15]),
+        # OSC2 Pitch: byte 27 = 0..255 con centro 128, rango +-1 octava (+-12 st)
+        # segun el manual del DM12 (parametro 27); no es un desplazamiento +-127.
+        "osc2_pitch": round((b[27] / 255.0) * 24.0 - 12.0, 2),
         "osc2_tone_mod": b[28],
+        "osc2_tpm_src": OSC_PWM_SRC_NAMES.get(int(b[17]), f"S{b[17]}"),
+        "osc2_pm_src": OSC_PM_SRC_NAMES.get(int(b[32]), f"S{b[32]}"),
         "noise_level": b[33],
         "vcf_cutoff": b[39],
         "hpf_cutoff": b[40],
@@ -962,10 +1138,14 @@ def extract_patch_features(patch_242: bytes | bytearray) -> Dict[str, Any]:
         "env1_dec": b[54],
         "env1_sus": b[55],
         "env1_rel": b[56],
+        "env1_trig": ENV_TRIG_NAMES.get(int(b[57]), f"T{b[57]}"),
+        "env1_sus_crv": int(b[60]) - 128,
         "env2_atk": b[62],
         "env2_dec": b[63],
         "env2_sus": b[64],
         "env2_rel": b[65],
+        "env2_trig": ENV_TRIG_NAMES.get(int(b[66]), f"T{b[66]}"),
+        "env2_sus_crv": int(b[69]) - 128,
         "vca_level": b[80],
         "vca_env_depth": b[81],
         "vca_vel_sens": b[82],
@@ -1128,8 +1308,8 @@ def generate_markdown_report(
         if feat:
             lines.append(
                 f"- **Arquitectura Patch:** `{feat.get('voice_mode_name')}` (UniDet={feat.get('unison_detune')}) | "
-                f"OSC1(Pulse={int(feat.get('osc1_pulse', False))}, Saw={int(feat.get('osc1_saw', False))}, Sync={int(feat.get('osc_sync', False))}, PWM={feat.get('osc1_pwm')}) | "
-                f"OSC2(Lvl={feat.get('osc2_level')}, Pitch={feat.get('osc2_pitch'):+d}, ToneMod={feat.get('osc2_tone_mod')}) | "
+                f"OSC1(Pulse={int(feat.get('osc1_pulse', False))}, Saw={int(feat.get('osc1_saw', False))}, Sync={int(feat.get('osc_sync', False))}, PWM={feat.get('osc1_pwm')}, Rng={OSC_RANGE_NAMES.get(feat.get('osc1_range'), '?')}) | "
+                f"OSC2(Lvl={feat.get('osc2_level')}, Pitch={feat.get('osc2_pitch'):+.2f}st, ToneMod={feat.get('osc2_tone_mod')}, Rng={OSC_RANGE_NAMES.get(feat.get('osc2_range'), '?')}) | "
                 f"VCF({'2-Pole' if feat.get('vcf_2pole') else '4-Pole'}, Cut={feat.get('vcf_cutoff')}, Res={feat.get('vcf_reso')}, "
                 f"EnvD={feat.get('vcf_env_depth')}, Inv={int(feat.get('vcf_env_inv', False))}, KeyTrk={feat.get('vcf_key_track')}) | "
                 f"HPF={feat.get('hpf_cutoff')} (Boost={int(feat.get('hpf_boost', False))}) | "

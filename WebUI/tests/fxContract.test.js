@@ -989,6 +989,7 @@ describe('el desplegable del rack deriva del contrato', () => {
    * Que ya no quede ninguna lista escrita a mano en ese fichero es la garantia
    * de que esto no se puede volver a desalinear.
    */
+  const TEMPLATES_HTML = resolve(repoRoot, 'WebUI', 'js', 'components', 'fx_modal_templates_html.js');
   const TEMPLATES = resolve(repoRoot, 'WebUI', 'js', 'components', 'fx_modal_templates.js');
 
   /** Monta el componente con el contrato cargado, como hace la pagina. */
@@ -1002,6 +1003,7 @@ describe('el desplegable del rack deriva del contrato', () => {
       vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
     }
 
+    vm.runInContext(readFileSync(TEMPLATES_HTML, 'utf8'), context, { filename: 'fx_modal_templates_html.js' });
     vm.runInContext(readFileSync(TEMPLATES, 'utf8'), context, { filename: 'fx_modal_templates.js' });
 
     return context;

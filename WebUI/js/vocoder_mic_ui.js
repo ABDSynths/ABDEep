@@ -22,7 +22,7 @@
         return [
             '<div class="vocoder-mic-section" style="display:flex;flex-direction:column;gap:6px;padding:8px;border-top:1px solid var(--border-dim);margin-top:8px">',
             '  <div class="flex-row items-center gap-8" style="justify-content:space-between">',
-            '    <span class="label text-xs" style="color:var(--text-secondary)">🎙️ Mic Input</span>',
+            '    <span class="label text-xs" style="color:var(--text-secondary)"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="6" y="2" width="4" height="7" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0"/><line x1="8" y1="12.5" x2="8" y2="14.5"/><line x1="5.5" y1="14.5" x2="10.5" y2="14.5"/></svg> Mic Input</span>',
             '    <button id="vocoder-mic-toggle" class="toggle-box" data-active="false"',
             '      style="padding:4px 12px;border-radius:var(--radius);cursor:pointer"',
             '      data-ctrl-tooltip="Enable microphone for Vocoder modulation">',

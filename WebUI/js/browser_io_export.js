@@ -1,124 +1,45 @@
 /**
  * @purpose Import/export/IO event handlers for bank operations — extracted from browser_io.js.
- * Handles: SysEx file import, bank export, hardware dump, fetch bank progress UI.
+ * Handles: SysEx file import, bank export, hardware dump (fetch helpers in browser_io_fetch.js).
  */
-
-// ── Fetch Bank progress UI helpers ──
-
-let _fetchBankCancel = false;
-let _fetchBankProgress = 0;
-let _fetchBankTotal = 128;
-
-function _updateFetchProgress() {
-    const lcdText = document.getElementById('lcd-text');
-    const fetchBtn = document.getElementById('hw-fetch-from-synth');
-    if (!lcdText) {return;}
-    const pct = Math.round(_fetchBankProgress / _fetchBankTotal * 100);
-    const barLen = Math.round(_fetchBankProgress / _fetchBankTotal * 20);
-    const bar = '\u2588'.repeat(barLen) + '\u2591'.repeat(20 - barLen);
-    const html = '<span class="lcd-sub-sm op-60">FETCHING BANK ' + window.currentHwBankLetter + '</span><br>'
-        + '<strong class="lcd-sub">' + _fetchBankProgress + '/' + _fetchBankTotal + '</strong><br>'
-        + '<span class="lcd-sub-sm lcd-color-blue fetch-progress-bar">' + bar + ' ' + pct + '%</span>';
-    window.lcdSafeUpdate(lcdText, html);
-    if (fetchBtn) {
-        fetchBtn.textContent = 'Fetching ' + _fetchBankProgress + '/' + _fetchBankTotal + '...';
-        fetchBtn.classList.add('is-loading');
-    }
-}
-
-function _onFetchComplete() {
-    const lcdText = document.getElementById('lcd-text');
-    const fetchBtn = document.getElementById('hw-fetch-from-synth');
-    if (lcdText) {
-        const html = '<span class="lcd-label">FETCH COMPLETE</span><br>'
-            + '<strong class="lcd-color-green">BANK ' + window.currentHwBankLetter + ' READY</strong>';
-        window.lcdSafeUpdate(lcdText, html);
-    }
-    if (fetchBtn) {
-        fetchBtn.textContent = 'Fetch Bank';
-        fetchBtn.classList.remove('is-loading');
-    }
-    if (typeof window.renderHardwarePatches === 'function') {window.renderHardwarePatches();}
-    _fetchBankCancel = false;
-}
 
 /** Wire all browser I/O event handlers (fetch, dump, import, export) */
 window._wireBrowserIOEvents = function() {
+    const fetchUi = window._browserFetchUi;
+
     // ── Fetch Bank ──
     const fetchHwBtn = document.getElementById('hw-fetch-from-synth');
     if (fetchHwBtn) {
         fetchHwBtn.addEventListener('click', async () => {
-            if (!getBridge() || !getBridge().midiOutput) {
-                if (getBridge() && getBridge().isJuce && typeof getBridge().readFactoryBankFile === 'function') {
-                    const letter = window.currentHwBankLetter || 'A';
-                    try {
-                        const hexStr = await getBridge().readFactoryBankFile(letter);
-                        if (hexStr && typeof hexStr === 'string' && hexStr.length > 0) {
-                            const cleanHex = hexStr.replace(/\s/g, '');
-                            const bytes = new Uint8Array(cleanHex.match(/.{1,2}/g).map(function(byte) { return parseInt(byte, 16); }));
-                            if (bytes.length >= 291) {
-                                const patchSize = 291;
-                                const numPatches = Math.min(128, Math.floor(bytes.length / patchSize));
-                                const bankName = 'Factory Bank ' + letter;
-                                if (!window.loadedBanks[bankName]) { window.loadedBanks[bankName] = window.createEmptyBank(); }
-                                if (!window.hardwareBanks[letter]) { window.hardwareBanks[letter] = window.createEmptyBank(); }
-                                for (let i = 0; i < numPatches; i++) {
-                                    const offset = i * patchSize;
-                                    const packedPayload = bytes.slice(offset + 10, offset + 288);
-                                    const unpackedBytes = window.unpack7to8(packedPayload);
-                                    const patchName = window.extractNameFromRawSysex(bytes, offset) || ('Factory Patch ' + (i + 1));
-                                    window.loadedBanks[bankName][i] = {
-                                        index: i,
-                                        name: patchName,
-                                        unpackedBytes: unpackedBytes,
-                                        meta: window.createDefaultMeta()
-                                    };
-                                    window.hardwareBanks[letter][i] = {
-                                        index: i,
-                                        name: patchName,
-                                        unpackedBytes: new Uint8Array(unpackedBytes),
-                                        meta: window.createDefaultMeta()
-                                    };
-                                }
-                                _fetchBankProgress = numPatches;
-                                _fetchBankTotal = 128;
-                                _onFetchComplete();
-                                return;
-                            }
-                        }
-                    } catch (e) {
-                        const Logger = globalThis.Logger || console;
-                        Logger.warn('[BankDump] Native bank reload fallback failed:', e);
-                    }
+            const bridge = getBridge();
+            if (!bridge || !bridge.midiOutput) {
+                if (fetchUi && await fetchUi.reloadNativeBank(bridge)) {
+                    return;
                 }
                 alert('Conexi\u00F3n MIDI no disponible. Aseg\u00FArate de configurar los puertos en Settings.');
                 return;
             }
 
-            if (getBridge()._bankDumpInProgress) {
-                getBridge().cancelBankDump();
+            if (bridge._bankDumpInProgress) {
+                bridge.cancelBankDump();
                 fetchHwBtn.textContent = 'Fetch Bank';
                 fetchHwBtn.classList.remove('is-loading');
                 const lcd = document.getElementById('lcd-text');
-                if (lcd) {lcd.innerText = 'FETCH CANCELLED';}
-                _fetchBankProgress = 0;
+                if (lcd) { lcd.innerText = 'FETCH CANCELLED'; }
+                if (fetchUi) { fetchUi.resetProgress(); }
                 return;
             }
 
-            _fetchBankCancel = false;
-            _fetchBankProgress = 0;
-            _fetchBankTotal = 128;
+            if (fetchUi) { fetchUi.resetProgress(); }
 
             try {
-                const count = await getBridge().requestBankDump(window.currentHwBankLetter, {
+                const count = await bridge.requestBankDump(window.currentHwBankLetter, {
                     patchSpacingMs: 35,
                     timeoutMs: 45000,
                     onProgress: (received, total) => {
-                        _fetchBankProgress = received;
-                        _fetchBankTotal = total;
-                        _updateFetchProgress();
-                        if (received >= total) {
-                            _onFetchComplete();
+                        if (fetchUi) {
+                            fetchUi.updateProgress(received, total);
+                            if (received >= total) { fetchUi.onComplete(); }
                         }
                     }
                 });
@@ -137,7 +58,7 @@ window._wireBrowserIOEvents = function() {
                 const Logger = globalThis.Logger || console;
                 Logger.error('[BankDump] Error fetching bank:', err);
                 const lcdText = document.getElementById('lcd-text');
-                if (lcdText) {lcdText.innerText = 'FETCH ERROR: ' + err.message;}
+                if (lcdText) { lcdText.innerText = 'FETCH ERROR: ' + err.message; }
                 fetchHwBtn.textContent = 'Fetch Bank';
                 fetchHwBtn.classList.remove('is-loading');
             }
@@ -152,16 +73,14 @@ window._wireBrowserIOEvents = function() {
                 alert('Conexi\u00F3n MIDI no disponible. Aseg\u00FArate de configurar los puertos en Settings.');
                 return;
             }
-
             if (!confirm(`\u00BFEst\u00E1s seguro de que deseas sobrescribir el banco ${window.currentHwBankLetter} completo en el sintetizador f\u00EDsico?`)) {
                 return;
             }
-
             if (typeof window._dumpBankToHw === 'function') {
                 window._dumpBankToHw(window.currentHwBankLetter, window.hardwareBanks[window.currentHwBankLetter], {
                     onComplete: function() {
                         const lcdText = document.getElementById('lcd-text');
-                        if (lcdText) {lcdText.innerText = 'DUMP COMPLETED';}
+                        if (lcdText) { lcdText.innerText = 'DUMP COMPLETED'; }
                     }
                 });
             }
@@ -176,11 +95,11 @@ window._wireBrowserIOEvents = function() {
     document.body.appendChild(loadInput);
 
     const importBtn = document.getElementById('mngr-import-sysex');
-    if (importBtn) {importBtn.addEventListener('click', function() { loadInput.click(); });}
+    if (importBtn) { importBtn.addEventListener('click', function() { loadInput.click(); }); }
 
     loadInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
-        if (!file) {return;}
+        if (!file) { return; }
         const reader = new FileReader();
         reader.onload = function(ev) {
             const bytes = new Uint8Array(ev.target.result);
@@ -229,7 +148,7 @@ window._wireBrowserIOEvents = function() {
     }
 
     window._exportCurrentBankAsSyx = function() {
-        const exportBtn = document.getElementById('mngr-export-sysex');
-        if (exportBtn) {exportBtn.click();}
+        const btn = document.getElementById('mngr-export-sysex');
+        if (btn) { btn.click(); }
     };
 };

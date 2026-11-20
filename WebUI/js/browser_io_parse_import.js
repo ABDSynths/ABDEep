@@ -7,16 +7,19 @@
 
 /* global parseSysexText, parseSysexBytes, parseSyxFile */
 
+function _resolveBankPatches(bankName, bankPatches) {
+    return bankPatches || (typeof window !== 'undefined' && window.loadedBanks ? window.loadedBanks[bankName] : []) || [];
+}
+
+function _confirmClassicDowngrade(promptText) {
+    return (typeof window !== 'undefined' && window.confirm) ? window.confirm(promptText) : true;
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // inspectPatchAdvancedFeatures: Analiza si un patch utiliza funciones Pro
 // ─────────────────────────────────────────────────────────────────────
 function inspectPatchAdvancedFeatures(patch) {
-    const result = {
-        isAdvanced: false,
-        reasons: [],
-        compatibilityLevel: 'hardware_ok'
-    };
-
+    const result = { isAdvanced: false, reasons: [], compatibilityLevel: 'hardware_ok' };
     if (!patch) { return result; }
 
     const params = patch.params || patch.parameterState || {};
@@ -56,7 +59,6 @@ function inspectPatchAdvancedFeatures(patch) {
     if (result.isAdvanced) {
         result.compatibilityLevel = 'pro_exclusive';
     }
-
     return result;
 }
 
@@ -66,9 +68,7 @@ function inspectPatchAdvancedFeatures(patch) {
 function convertPatchToClassicDM12(patch) {
     if (!patch) { return null; }
     const clone = JSON.parse(JSON.stringify(patch));
-    if (patch.unpackedBytes) {
-        clone.unpackedBytes = new Uint8Array(patch.unpackedBytes);
-    }
+    if (patch.unpackedBytes) { clone.unpackedBytes = new Uint8Array(patch.unpackedBytes); }
     const params = clone.params || clone.parameterState || {};
 
     // Mapa de degradado de efectos Pro (36..56 -> 0..35)
@@ -80,15 +80,12 @@ function convertPatchToClassicDM12(patch) {
     for (let slot = 1; slot <= 4; slot++) {
         const fxType = params[`fx${slot}_type`] !== undefined ? Math.round(params[`fx${slot}_type`] * 56) : undefined;
         if (fxType !== undefined && fxType > 35) {
-            const mappedType = fxDowngradeMap[fxType] || 0;
-            params[`fx${slot}_type`] = mappedType / 56.0;
+            params[`fx${slot}_type`] = (fxDowngradeMap[fxType] || 0) / 56.0;
         }
     }
 
     // Convertir VCF Model a OTA Nativo (0)
-    if (params['vcf_model'] !== undefined) {
-        params['vcf_model'] = 0.0;
-    }
+    if (params['vcf_model'] !== undefined) { params['vcf_model'] = 0.0; }
 
     // Compactar y truncar ModMatrix a slots 1..8
     if (typeof window !== 'undefined' && typeof window.compactModMatrix === 'function') {
@@ -109,20 +106,19 @@ function convertPatchToClassicDM12(patch) {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// inspectBankCompatibility: Inspecciona la compatibilidad Pro de todo un banco
+// inspectBankCompatibility & convertBankToClassicDM12
 // ─────────────────────────────────────────────────────────────────────
 function inspectBankCompatibility(bankName, bankPatches) {
-    const patches = bankPatches || (typeof window !== 'undefined' && window.loadedBanks ? window.loadedBanks[bankName] : []) || [];
-    let proCount = 0;
+    const patches = _resolveBankPatches(bankName, bankPatches);
     const proIndices = [];
 
     patches.forEach((patch, idx) => {
         if (patch && inspectPatchAdvancedFeatures(patch).isAdvanced) {
-            proCount++;
             proIndices.push(idx);
         }
     });
 
+    const proCount = proIndices.length;
     return {
         isPureHardware: proCount === 0,
         hasProPatches: proCount > 0,
@@ -132,12 +128,8 @@ function inspectBankCompatibility(bankName, bankPatches) {
     };
 }
 
-// ─────────────────────────────────────────────────────────────────────
-// convertBankToClassicDM12: Convierte todos los parches de un banco a Clásico DM12
-// ─────────────────────────────────────────────────────────────────────
 function convertBankToClassicDM12(bankName, bankPatches) {
-    const patches = bankPatches || (typeof window !== 'undefined' && window.loadedBanks ? window.loadedBanks[bankName] : []) || [];
-    return patches.map(patch => patch ? convertPatchToClassicDM12(patch) : null);
+    return _resolveBankPatches(bankName, bankPatches).map((p) => (p ? convertPatchToClassicDM12(p) : null));
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -147,55 +139,39 @@ function convertBankToClassicDM12(bankName, bankPatches) {
 function parseImportedBankFile(fileContent, fileName) {
     const isAdvancedMode = (typeof window !== 'undefined' && window.appMode === 'advanced');
 
-    // Si el contenido es una cadena JSON
     if (typeof fileContent === 'string' && (fileContent.trim().startsWith('{') || fileContent.trim().startsWith('['))) {
         try {
             const data = JSON.parse(fileContent);
 
-            // Banco completo en JSON (.abyssbank.json)
             if (data.bankName || Array.isArray(data.patches)) {
                 const bankCheck = inspectBankCompatibility(data.bankName || 'Imported Bank', data.patches || []);
-
                 if (bankCheck.hasProPatches && !isAdvancedMode) {
-                    const confirmConvert = (typeof window !== 'undefined' && window.confirm)
-                        ? window.confirm(
-                            `⚠️ El banco "${data.bankName || fileName}" contiene parches Pro (AbyssMind Pro).\n\n` +
-                            'Estás en MODO CLÁSICO (DeepMind 12).\n' +
-                            '• Pulse [Aceptar] para ADAPTAR el banco al estándar clásico.\n' +
-                            '• Pulse [Cancelar] para rechazar la importación.'
-                        )
-                        : true;
-
-                    if (!confirmConvert) {
+                    const accepted = _confirmClassicDowngrade(
+                        `El banco "${data.bankName || fileName}" contiene parches Pro (AbyssMind Pro).\n\n` +
+                        'Estás en MODO CLÁSICO (DeepMind 12).\n• Pulse [Aceptar] para ADAPTAR el banco al estándar clásico.\n• Pulse [Cancelar] para rechazar la importación.'
+                    );
+                    if (!accepted) {
                         // Fase 3 (§4.3): error tipado de importación.
                         return { error: 'Bank import rejected in standard mode', errorCode: 'IMPORT_REJECTED', patches: [] };
                     }
                     const convertedPatches = convertBankToClassicDM12(data.bankName || fileName, data.patches);
                     return { bankName: (data.bankName || fileName) + ' (Classic)', patches: convertedPatches, isProBank: false };
                 }
-
                 return { bankName: data.bankName || fileName, patches: data.patches, isProBank: bankCheck.hasProPatches };
             }
 
-            // Patch individual en JSON (.abyss.json)
             if (data.name && (data.params || data.unpackedBytes)) {
                 const patchCheck = inspectPatchAdvancedFeatures(data);
                 if (patchCheck.isAdvanced && !isAdvancedMode) {
-                    const confirmConvert = (typeof window !== 'undefined' && window.confirm)
-                        ? window.confirm(
-                            `⚠️ El preset "${data.name}" incluye funciones Pro (${patchCheck.reasons.join(', ')}).\n\n` +
-                            'Estás en MODO CLÁSICO (DeepMind 12).\n' +
-                            '• Pulse [Aceptar] para ADAPTAR el preset a clásico.\n' +
-                            '• Pulse [Cancelar] para rechazar la importación.'
-                        )
-                        : true;
-
-                    if (!confirmConvert) {
+                    const accepted = _confirmClassicDowngrade(
+                        `El preset "${data.name}" incluye funciones Pro (${patchCheck.reasons.join(', ')}).\n\n` +
+                        'Estás en MODO CLÁSICO (DeepMind 12).\n• Pulse [Aceptar] para ADAPTAR el preset a clásico.\n• Pulse [Cancelar] para rechazar la importación.'
+                    );
+                    if (!accepted) {
                         // Fase 3 (§4.3): error tipado de importación.
                         return { error: 'Patch import rejected in standard mode', errorCode: 'IMPORT_REJECTED', patches: [] };
                     }
-                    const converted = convertPatchToClassicDM12(data);
-                    return { patches: [converted], isSinglePatch: true, isProBank: false };
+                    return { patches: [convertPatchToClassicDM12(data)], isSinglePatch: true, isProBank: false };
                 }
                 return { patches: [data], isSinglePatch: true, isProBank: patchCheck.isAdvanced };
             }
@@ -206,28 +182,15 @@ function parseImportedBankFile(fileContent, fileName) {
         }
     }
 
-    // Archivo SysEx clásico (.syx)
     const bytes = (fileContent instanceof Uint8Array) ? fileContent : parseSysexText(fileContent);
-    if (bytes) {
-        return parseSyxFile(bytes);
-    }
+    if (bytes) { return parseSyxFile(bytes); }
 
     return { error: 'Formato de archivo no soportado', errorCode: 'IMPORT_UNSUPPORTED_FORMAT', patches: [] };
 }
 
-// ── Exportar a globalThis para compatibilidad cross-file ──
-globalThis.inspectPatchAdvancedFeatures = inspectPatchAdvancedFeatures;
-globalThis.convertPatchToClassicDM12 = convertPatchToClassicDM12;
-globalThis.inspectBankCompatibility = inspectBankCompatibility;
-globalThis.convertBankToClassicDM12 = convertBankToClassicDM12;
-globalThis.parseImportedBankFile = parseImportedBankFile;
-
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
-        inspectPatchAdvancedFeatures: inspectPatchAdvancedFeatures,
-        convertPatchToClassicDM12: convertPatchToClassicDM12,
-        inspectBankCompatibility: inspectBankCompatibility,
-        convertBankToClassicDM12: convertBankToClassicDM12,
-        parseImportedBankFile: parseImportedBankFile,
-    };
-}
+(() => {
+    const api = { inspectPatchAdvancedFeatures, convertPatchToClassicDM12,
+        inspectBankCompatibility, convertBankToClassicDM12, parseImportedBankFile };
+    Object.assign(globalThis, api);
+    if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
+})();

@@ -69,8 +69,11 @@ if (typeof global.document === 'undefined') {
 await import('../js/dom_sanitize.js');
 await import('../js/calibration_store_data.js');
 await import('../js/calibration_store_utils.js');
+await import('../js/calibration_store_selectors_validation.js');
 await import('../js/calibration_store_selectors.js');
+await import('../js/calibration_store_actions_workflow.js');
 await import('../js/calibration_store_actions.js');
+await import('../js/calibration_store_setters.js');
 await import('../js/calibration_store.js');
 await import('../js/calibration_lab_format.js');
 await import('../js/calibration_lab_patchdiff.js');
@@ -78,12 +81,18 @@ await import('../js/calibration_lab_validation.js');
 await import('../js/calibration_lab_utils.js');
 await import('../js/calibration_lab_template.js');
 await import('../js/calibration_lab_page.js');
+await import('../js/calibration_lab_tab_roundtrip_ab.js');
+await import('../js/calibration_lab_tab_roundtrip_render.js');
+await import('../js/calibration_lab_tab_roundtrip_ab_render.js');
 await import('../js/calibration_lab_tab_roundtrip.js');
 await import('../js/calibration_lab_workflow.js'); // registra el custom element calibration-lab-page
 
 // Fase 4: batería de igualdad + registro canónico. En el navegador index.html los
 // asigna a window; aquí se replican con el module.exports que expone el interop de
 // Vitest (`.default`), que es justo lo que devolvía el require() de antes.
+await import('../js/roundtrip_equality_codec.js');
+await import('../js/roundtrip_equality_levels.js');
+await import('../js/roundtrip_equality_fuzz.js');
 const RoundTripEqualityModule = await import('../js/roundtrip_equality.js');
 const ParameterRegistryModule = await import('../js/registry.gen.js');
 window.RoundTripEquality = RoundTripEqualityModule.default ?? RoundTripEqualityModule;

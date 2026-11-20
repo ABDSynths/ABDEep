@@ -22,7 +22,7 @@ CalibrationLabPage.prototype.renderAudioABTab = function (store) {
     const comp = this._comparisonResult;
     const isErr = comp.status === 'error';
     const level = (comp.verdict && comp.verdict.level) || 'unknown';
-    const levelColor = level === 'pass' ? '#2ecc71' : level === 'warn' ? '#f1c40f' : '#e74c3c';
+    const levelColor = level === 'pass' ? 'var(--color-success)' : level === 'warn' ? 'var(--color-gold)' : 'var(--color-danger)';
 
     if (isErr) {
       comparisonHtml = '<div class="cal-audio-error">' +
@@ -106,12 +106,25 @@ function _buildComparisonVerdictHtml(comp, level, levelColor) {
 
   html += '<div class="cal-audio-spectral">';
   html += '<strong class="cal-audio-section-label">Spectral Magnitude Delta</strong><br/>';
-  html += 'Mean Abs Diff: <strong>' + _fmtDb(comp.spectral_metrics, 'log_mag_mean_abs_diff_db') + ' dB</strong><br/>';
-  html += '<span class="cal-audio-spectral-dim">';
+  html += 'Mean Abs Diff: <strong>' + _fmtDb(comp.spectral_metrics, 'log_mag_mean_abs_diff_db') + ' dB</strong>';
+  if (comp.spectral_metrics && comp.spectral_metrics.spectral_correlation != null) {
+    html += ' | FFT Corr: <strong>' + _fmtNum(comp.spectral_metrics, 'spectral_correlation', 4) + '</strong>';
+  }
+  html += '<br/><span class="cal-audio-spectral-dim">';
   html += 'Low: <strong>' + _fmtDb(comp.spectral_metrics, 'low_band_delta_db') + ' dB</strong> | ';
   html += 'Mid: <strong>' + _fmtDb(comp.spectral_metrics, 'mid_band_delta_db') + ' dB</strong> | ';
   html += 'High: <strong>' + _fmtDb(comp.spectral_metrics, 'high_band_delta_db') + ' dB</strong>';
-  html += '</span></div></div>';
+  html += '</span>';
+  if (comp.spectral_metrics && comp.spectral_metrics.sub_signed_delta_db != null) {
+    html += '<br/><span class="cal-audio-spectral-dim">';
+    html += '5-Band Δ (cand-ref): Sub <strong>' + _fmtSignedDb(comp.spectral_metrics, 'sub_signed_delta_db') + '</strong> | ';
+    html += 'Low <strong>' + _fmtSignedDb(comp.spectral_metrics, 'low_signed_delta_db') + '</strong> | ';
+    html += 'Mid <strong>' + _fmtSignedDb(comp.spectral_metrics, 'mid_signed_delta_db') + '</strong> | ';
+    html += 'High <strong>' + _fmtSignedDb(comp.spectral_metrics, 'high_signed_delta_db') + '</strong> | ';
+    html += 'Air <strong>' + _fmtSignedDb(comp.spectral_metrics, 'air_signed_delta_db') + '</strong>';
+    html += '</span>';
+  }
+  html += '</div></div>';
 
   return html;
 }
@@ -119,6 +132,12 @@ function _buildComparisonVerdictHtml(comp, level, levelColor) {
 /** @private */
 function _fmtDb(obj, key) {
   return (obj && obj[key] != null) ? obj[key].toFixed(2) : '?';
+}
+/** @private */
+function _fmtSignedDb(obj, key) {
+  if (!obj || obj[key] == null) { return '?'; }
+  const v = obj[key];
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + ' dB';
 }
 /** @private */
 function _fmtDbfs(obj, key) {

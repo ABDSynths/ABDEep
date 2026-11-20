@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-07T13:09:22.443Z",
+  "generatedAt": "2026-11-12T23:13:11.622Z",
   "sourceHashes": {
     "parametersSpec": "d20176fbca0a5c1ae66ccef41b879b9d7f6302ccc7fcf63bab9563973352223e",
-    "bridgeParamMaps": "cb81c0bb253b5e0cb1924ad0d77d47e0f0100aff2885268a82a0548745f3dd6f",
+    "bridgeParamMaps": "dec245a2ba48054034dcb46e7e5294ad274d4d7d0e40ed8878f8253c9c2a923b",
     "byteMapData": "20e89936c53023766edfae356706dee3d5ac53239e7c6cbe8041f9dc23889b21",
     "parametersSpecCpp": "daf6181c0a48b651765bddfc2c5104de65cb6e901b4df5fb393f378a00022f54"
   },
@@ -599,7 +599,7 @@
       "byteOffset": 27,
       "category": "physical",
       "region": "OSC2",
-      "codecType": "value",
+      "codecType": "bipolar",
       "byteMapType": "value",
       "enumMax": null,
       "enumLabels": null,
@@ -734,7 +734,7 @@
       "region": "Porta",
       "codecType": "enum",
       "byteMapType": "enum",
-      "enumMax": 9,
+      "enumMax": 13,
       "enumLabels": [
         "Normal",
         "Fingered",
@@ -880,7 +880,7 @@
       "byteOffset": 42,
       "category": "physical",
       "region": "VCF",
-      "codecType": "bipolar",
+      "codecType": "value",
       "byteMapType": "bipolar",
       "enumMax": null,
       "enumLabels": null,

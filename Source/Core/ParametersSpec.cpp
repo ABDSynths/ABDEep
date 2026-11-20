@@ -64,9 +64,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParametersSpec::createLayout
         }
         else
         {
+            juce::NormalisableRange<float> range(s.minValue, s.maxValue);
+
+            // HPF: el potenciómetro del DeepMind es una frecuencia, así que su
+            // recorrido es exponencial. Con un rango lineal, la mitad del fader
+            // caía en ~716 Hz (media aritmética) en vez de en la media geométrica
+            // (232 Hz), y el SW cortaba los graves mucho antes que el hardware.
+            // skew = ln(0.5) / ln((sqrt(min*max) - min) / (max - min))
+            if (s.id == "hpf_cutoff")
+                range.skew = 0.30797f;
+
             layout.add(std::make_unique<juce::AudioParameterFloat>(
                 juce::ParameterID{ s.id, 1 }, s.name,
-                juce::NormalisableRange<float>(s.minValue, s.maxValue),
+                range,
                 s.defaultValue));
         }
     }

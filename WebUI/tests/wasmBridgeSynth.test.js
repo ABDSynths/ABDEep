@@ -14,7 +14,11 @@ import path from 'path';
 // El spec de conversión tal cual lo carga el WebUI (UMD → module.exports en Node)
 import conversionSpec from '../js/conversion.gen.js';
 
-    const RUTA_SYNTH = path.resolve(__dirname, '../js/wasm_bridge_synth.js');
+    const RUTAS_SYNTH = [
+        path.resolve(__dirname, '../js/wasm_bridge_synth_env.js'),
+        path.resolve(__dirname, '../js/wasm_bridge_synth_off.js'),
+        path.resolve(__dirname, '../js/wasm_bridge_synth.js'),
+    ];
 
 /** AudioParam de mentira que registra la automatización programada. */
 function fakeParam(valorInicial) {
@@ -72,8 +76,10 @@ describe('wasm_bridge_synth — paridad con el motor C++/WASM', () => {
 
     /** Carga el fallback en el window falso. */
     function cargar() {
-        const codigo = fs.readFileSync(RUTA_SYNTH, 'utf-8');
-        eval(codigo);
+        for (const ruta of RUTAS_SYNTH) {
+            const codigo = fs.readFileSync(ruta, 'utf-8');
+            eval(codigo);
+        }
         return window._wasmEnvMath;
     }
 

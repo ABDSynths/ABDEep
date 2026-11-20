@@ -1,0 +1,67 @@
+/* ===============================================================
+   colors_light.css — Tema claro Snow (Virus TI Snow)
+   Extraído de colors.css (modularización P4.4).
+   =============================================================== */
+
+body[data-theme="light"] {
+    /* Fondos claros (Inspirados en Virus TI Snow) */
+    --bg-deepest:  #f8fafc;
+    --bg-surface:  #ffffff;
+    --bg-elevated: #f1f5f9;
+    --bg-header:   #e2e8f0;
+    --bg-hover:    #cbd5e1;
+
+    /* Cajas de módulos (LFO, VCF, etc.) diferenciadas */
+    --module-bg:      #eef2f6;
+    --module-border:  #e2e8f0;
+    --module-header-text: #0369a1;
+    --module-header-border: #cbd5e1;
+
+    /* Bordes oscurecidos para contraste */
+    --border-dim:    #e2e8f0;
+    --border:        #cbd5e1;
+    --border-strong: #94a3b8;
+
+    /* Texto oscuro de alto contraste */
+    --text-primary:   #0f172a;
+    --text-secondary: #334155;
+    --text-dim:       #64748b;
+    --text-faint:     #94a3b8;
+
+    /* Colores de acento ajustados para fondo claro */
+    --accent-primary: #0284c7;
+    --accent-blue:    #0369a1;
+    --accent-green:   #15803d;
+    --accent-teal:    #0f766e;
+    --accent-pink:    #be185d;
+    --accent-red:     #b91c1c;
+
+    /* Semánticos (Snow light theme) */
+    --color-danger:  #d32f2f;
+    --color-gold:    #d97706;
+    --color-info:    #0369a1;
+    --color-success: #15803d;
+    --color-warning: #b45309;
+    --color-purple:  #6d28d9;
+    --color-cyan-bright: #0284c7;
+
+    /* Superficies y contraste en tema claro */
+    --text-on-accent:   #ffffff;
+    --text-on-dark:     #ffffff;
+    --backdrop-overlay: rgba(241, 245, 249, 0.92);
+    --backdrop-strong:  rgba(241, 245, 249, 0.96);
+    --surface-subtle:   rgba(15, 23, 42, 0.04);
+    --surface-glass:    rgba(15, 23, 42, 0.08);
+    --border-subtle:    rgba(15, 23, 42, 0.12);
+    --shadow-soft:      rgba(15, 23, 42, 0.18);
+    --shadow-deep:      rgba(15, 23, 42, 0.28);
+    --scanline-tint:    rgba(15, 23, 42, 0.04);
+    --knob-pointer-color: #1e293b;
+    --color-badge-dsp-bg: #dcfce7;
+    --color-badge-dsp-fg: #166534;
+    --color-badge-mod-bg: #dbeafe;
+    --color-badge-mod-fg: #1e40af;
+
+    --brand-accent:       var(--accent-primary);
+    --brand-accent-glow:  0 0 8px rgba(2, 132, 199, 0.4);
+}

@@ -130,3 +130,23 @@
 }
 
 .empty-state-msg { padding: 30px; font-size: var(--text-md); text-align: center; color: var(--text-dim); }
+
+/* ── ICONOS SVG MONOCROMÁTICOS Y PUNTOS DE ESTADO (P4.1) ── */
+.ui-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.15em;
+    flex-shrink: 0;
+}
+
+.ui-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin-right: 4px;
+    background: currentColor;
+    flex-shrink: 0;
+}

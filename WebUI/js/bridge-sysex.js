@@ -128,9 +128,9 @@
             if (check.isAdvanced) {
                 Logger.warn('[SysEx] Bloqueado envío de preset Pro a hardware DM12:', check.reasons);
                 const lcdUpdate = window.lcdSafeUpdate || function() {};
-                lcdUpdate('⚠️ PRO PATCH: CANNOT SEND TO DM12 HW');
+                lcdUpdate('PRO PATCH: CANNOT SEND TO DM12 HW');
                 alert(
-                    `⚠️ No se puede enviar el preset "${patch.name || 'Pro'}" al sintetizador físico DeepMind 12 por incluir funciones Pro:\n\n` +
+                    `No se puede enviar el preset "${patch.name || 'Pro'}" al sintetizador físico DeepMind 12 por incluir funciones Pro:\n\n` +
                     `- ${check.reasons.join('\n- ')}\n\n` +
                     'Utiliza "Convert to Classic DM12" para exportar o transmitir una versión compatible.'
                 );
