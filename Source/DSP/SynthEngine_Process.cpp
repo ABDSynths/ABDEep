@@ -22,9 +22,18 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
     // (usa la tabla de Clock Divide del hardware, rate por-LFO distinto)
     if (arpSyncActive)
     {
+#if DEEP_TARGET_MODEL >= 2
+        if (!(lfo1ExtMode && lfo1TempoSync))
+            globalLfo1.setRate(globalLfo1ArpSyncHz);
+        if (!(lfo2ExtMode && lfo2TempoSync))
+            globalLfo2.setRate(globalLfo2ArpSyncHz);
+#else
         globalLfo1.setRate(globalLfo1ArpSyncHz);
         globalLfo2.setRate(globalLfo2ArpSyncHz);
+#endif
     }
+
+    syncExtendedLfosToTransport(chunkStart);
 
     // Avanzar LFOs globales muestra a muestra para todo el bloque
     for (int s = 0; s < numSamples; ++s)
@@ -56,8 +65,15 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
         {
             arpCommonSources[(int) ModSource::kLFO1] = globalLfo1Buffer[0];
             arpCommonSources[(int) ModSource::kLFO2] = globalLfo2Buffer[0];
+#if DEEP_TARGET_MODEL >= 2
+            arpCommonSources[(int) ModSource::kLFO1Uni] =
+                lfo1Bipolar ? (globalLfo1Buffer[0] * 0.5f + 0.5f) : globalLfo1Buffer[0];
+            arpCommonSources[(int) ModSource::kLFO2Uni] =
+                lfo2Bipolar ? (globalLfo2Buffer[0] * 0.5f + 0.5f) : globalLfo2Buffer[0];
+#else
             arpCommonSources[(int) ModSource::kLFO1Uni] = globalLfo1Buffer[0] * 0.5f + 0.5f;
             arpCommonSources[(int) ModSource::kLFO2Uni] = globalLfo2Buffer[0] * 0.5f + 0.5f;
+#endif
         }
         fillLeadVoiceSources(arpCommonSources);
 

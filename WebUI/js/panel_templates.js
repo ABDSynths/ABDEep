@@ -24,6 +24,32 @@ window.PANEL_TEMPLATES.LFO = (prefix) => `
             <div class="toggle-box" id="lfo-key-sync-box" data-param="${prefix}key_sync" data-ctrl-tooltip="Reset LFO phase on each new note"><span class="toggle-label">Key Sync</span><div class="toggle-led"></div></div>
             <div class="toggle-box" id="lfo-arp-sync-box" data-param="${prefix}arp_sync" data-ctrl-tooltip="Sync LFO rate to arpeggiator/sequencer clock"><span class="toggle-label">Arp Sync</span><div class="toggle-led"></div></div>
         </div>
+
+        <div class="panel-section-title">Extended Mode (LfoAnalog)</div>
+        <div class="flex-row gap-8 w-full" style="margin-bottom:6px">
+            <div class="toggle-box" id="lfo-ext-mode-box" data-param="${prefix}ext_mode" style="flex:1" data-ctrl-tooltip="Enable expanded LfoAnalog features (BPM Sync, Beat KeySync, Pulse 25%, Unipolar, Depth)"><span class="toggle-label">Extended Mode</span><div class="toggle-led"></div></div>
+        </div>
+        <div id="lfo-ext-subpanel" class="lfo-ext-subpanel" style="display:none">
+            <div class="flex-row gap-8 w-full" style="margin-bottom:6px;align-items:center">
+                <div class="toggle-box" id="lfo-tempo-sync-box" data-param="${prefix}tempo_sync" style="flex:1" data-ctrl-tooltip="Sync LFO rate to DAW BPM / Master Tempo"><span class="toggle-label">BPM Sync</span><div class="toggle-led"></div></div>
+                <select id="lfo-sync-div-select" class="modal-select" data-param="${prefix}sync_div" style="flex:1" aria-label="LFO BPM Sync Division">
+                    ${['32/1', '16/1', '8/1', '4/1', '2/1', '1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/64', '1/2T', '1/4T', '1/8T', '1/16T', '1/2D', '1/4D', '1/8D', '1/16D'].map((d, i) => `<option value="${i}"${i === 7 ? ' selected' : ''}>${d}</option>`).join('')}
+                </select>
+            </div>
+            <div class="panel-section-title">KeySync Mode &amp; Wave / Polarity</div>
+            <div class="shape-selector-container" style="margin-bottom:6px">
+                <div class="shape-led-row lfo-keysync-mode-led-row" data-val="0" data-param="${prefix}keysync_mode"><div class="led-dot"></div><span class="shape-name text-xs">Voice</span></div>
+                <div class="shape-led-row lfo-keysync-mode-led-row" data-val="1" data-param="${prefix}keysync_mode"><div class="led-dot"></div><span class="shape-name text-xs">Beat</span></div>
+                <div class="shape-led-row lfo-keysync-mode-led-row" data-val="2" data-param="${prefix}keysync_mode"><div class="led-dot"></div><span class="shape-name text-xs">Free</span></div>
+            </div>
+            <div class="panel-row" style="margin-top:4px;margin-bottom:5px;align-items:center">
+                <div class="flex-col gap-6" style="width:65%">
+                    <div class="toggle-box" id="lfo-pulse25-box" data-param="${prefix}pulse25" data-ctrl-tooltip="25% asymmetric pulse waveform (kPulse25)"><span class="toggle-label">Pulse 25%</span><div class="toggle-led"></div></div>
+                    <div class="toggle-box" id="lfo-polarity-box" data-param="${prefix}polarity" data-ctrl-tooltip="Toggle Bipolar [-1..+1] vs Unipolar [0..+1]"><span class="toggle-label">Unipolar</span><div class="toggle-led"></div></div>
+                </div>
+                <div class="ctrl-unit flex-col items-center" data-param="${prefix}depth" style="width:30%"><span class="label text-xs" style="margin-bottom:4px">Depth</span><div class="v-slider" style="height:68px"><div class="track"></div><div class="handle"></div></div></div>
+            </div>
+        </div>
     `;
 window.PANEL_TEMPLATES.VCA = () => `
         <div class="panel-section-title">VCA Sound Mode</div>

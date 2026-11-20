@@ -104,6 +104,13 @@ struct SynthVoiceParams
     // LFO Arp Sync
     bool lfo1ArpSync = false;  // LFO1 sync to arpeggiator clock
     bool lfo2ArpSync = false;  // LFO2 sync to arpeggiator clock
+#if DEEP_TARGET_MODEL >= 2
+    // LFO Extended Mode (Fase 9 - LfoAnalog ampliado)
+    bool lfo1ExtMode = false, lfo2ExtMode = false;
+    bool lfo1TempoSync = false, lfo2TempoSync = false;
+    bool lfo1Bipolar = true, lfo2Bipolar = true;
+    float lfo1Depth = 1.0f, lfo2Depth = 1.0f;
+#endif
 };
 
 }  // namespace ABD

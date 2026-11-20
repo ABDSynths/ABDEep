@@ -21,36 +21,26 @@ namespace
     // pero que NO forman parte del registro de presets (los 235 del registry).
     // Se les asignan slots fijos justo después del registro para mantener el
     // acceso O(1) por índice. (Ver SynthEngine_Parameters.cpp / FXEngine.cpp.)
-    constexpr std::size_t kInternalParamCount = 87;
+    constexpr std::size_t kInternalParamCount = 101;
     constexpr const char* kInternalParamIds[kInternalParamCount] = {
         "global_tune", "global_volume", "hpf_bass_boost_gain", "master_softclip_bypass",
         "master_softclip_headroom", "sub_level", "transpose", "vca_mode",
         "vcf_oversample", "vcf_voicing_mode",
         "fx1_mix", "fx2_mix", "fx3_mix", "fx4_mix", "arp_velocity_gate",
-        "mod_matrix_slot9_src",  "mod_matrix_slot9_dst",  "mod_matrix_slot9_depth",
-        "mod_matrix_slot10_src", "mod_matrix_slot10_dst", "mod_matrix_slot10_depth",
-        "mod_matrix_slot11_src", "mod_matrix_slot11_dst", "mod_matrix_slot11_depth",
-        "mod_matrix_slot12_src", "mod_matrix_slot12_dst", "mod_matrix_slot12_depth",
-        "mod_matrix_slot13_src", "mod_matrix_slot13_dst", "mod_matrix_slot13_depth",
-        "mod_matrix_slot14_src", "mod_matrix_slot14_dst", "mod_matrix_slot14_depth",
-        "mod_matrix_slot15_src", "mod_matrix_slot15_dst", "mod_matrix_slot15_depth",
-        "mod_matrix_slot16_src", "mod_matrix_slot16_dst", "mod_matrix_slot16_depth",
-        "mod_matrix_slot17_src", "mod_matrix_slot17_dst", "mod_matrix_slot17_depth",
-        "mod_matrix_slot18_src", "mod_matrix_slot18_dst", "mod_matrix_slot18_depth",
-        "mod_matrix_slot19_src", "mod_matrix_slot19_dst", "mod_matrix_slot19_depth",
-        "mod_matrix_slot20_src", "mod_matrix_slot20_dst", "mod_matrix_slot20_depth",
-        "mod_matrix_slot21_src", "mod_matrix_slot21_dst", "mod_matrix_slot21_depth",
-        "mod_matrix_slot22_src", "mod_matrix_slot22_dst", "mod_matrix_slot22_depth",
-        "mod_matrix_slot23_src", "mod_matrix_slot23_dst", "mod_matrix_slot23_depth",
-        "mod_matrix_slot24_src", "mod_matrix_slot24_dst", "mod_matrix_slot24_depth",
-        "mod_matrix_slot25_src", "mod_matrix_slot25_dst", "mod_matrix_slot25_depth",
-        "mod_matrix_slot26_src", "mod_matrix_slot26_dst", "mod_matrix_slot26_depth",
-        "mod_matrix_slot27_src", "mod_matrix_slot27_dst", "mod_matrix_slot27_depth",
-        "mod_matrix_slot28_src", "mod_matrix_slot28_dst", "mod_matrix_slot28_depth",
-        "mod_matrix_slot29_src", "mod_matrix_slot29_dst", "mod_matrix_slot29_depth",
-        "mod_matrix_slot30_src", "mod_matrix_slot30_dst", "mod_matrix_slot30_depth",
-        "mod_matrix_slot31_src", "mod_matrix_slot31_dst", "mod_matrix_slot31_depth",
-        "mod_matrix_slot32_src", "mod_matrix_slot32_dst", "mod_matrix_slot32_depth"
+        "lfo1_ext_mode", "lfo1_tempo_sync", "lfo1_sync_div", "lfo1_keysync_mode", "lfo1_pulse25", "lfo1_polarity", "lfo1_depth",
+        "lfo2_ext_mode", "lfo2_tempo_sync", "lfo2_sync_div", "lfo2_keysync_mode", "lfo2_pulse25", "lfo2_polarity", "lfo2_depth",
+        "mod_matrix_slot9_src",  "mod_matrix_slot9_dst",  "mod_matrix_slot9_depth",  "mod_matrix_slot10_src", "mod_matrix_slot10_dst", "mod_matrix_slot10_depth",
+        "mod_matrix_slot11_src", "mod_matrix_slot11_dst", "mod_matrix_slot11_depth", "mod_matrix_slot12_src", "mod_matrix_slot12_dst", "mod_matrix_slot12_depth",
+        "mod_matrix_slot13_src", "mod_matrix_slot13_dst", "mod_matrix_slot13_depth", "mod_matrix_slot14_src", "mod_matrix_slot14_dst", "mod_matrix_slot14_depth",
+        "mod_matrix_slot15_src", "mod_matrix_slot15_dst", "mod_matrix_slot15_depth", "mod_matrix_slot16_src", "mod_matrix_slot16_dst", "mod_matrix_slot16_depth",
+        "mod_matrix_slot17_src", "mod_matrix_slot17_dst", "mod_matrix_slot17_depth", "mod_matrix_slot18_src", "mod_matrix_slot18_dst", "mod_matrix_slot18_depth",
+        "mod_matrix_slot19_src", "mod_matrix_slot19_dst", "mod_matrix_slot19_depth", "mod_matrix_slot20_src", "mod_matrix_slot20_dst", "mod_matrix_slot20_depth",
+        "mod_matrix_slot21_src", "mod_matrix_slot21_dst", "mod_matrix_slot21_depth", "mod_matrix_slot22_src", "mod_matrix_slot22_dst", "mod_matrix_slot22_depth",
+        "mod_matrix_slot23_src", "mod_matrix_slot23_dst", "mod_matrix_slot23_depth", "mod_matrix_slot24_src", "mod_matrix_slot24_dst", "mod_matrix_slot24_depth",
+        "mod_matrix_slot25_src", "mod_matrix_slot25_dst", "mod_matrix_slot25_depth", "mod_matrix_slot26_src", "mod_matrix_slot26_dst", "mod_matrix_slot26_depth",
+        "mod_matrix_slot27_src", "mod_matrix_slot27_dst", "mod_matrix_slot27_depth", "mod_matrix_slot28_src", "mod_matrix_slot28_dst", "mod_matrix_slot28_depth",
+        "mod_matrix_slot29_src", "mod_matrix_slot29_dst", "mod_matrix_slot29_depth", "mod_matrix_slot30_src", "mod_matrix_slot30_dst", "mod_matrix_slot30_depth",
+        "mod_matrix_slot31_src", "mod_matrix_slot31_dst", "mod_matrix_slot31_depth", "mod_matrix_slot32_src", "mod_matrix_slot32_dst", "mod_matrix_slot32_depth"
     };
 
     constexpr std::size_t kValueStoreSize = ABD::Registry::kParameterCount + kInternalParamCount;
@@ -178,6 +168,8 @@ namespace
         setDefaultParam("fx2_mix", 1.0f);
         setDefaultParam("fx3_mix", 1.0f);
         setDefaultParam("fx4_mix", 1.0f);
+        setDefaultParam("lfo1_depth", 1.0f); setDefaultParam("lfo2_depth", 1.0f);
+        setDefaultParam("lfo1_sync_div", 7.0f); setDefaultParam("lfo2_sync_div", 7.0f);
 
         gParamsDirty.store(true, std::memory_order_release);
     }
@@ -225,7 +217,13 @@ WASM_EXPORT void wasm_set_parameter(const char* paramId, float value)
     const std::size_t slot = resolveSlot(id);
     if (slot == kNoSlot)
         return;
-    gValueStore[slot].store(value, std::memory_order_release);
+    const std::string_view sv(paramId);
+    float stored = value;
+    if ((sv == "lfo1_sync_div" || sv == "lfo2_sync_div") && value >= 0.0f && value <= 1.0f)
+        stored = std::round(value * 19.0f);
+    else if ((sv == "lfo1_keysync_mode" || sv == "lfo2_keysync_mode") && value >= 0.0f && value <= 1.0f)
+        stored = std::round(value * 2.0f);
+    gValueStore[slot].store(stored, std::memory_order_release);
     gParamsDirty.store(true, std::memory_order_release);
 }
 

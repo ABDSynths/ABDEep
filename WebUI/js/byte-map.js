@@ -23,6 +23,25 @@ window.formatParamValue = function(paramId, normalizedVal) {
         const delaySec = normalizedVal * 6.59;
         return delaySec.toFixed(2) + ' s';
     }
+    if (paramId === 'lfo1_ext_mode' || paramId === 'lfo2_ext_mode'
+        || paramId === 'lfo1_tempo_sync' || paramId === 'lfo2_tempo_sync'
+        || paramId === 'lfo1_pulse25' || paramId === 'lfo2_pulse25') {
+        return normalizedVal > 0.5 ? 'ON' : 'OFF';
+    }
+    if (paramId === 'lfo1_sync_div' || paramId === 'lfo2_sync_div') {
+        const divs = ['32/1', '16/1', '8/1', '4/1', '2/1', '1/1', '1/2', '1/4', '1/8', '1/16',
+            '1/32', '1/64', '1/2T', '1/4T', '1/8T', '1/16T', '1/2D', '1/4D', '1/8D', '1/16D'];
+        return divs[Math.max(0, Math.min(divs.length - 1, Math.round(normalizedVal * 19)))];
+    }
+    if (paramId === 'lfo1_keysync_mode' || paramId === 'lfo2_keysync_mode') {
+        return ['Voice', 'Beat', 'Free'][Math.max(0, Math.min(2, Math.round(normalizedVal * 2)))];
+    }
+    if (paramId === 'lfo1_polarity' || paramId === 'lfo2_polarity') {
+        return normalizedVal > 0.5 ? 'Unipolar' : 'Bipolar';
+    }
+    if (paramId === 'lfo1_depth' || paramId === 'lfo2_depth') {
+        return normalizedVal <= 0.0001 ? 'BYPASS (0%)' : Math.round(normalizedVal * 100) + '%';
+    }
     if (paramId && (paramId.endsWith('_attack') || paramId.endsWith('_decay') || paramId.endsWith('_release'))) {
         const timeSec = 0.003 * (Math.exp(8.9005 * normalizedVal) - 1.0);
         if (timeSec < 1.0) {

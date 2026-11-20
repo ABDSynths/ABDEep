@@ -12,22 +12,37 @@
  */
 window._handleLfoParamChange = function(paramId, val, state) {
     const activePrefix = 'lfo' + state.panelActiveLfo + '_';
-    if (!paramId.startsWith(activePrefix)) {return;}
+    if (!paramId.startsWith(activePrefix)) { return; }
     const container = document.getElementById('panel-dynamic-controls');
-    if (!container) {return;}
+    if (!container) { return; }
 
-    if (paramId === activePrefix + 'key_sync' || paramId === activePrefix + 'arp_sync') {
-        const boxId = paramId === (activePrefix + 'key_sync') ? 'lfo-key-sync-box' : 'lfo-arp-sync-box';
-        const box = document.getElementById(boxId);
-        if (box) {box.classList.toggle('active', val > 0.5);}
-        if (paramId === (activePrefix + 'arp_sync')) {
-            const rateLabel = container.querySelector('[data-param="' + activePrefix + 'rate"] .label');
-            if (rateLabel) {rateLabel.innerText = val > 0.5 ? 'Clock Div' : 'Rate';}
+    const boxMap = {
+        key_sync: 'lfo-key-sync-box', arp_sync: 'lfo-arp-sync-box',
+        ext_mode: 'lfo-ext-mode-box', tempo_sync: 'lfo-tempo-sync-box',
+        pulse25: 'lfo-pulse25-box', polarity: 'lfo-polarity-box',
+    };
+    const suffix = paramId.slice(activePrefix.length);
+    if (boxMap[suffix]) {
+        const box = document.getElementById(boxMap[suffix]);
+        if (box) { box.classList.toggle('active', val > 0.5); }
+        if ((suffix === 'ext_mode' || suffix === 'tempo_sync' || suffix === 'arp_sync')
+            && typeof window._updateLfoExtSubpanelVisibility === 'function') {
+            const cache = getBridge() ? (getBridge().parameterCache || {}) : {};
+            const extOn = suffix === 'ext_mode' ? val > 0.5 : (cache[activePrefix + 'ext_mode'] || 0) > 0.5;
+            window._updateLfoExtSubpanelVisibility(extOn, container, activePrefix);
         }
-    } else if (paramId === activePrefix + 'shape') {
+    } else if (suffix === 'sync_div') {
+        const sel = document.getElementById('lfo-sync-div-select');
+        if (sel) { sel.value = Math.round(val * 19.0); }
+    } else if (suffix === 'keysync_mode') {
+        const activeIndex = Math.round(val * 2.0);
+        container.querySelectorAll('.lfo-keysync-mode-led-row').forEach(function(row) {
+            row.classList.toggle('active', parseInt(row.getAttribute('data-val'), 10) === activeIndex);
+        });
+    } else if (suffix === 'shape') {
         const activeIndex = Math.round(val * 6.0);
-        container.querySelectorAll('.shape-led-row').forEach(function(row) {
-            row.classList.toggle('active', parseInt(row.getAttribute('data-shape')) === activeIndex);
+        container.querySelectorAll('.shape-led-row[data-shape]').forEach(function(row) {
+            row.classList.toggle('active', parseInt(row.getAttribute('data-shape'), 10) === activeIndex);
         });
     } else {
         const sliderEl = container.querySelector('[data-param="' + paramId + '"] .v-slider');

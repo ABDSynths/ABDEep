@@ -166,6 +166,12 @@ private:
 
     LFO globalLfo1, globalLfo2;
     float lfo1MonoMode = 0.0f, lfo2MonoMode = 0.0f;
+#if DEEP_TARGET_MODEL >= 2
+    bool lfo1ExtMode = false, lfo2ExtMode = false;
+    bool lfo1TempoSync = false, lfo2TempoSync = false;
+    int lfo1KeySyncMode = 0, lfo2KeySyncMode = 0;
+    bool lfo1Bipolar = true, lfo2Bipolar = true;
+#endif
     juce::Array<float> globalLfo1Buffer, globalLfo2Buffer;
     std::array<juce::Array<float>, 4> fxLevelMod;
     float fxParamMod[4] = {};
@@ -229,12 +235,14 @@ private:
     void readCommonSynthParams(juce::AudioProcessorValueTreeState& apvts, SynthVoice::VoiceParams& commonParams);
     void updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState& apvts, LfoBlockSyncState& syncState);
     void updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValueTreeState& apvts, const SynthVoice::VoiceParams& commonParams, const LfoBlockSyncState& syncState);
+    void syncExtendedLfosToTransport(int chunkStart) noexcept;
     void updateModMatrixAndFxParameters(juce::AudioProcessorValueTreeState& apvts);
     static ModSource mapHwSourceToModSource(int hwSrc) noexcept;
     static ModDestination mapHwDestToModDestination(int hwDest) noexcept;
 
     friend class SynthEngineUnitTests;
     friend class SynthEngineArpSeqUnitTests;
+    friend class SynthEngineLfoExtendedTests;
 
     mutable juce::SpinLock engineProcessSpinLock;
     std::atomic<bool> pendingPanic { false };

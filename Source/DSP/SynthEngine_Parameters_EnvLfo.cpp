@@ -147,22 +147,52 @@ void SynthEngine::updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState &
     syncState.shape2 = getApvtsInt(apvts, "lfo2_shape");
     syncState.keySync1 = getApvtsBool(apvts, "lfo1_key_sync");
     syncState.keySync2 = getApvtsBool(apvts, "lfo2_key_sync");
+#if DEEP_TARGET_MODEL >= 2
+    syncState.extMode1 = getApvtsBool(apvts, "lfo1_ext_mode");
+    syncState.extMode2 = getApvtsBool(apvts, "lfo2_ext_mode");
+    syncState.tempoSync1 = getApvtsBool(apvts, "lfo1_tempo_sync");
+    syncState.tempoSync2 = getApvtsBool(apvts, "lfo2_tempo_sync");
+    syncState.syncDiv1 = std::clamp(getApvtsInt(apvts, "lfo1_sync_div"), 0, 19);
+    syncState.syncDiv2 = std::clamp(getApvtsInt(apvts, "lfo2_sync_div"), 0, 19);
+    syncState.keySyncMode1 = std::clamp(getApvtsInt(apvts, "lfo1_keysync_mode"), 0, 2);
+    syncState.keySyncMode2 = std::clamp(getApvtsInt(apvts, "lfo2_keysync_mode"), 0, 2);
+    syncState.pulse25_1 = getApvtsBool(apvts, "lfo1_pulse25");
+    syncState.pulse25_2 = getApvtsBool(apvts, "lfo2_pulse25");
+    syncState.bipolar1 = (getApvtsInt(apvts, "lfo1_polarity") == 0);
+    syncState.bipolar2 = (getApvtsInt(apvts, "lfo2_polarity") == 0);
+    syncState.depth1 = std::clamp(getApvtsFloat(apvts, "lfo1_depth"), 0.0f, 1.0f);
+    syncState.depth2 = std::clamp(getApvtsFloat(apvts, "lfo2_depth"), 0.0f, 1.0f);
+#endif
 
-    // Leer modo Mono/Spread para LFOs globales y sincronizarlos
+    // Leer modo Mono/Spread para LFOs globales (se aplica tras calcular masterBpm)
     lfo1MonoMode = getApvtsFloat(apvts, "lfo1_mono_mode");
     lfo2MonoMode = getApvtsFloat(apvts, "lfo2_mono_mode");
+}
 
-    globalLfo1.setRate(syncState.rateHz1);
-    globalLfo1.setDelay(syncState.delaySec1);
-    globalLfo1.setSlew(syncState.slew1);
-    globalLfo1.setShape(syncState.shape1);
-    globalLfo1.setKeySync(syncState.keySync1);
+void SynthEngine::syncExtendedLfosToTransport(int chunkStart) noexcept
+{
+#if DEEP_TARGET_MODEL >= 2
+    if (!hostIsPlaying || sampleRate <= 1.0)
+        return;
 
-    globalLfo2.setRate(syncState.rateHz2);
-    globalLfo2.setDelay(syncState.delaySec2);
-    globalLfo2.setSlew(syncState.slew2);
-    globalLfo2.setShape(syncState.shape2);
-    globalLfo2.setKeySync(syncState.keySync2);
+    const double beatAtChunk =
+        hostPpqPosition + (static_cast<double>(chunkStart) / sampleRate) * (static_cast<double>(masterBpm) / 60.0);
+
+    if (lfo1ExtMode && lfo1TempoSync && lfo1KeySyncMode == 1)
+    {
+        globalLfo1.syncToSongPosition(beatAtChunk);
+        for (int i = 0; i < kNumVoices; ++i)
+            voices[i].lfo1.syncToSongPosition(beatAtChunk);
+    }
+    if (lfo2ExtMode && lfo2TempoSync && lfo2KeySyncMode == 1)
+    {
+        globalLfo2.syncToSongPosition(beatAtChunk);
+        for (int i = 0; i < kNumVoices; ++i)
+            voices[i].lfo2.syncToSongPosition(beatAtChunk);
+    }
+#else
+    juce::ignoreUnused(chunkStart);
+#endif
 }
 
 }  // namespace ABD

@@ -388,6 +388,7 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         ${SRC_ROOT}/Tools/UnitTests/SynthEngineUnitTests_ArpSeq.cpp
         ${SRC_ROOT}/Tools/UnitTests/SynthEngineUnitTests_ModDestinosMecanicosAudio.cpp
         ${SRC_ROOT}/Tools/UnitTests/SynthEngineUnitTests_VirtualParams.cpp
+        ${SRC_ROOT}/Tools/UnitTests/SynthEngineUnitTests_LfoExtended.cpp
         ${SRC_ROOT}/Tools/UnitTests/ParamConversionUnitTests.cpp
         ${SRC_ROOT}/Tools/UnitTests/MidiProgramUnitTests.cpp
 

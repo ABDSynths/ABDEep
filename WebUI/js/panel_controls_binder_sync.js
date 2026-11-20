@@ -14,7 +14,8 @@ window.updatePanelFromState = function(container) {
         if (!ctrlUnit) {return;}
         const paramId = ctrlUnit.getAttribute('data-param');
         if (!paramId) {return;}
-        const val = getBridge().parameterCache[paramId];
+        const rawCached = getBridge().parameterCache[paramId];
+        const val = rawCached !== undefined ? rawCached : (paramId.endsWith('_depth') ? 1.0 : undefined);
         if (val !== undefined) {
             const handle = slider.querySelector('.handle');
             if (handle) {
@@ -35,7 +36,8 @@ window.updatePanelFromState = function(container) {
 
     container.querySelectorAll('select[data-param]').forEach(sel => {
         const paramId = sel.getAttribute('data-param');
-        const val = getBridge().parameterCache[paramId];
+        const rawCached = getBridge().parameterCache[paramId];
+        const val = rawCached !== undefined ? rawCached : (paramId.endsWith('_sync_div') ? (7 / 19.0) : undefined);
         if (val !== undefined) {
             const optionsCount = sel.options.length;
             sel.value = Math.round(val * (optionsCount - 1));
@@ -66,10 +68,12 @@ window.updatePanelFromState = function(container) {
         }
         if (!paramId) {return;}
 
-        const val = getBridge().parameterCache[paramId];
+        const rawCached = getBridge().parameterCache[paramId];
+        const val = rawCached !== undefined ? rawCached : (paramId.endsWith('_keysync_mode') ? 0.0 : undefined);
         if (val !== undefined) {
             let maxVal = 6.0;
             if (row.hasAttribute('data-trig')) {maxVal = 4.0;}
+            else if (paramId.endsWith('_keysync_mode')) {maxVal = 2.0;}
             else if (paramId === 'note_priority') {maxVal = 2.0;}
             else if (paramId === 'trigger_mode') {maxVal = 3.0;}
             else if (paramId === 'osc1_range' || paramId === 'osc2_range') {maxVal = 2.0;}
@@ -82,6 +86,13 @@ window.updatePanelFromState = function(container) {
             row.classList.toggle('active', currentIdx === activeIndex);
         }
     });
+
+    const extBox = document.getElementById('lfo-ext-mode-box');
+    if (extBox && typeof window._updateLfoExtSubpanelVisibility === 'function') {
+        const prefix = (extBox.getAttribute('data-param') || 'lfo1_ext_mode').replace('ext_mode', '');
+        const extOn = (getBridge().parameterCache[prefix + 'ext_mode'] || 0) > 0.5;
+        window._updateLfoExtSubpanelVisibility(extOn, container, prefix);
+    }
 
     if (typeof window.drawPanelGraphic === 'function') {
         window.drawPanelGraphic();

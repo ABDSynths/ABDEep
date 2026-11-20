@@ -27,8 +27,13 @@ void SynthVoice::updateModulationSources(int sampleIndex,
     }
 
     // Arp Sync: si está activo, override del rate del LFO con la división de la tabla de Clock Divide
+#if DEEP_TARGET_MODEL >= 2
+    if (params.lfo1ArpSync && !(params.lfo1ExtMode && params.lfo1TempoSync))
+        lfo1.setRate(lfo1ArpSyncHz);
+#else
     if (params.lfo1ArpSync)
         lfo1.setRate(lfo1ArpSyncHz);
+#endif
 
     // 1. Decidir LFO1: local o global según mono_mode
     //    raw=0 → Poly (LFO local independiente, comportamiento por defecto)
@@ -49,12 +54,22 @@ void SynthVoice::updateModulationSources(int sampleIndex,
         // Spread: el offset de fase ya se fijó en startNote, solo avanzar
         modSources[(int) ModSource::kLFO1] = lfo1.nextSample();
     }
+#if DEEP_TARGET_MODEL >= 2
+    modSources[(int) ModSource::kLFO1Uni] =
+        params.lfo1Bipolar ? (modSources[(int) ModSource::kLFO1] * 0.5f + 0.5f) : modSources[(int) ModSource::kLFO1];
+#else
     modSources[(int) ModSource::kLFO1Uni] = modSources[(int) ModSource::kLFO1] * 0.5f + 0.5f;
+#endif
     modSources[(int) ModSource::kLFO1Fade] = lfo1.getFadeGain();
 
     // Arp Sync para LFO2 (tabla de Clock Divide, rate propio)
+#if DEEP_TARGET_MODEL >= 2
+    if (params.lfo2ArpSync && !(params.lfo2ExtMode && params.lfo2TempoSync))
+        lfo2.setRate(lfo2ArpSyncHz);
+#else
     if (params.lfo2ArpSync)
         lfo2.setRate(lfo2ArpSyncHz);
+#endif
 
     // 2. Decidir LFO2: mismo esquema que LFO1
     int rawLfo2MM = std::min(255, std::max(0, (int) std::round(lfo2MonoMode * 255.0f)));
@@ -70,15 +85,29 @@ void SynthVoice::updateModulationSources(int sampleIndex,
     {
         modSources[(int) ModSource::kLFO2] = lfo2.nextSample();
     }
+#if DEEP_TARGET_MODEL >= 2
+    modSources[(int) ModSource::kLFO2Uni] =
+        params.lfo2Bipolar ? (modSources[(int) ModSource::kLFO2] * 0.5f + 0.5f) : modSources[(int) ModSource::kLFO2];
+#else
     modSources[(int) ModSource::kLFO2Uni] = modSources[(int) ModSource::kLFO2] * 0.5f + 0.5f;
+#endif
     modSources[(int) ModSource::kLFO2Fade] = lfo2.getFadeGain();
 
     // Detectar zero-crossing de LFOs para re-trigger de envolventes
     // (LFO trigger modes 1=LFO1, 2=LFO2)
     float lfo1Sample = modSources[(int) ModSource::kLFO1];
     float lfo2Sample = modSources[(int) ModSource::kLFO2];
+#if DEEP_TARGET_MODEL >= 2
+    const float lfo1Thresh = params.lfo1Bipolar ? 0.0f : (0.5f * params.lfo1Depth);
+    const float lfo2Thresh = params.lfo2Bipolar ? 0.0f : (0.5f * params.lfo2Depth);
+    const bool lfo1Trig = (params.lfo1Depth > 0.0001f) && (prevLfo1Sample < lfo1Thresh && lfo1Sample >= lfo1Thresh);
+    const bool lfo2Trig = (params.lfo2Depth > 0.0001f) && (prevLfo2Sample < lfo2Thresh && lfo2Sample >= lfo2Thresh);
+#else
+    const bool lfo1Trig = (prevLfo1Sample < 0.0f && lfo1Sample >= 0.0f);
+    const bool lfo2Trig = (prevLfo2Sample < 0.0f && lfo2Sample >= 0.0f);
+#endif
 
-    if (prevLfo1Sample < 0.0f && lfo1Sample >= 0.0f)
+    if (lfo1Trig)
     {
         if (params.env1TriggerMode == 1)
             env1VCA.trigger();
@@ -87,7 +116,7 @@ void SynthVoice::updateModulationSources(int sampleIndex,
         if (params.env3TriggerMode == 1)
             env3MOD.trigger();
     }
-    if (prevLfo2Sample < 0.0f && lfo2Sample >= 0.0f)
+    if (lfo2Trig)
     {
         if (params.env1TriggerMode == 2)
             env1VCA.trigger();
@@ -126,11 +155,17 @@ void SynthVoice::applySampleModulation(const ModulationMatrix &matrix, float dri
         lfo2.setSlewScale(std::max(0.0f, 1.0f + lfo2SlewMod));
 
         // Formas de LFO modulables (HW Dst 4 y 8). El selector es discreto: +1.0 de
-        // matriz recorre las 7 formas, igual que el mando del hardware.
+        // matriz recorre las formas disponibles (0..6 clásico, 0..7 en modo extendido).
+#if DEEP_TARGET_MODEL >= 2
+        const long maxShape1 = params.lfo1ExtMode ? 7L : 6L;
+        const long maxShape2 = params.lfo2ExtMode ? 7L : 6L;
+#else
+        constexpr long maxShape1 = 6L, maxShape2 = 6L;
+#endif
         const float lfo1ShapeMod = getDestMod(ModDestination::kLfo1Shape);
-        lfo1.setShape((int) std::clamp(std::lround((float) params.lfo1Shape + lfo1ShapeMod * 6.0f), 0L, 6L));
+        lfo1.setShape((int) std::clamp(std::lround((float) params.lfo1Shape + lfo1ShapeMod * 6.0f), 0L, maxShape1));
         const float lfo2ShapeMod = getDestMod(ModDestination::kLfo2Shape);
-        lfo2.setShape((int) std::clamp(std::lround((float) params.lfo2Shape + lfo2ShapeMod * 6.0f), 0L, 6L));
+        lfo2.setShape((int) std::clamp(std::lround((float) params.lfo2Shape + lfo2ShapeMod * 6.0f), 0L, maxShape2));
     }
 
     if (matrix.hasEnvSustainMod())

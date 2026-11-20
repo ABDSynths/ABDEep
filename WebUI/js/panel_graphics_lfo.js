@@ -8,7 +8,11 @@ window._drawLfoGraph = function(ctx, w, h, colors, cache, state) {
     const panelActiveLfo = state.panelActiveLfo || 1;
     const prefix = 'lfo' + panelActiveLfo + '_';
     const _animTime = state._animTime || 0;
-    const shapeVal = typeof cache[prefix + 'shape'] !== 'undefined' ? Math.round(cache[prefix + 'shape'] * 6) : 1;
+    const extOn = (cache[prefix + 'ext_mode'] || 0) > 0.5;
+    const pulse25On = extOn && (cache[prefix + 'pulse25'] || 0) > 0.5;
+    const shapeVal = pulse25On ? 7 : (typeof cache[prefix + 'shape'] !== 'undefined' ? Math.round(cache[prefix + 'shape'] * 6) : 1);
+    const isUnipolar = extOn && (cache[prefix + 'polarity'] || 0) > 0.5;
+    const lfoDepth = (extOn && cache[prefix + 'depth'] !== undefined) ? cache[prefix + 'depth'] : 1.0;
     const lfoRate = typeof cache[prefix + 'rate'] !== 'undefined' ? cache[prefix + 'rate'] : 0.5;
 
     ctx.strokeStyle = colors.waveform;
@@ -24,11 +28,12 @@ window._drawLfoGraph = function(ctx, w, h, colors, cache, state) {
 
     const freq = 0.5 + lfoRate * 4.0;
     const phaseOffset = (_animTime / 1000) * freq * Math.PI * 2;
+    const shapeSample = (rawY) => (isUnipolar ? (rawY * 0.5 + 0.5) : rawY) * lfoDepth;
 
     // Main waveform
     for (let x = 0; x < graphW; x++) {
         const pct = x / graphW;
-        const yVal = window._evalLfoWaveform(shapeVal, pct, phaseOffset);
+        const yVal = shapeSample(window._evalLfoWaveform(shapeVal, pct, phaseOffset));
         const canvasX = padding + x;
         const canvasY = centerY - yVal * (graphH / 2);
         if (x === 0) {ctx.moveTo(canvasX, canvasY);}
@@ -44,7 +49,7 @@ window._drawLfoGraph = function(ctx, w, h, colors, cache, state) {
     const ghostPhase = phaseOffset - freq * Math.PI * 0.2;
     for (let x = 0; x < graphW; x++) {
         const pct = x / graphW;
-        const yVal = window._evalLfoWaveform(shapeVal, pct, ghostPhase);
+        const yVal = shapeSample(window._evalLfoWaveform(shapeVal, pct, ghostPhase));
         const canvasX = padding + x;
         const canvasY = centerY - yVal * (graphH / 2);
         if (x === 0) {ctx.moveTo(canvasX, canvasY);}

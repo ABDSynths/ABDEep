@@ -15,9 +15,7 @@ function _confirmClassicDowngrade(promptText) {
     return (typeof window !== 'undefined' && window.confirm) ? window.confirm(promptText) : true;
 }
 
-// ─────────────────────────────────────────────────────────────────────
 // inspectPatchAdvancedFeatures: Analiza si un patch utiliza funciones Pro
-// ─────────────────────────────────────────────────────────────────────
 function inspectPatchAdvancedFeatures(patch) {
     const result = { isAdvanced: false, reasons: [], compatibilityLevel: 'hardware_ok' };
     if (!patch) { return result; }
@@ -56,15 +54,21 @@ function inspectPatchAdvancedFeatures(patch) {
         }
     }
 
+    // 4. LFO Extended Mode (Fase 9)
+    for (const u of [1, 2]) {
+        if (params[`lfo${u}_ext_mode`] > 0.5) {
+            result.isAdvanced = true;
+            result.reasons.push(`LFO${u}: Extended Mode`);
+        }
+    }
+
     if (result.isAdvanced) {
         result.compatibilityLevel = 'pro_exclusive';
     }
     return result;
 }
 
-// ─────────────────────────────────────────────────────────────────────
 // convertPatchToClassicDM12: Degradado suave a formato canónico Hardware DM12
-// ─────────────────────────────────────────────────────────────────────
 function convertPatchToClassicDM12(patch) {
     if (!patch) { return null; }
     const clone = JSON.parse(JSON.stringify(patch));
@@ -87,6 +91,14 @@ function convertPatchToClassicDM12(patch) {
     // Convertir VCF Model a OTA Nativo (0)
     if (params['vcf_model'] !== undefined) { params['vcf_model'] = 0.0; }
 
+    // Restablecer LFO Extended Mode (Fase 9) a clásico
+    for (const u of [1, 2]) {
+        for (const k of ['ext_mode', 'tempo_sync', 'pulse25', 'polarity']) {
+            if (params[`lfo${u}_${k}`] !== undefined) { params[`lfo${u}_${k}`] = 0.0; }
+        }
+        if (params[`lfo${u}_depth`] !== undefined) { params[`lfo${u}_depth`] = 1.0; }
+    }
+
     // Compactar y truncar ModMatrix a slots 1..8
     if (typeof window !== 'undefined' && typeof window.compactModMatrix === 'function') {
         window.compactModMatrix(params);
@@ -105,26 +117,14 @@ function convertPatchToClassicDM12(patch) {
     return clone;
 }
 
-// ─────────────────────────────────────────────────────────────────────
-// inspectBankCompatibility & convertBankToClassicDM12
-// ─────────────────────────────────────────────────────────────────────
 function inspectBankCompatibility(bankName, bankPatches) {
     const patches = _resolveBankPatches(bankName, bankPatches);
     const proIndices = [];
-
-    patches.forEach((patch, idx) => {
-        if (patch && inspectPatchAdvancedFeatures(patch).isAdvanced) {
-            proIndices.push(idx);
-        }
-    });
-
+    patches.forEach((patch, idx) => { if (patch && inspectPatchAdvancedFeatures(patch).isAdvanced) { proIndices.push(idx); } });
     const proCount = proIndices.length;
     return {
-        isPureHardware: proCount === 0,
-        hasProPatches: proCount > 0,
-        proCount: proCount,
-        proIndices: proIndices,
-        bankType: proCount === 0 ? 'dm12_hardware' : 'abyss_pro'
+        isPureHardware: proCount === 0, hasProPatches: proCount > 0,
+        proCount, proIndices, bankType: proCount === 0 ? 'dm12_hardware' : 'abyss_pro'
     };
 }
 

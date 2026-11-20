@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include "LfoSyncApply.h"
 #include "SynthEngine.h"
 
 namespace ABD
@@ -190,12 +191,40 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
         globalLfo2ArpSyncHz = 1.0f;
     }
 
-    // Propagar parámetros precalculados a las 12 voces
+    // Propagar parámetros precalculados al LFO global y a las 12 voces
+#if DEEP_TARGET_MODEL >= 2
+    lfo1ExtMode = syncState.extMode1;
+    lfo2ExtMode = syncState.extMode2;
+    lfo1TempoSync = syncState.tempoSync1;
+    lfo2TempoSync = syncState.tempoSync2;
+    lfo1KeySyncMode = syncState.keySyncMode1;
+    lfo2KeySyncMode = syncState.keySyncMode2;
+    lfo1Bipolar = !lfo1ExtMode || syncState.bipolar1;
+    lfo2Bipolar = !lfo2ExtMode || syncState.bipolar2;
+#endif
+    applyLfoSyncConfig(globalLfo1, syncState, 1, masterBpm);
+    applyLfoSyncConfig(globalLfo2, syncState, 2, masterBpm);
+
     for (int i = 0; i < kNumVoices; ++i)
     {
         voices[i].params = commonParams;
+#if DEEP_TARGET_MODEL >= 2
+        voices[i].params.lfo1Shape =
+            resolveEffectiveLfoShape(syncState.shape1, syncState.extMode1, syncState.pulse25_1);
+        voices[i].params.lfo2Shape =
+            resolveEffectiveLfoShape(syncState.shape2, syncState.extMode2, syncState.pulse25_2);
+        voices[i].params.lfo1ExtMode = syncState.extMode1;
+        voices[i].params.lfo2ExtMode = syncState.extMode2;
+        voices[i].params.lfo1TempoSync = syncState.tempoSync1;
+        voices[i].params.lfo2TempoSync = syncState.tempoSync2;
+        voices[i].params.lfo1Bipolar = lfo1Bipolar;
+        voices[i].params.lfo2Bipolar = lfo2Bipolar;
+        voices[i].params.lfo1Depth = syncState.extMode1 ? syncState.depth1 : 1.0f;
+        voices[i].params.lfo2Depth = syncState.extMode2 ? syncState.depth2 : 1.0f;
+#else
         voices[i].params.lfo1Shape = syncState.shape1;
         voices[i].params.lfo2Shape = syncState.shape2;
+#endif
         voices[i].lfo1MonoMode = lfo1MonoMode;
         voices[i].lfo2MonoMode = lfo2MonoMode;
         voices[i].voicePanSpread = vcaPanSpread;
@@ -228,17 +257,8 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
                 lastEnvs[2].attCurve, lastEnvs[2].decCurve, lastEnvs[2].susCurve, lastEnvs[2].relCurve);
         }
 
-        voices[i].lfo1.setRate(syncState.rateHz1);
-        voices[i].lfo1.setDelay(syncState.delaySec1);
-        voices[i].lfo1.setSlew(syncState.slew1);
-        voices[i].lfo1.setShape(syncState.shape1);
-        voices[i].lfo1.setKeySync(syncState.keySync1);
-
-        voices[i].lfo2.setRate(syncState.rateHz2);
-        voices[i].lfo2.setDelay(syncState.delaySec2);
-        voices[i].lfo2.setSlew(syncState.slew2);
-        voices[i].lfo2.setShape(syncState.shape2);
-        voices[i].lfo2.setKeySync(syncState.keySync2);
+        applyLfoSyncConfig(voices[i].lfo1, syncState, 1, masterBpm);
+        applyLfoSyncConfig(voices[i].lfo2, syncState, 2, masterBpm);
     }
 }
 

@@ -143,6 +143,21 @@ const SPECONLY_CONSUMIDOS = new Map([
   // con la rampa del patrón. Sin byte propio porque el 112 del preset real lo
   // ocupa Mod Slot 7 Dest (dual), igual que el resto de arp_* de este bloque.
   ['arp_velocity_gate', 'lo lee bridge-engines-arp.js vía _arpVelocityFor (Gate/Velocity/Seq)'],
+  // Fase 9: Modo Extendido LfoAnalog (APVTS spec-only sin byte en el dump DM12)
+  ['lfo1_ext_mode', 'Fase 9: conmutador de modo extendido LfoAnalog para LFO 1 (APVTS)'],
+  ['lfo1_tempo_sync', 'Fase 9: sincronía métrica BPM del host para LFO 1 en modo extendido'],
+  ['lfo1_sync_div', 'Fase 9: división musical de tempo (20 valores) para LFO 1 extendido'],
+  ['lfo1_keysync_mode', 'Fase 9: modo KeySync Voice/Beat/Free para LFO 1 en modo extendido'],
+  ['lfo1_pulse25', 'Fase 9: selección de onda kPulse25 (25%) para LFO 1 en modo extendido'],
+  ['lfo1_polarity', 'Fase 9: selector Bipolar/Unipolar para LFO 1 en modo extendido'],
+  ['lfo1_depth', 'Fase 9: profundidad normalizada (y bypass 0% CPU) para LFO 1 extendido'],
+  ['lfo2_ext_mode', 'Fase 9: conmutador de modo extendido LfoAnalog para LFO 2 (APVTS)'],
+  ['lfo2_tempo_sync', 'Fase 9: sincronía métrica BPM del host para LFO 2 en modo extendido'],
+  ['lfo2_sync_div', 'Fase 9: división musical de tempo (20 valores) para LFO 2 extendido'],
+  ['lfo2_keysync_mode', 'Fase 9: modo KeySync Voice/Beat/Free para LFO 2 en modo extendido'],
+  ['lfo2_pulse25', 'Fase 9: selección de onda kPulse25 (25%) para LFO 2 en modo extendido'],
+  ['lfo2_polarity', 'Fase 9: selector Bipolar/Unipolar para LFO 2 en modo extendido'],
+  ['lfo2_depth', 'Fase 9: profundidad normalizada (y bypass 0% CPU) para LFO 2 extendido'],
 ]);
 
 // ── Colección de problemas ────────────────────────────────────────

@@ -24,7 +24,7 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
 | **Fase 6** | Convergencia al Diccionario de Datos Común | Actualización a `ABDShared` v2.0 (`semanticRole`, `binaryPacking`) | 🟢 Nulo | ✅ Completado |
 | **Fase 7** | Campaña Metrológica Hardware-in-the-Loop (Bloques 1–9) | Calibración empírica completa (VCF, Env, LFO, 12 Voces, DCO, HPF, Unison, Arp, Pedales/Aftertouch y 35 Efectos) | 🟢 Nulo | ✅ Completado |
 | **Fase 8** | Clonación Empírica de Efectos Complejos (In-Situ HIL) | Calibración fina de los 35 efectos (Lotes 1–4) y verificación de etapa analógica de salida | 🟢 Nulo | 🚀 En curso |
-| **Fase 9** | Modo Extendido / Versión Superior (Capacidades LfoAnalog Ampliadas) | Exposición opcional de sincronía métrica por tempo BPM (20 divisiones), KeySync (Voice/Beat/Free), Pulse25 y polaridad unipolar/bipolar | 🟢 Nulo (conmutador Extended) | 📋 Planificada |
+| **Fase 9** | Modo Extendido / Versión Superior (Capacidades LfoAnalog Ampliadas) | Exposición opcional de sincronía métrica por tempo BPM (20 divisiones), KeySync (Voice/Beat/Free), Pulse25 y polaridad unipolar/bipolar | 🟢 Nulo (conmutador Extended) | ✅ Completado |
 | **Fase 10** | Auditoría Integral, Saneamiento Arquitectónico, Higiene UX y Distribución Portable | Seguridad de hilos/RT, portabilidad Release, Reglas de Oro (líneas, tokens CSS, SVGs, ARIA) y limpieza documental | 🟡 Higiene/Tokens/A11y (sin rediseño) | ✅ Completado |
 
 ---
@@ -381,15 +381,14 @@ Las siguientes tareas quedan planificadas para ser ejecutadas en cuanto el sinte
 
 ---
 
-### 🔹 Fase 9: Modo Extendido / Versión Superior (Capacidades Ampliadas de `LfoAnalog`)
+### 🔹 Fase 9: Modo Extendido / Versión Superior (Capacidades Ampliadas de `LfoAnalog`) — ✅ COMPLETADA
 
 * **Objetivo:** Ofrecer en una capa superior/extendida (*Extended Edition*) las nuevas prestaciones introducidas en el motor canónico `abd::synth::LfoAnalog` de `ABDShared`, sin romper la fidelidad analógica 1:1 estricta del modo DeepMind 12 original.
-* **Nuevas Funcionalidades a Exponer:**
-  - **Sincronía Métrica al Host (BPM Sync):** Integrar `setTempoSync(true)` y `setSyncDivision(div)` con 20 divisiones musicales (`32/1` a `1/64`, tresillos y puntillos), permitiendo modulación rítmica clavada al compás del DAW o tempo del arpegiador.
-  - **Modos de Articulación Extendidos (`KeySyncMode`):** Soporte seleccionable de `Voice` (retrigger polifónico por nota), `Beat` (sincronía de fase bloqueada al song-position/compás del host) y `Free` (oscilación libre continua).
-  - **Formas de Onda Adicionales:** Incorporar `kPulse25` (pulso asimétrico al 25%) a las 7 ondas clásicas analógicas.
-  - **Polaridad y Profundidad Normalizada:** Conmutación unipolar `[0..+1]` o bipolar `[-1..+1]` y control desacoplado de profundidad con bypass de 0% CPU.
-* **Criterio de Implementación:** Las funciones ampliadas se activarán mediante conmutador opcional en el panel de modulación / menú de utilidades (*Extended Mode*), preservando en el modo por defecto la paridad estricta con el hardware físico analógico medido.
+* **Entregables Implementados:**
+  - [x] **14 parámetros APVTS extendidos (`#if DEEP_TARGET_MODEL >= 2`) y WASM:** Declarados `lfo{1,2}_ext_mode`, `lfo{1,2}_tempo_sync`, `lfo{1,2}_sync_div`, `lfo{1,2}_keysync_mode`, `lfo{1,2}_pulse25`, `lfo{1,2}_polarity` y `lfo{1,2}_depth` en [ParametersSpec_Synth.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Core/ParametersSpec_Synth.cpp), registrados en `SPECONLY_CONSUMIDOS` ([registry_generator.js](file:///d:/desarrollos/ABDSynths/ABDEep/scripts/registry_generator.js)) y enlazados en [WasmBridge.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Wasm/WasmBridge.cpp).
+  - [x] **Sincronía métrica BPM (20 divisiones) y `KeySyncMode` (`Voice`/`Beat`/`Free`):** Conectados en [LfoSyncApply.h](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/LfoSyncApply.h), [SynthEngine_Parameters_EnvLfo.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine_Parameters_EnvLfo.cpp), [SynthEngine_Parameters_Synth.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine_Parameters_Synth.cpp) y [SynthEngine_Process.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthEngine_Process.cpp) con anclaje a `hostPpqPosition` en modo `Beat` y paridad 1:1 estricta cuando `ext_mode = OFF`.
+  - [x] **Onda `kPulse25`, polaridad Bipolar/Unipolar y Depth con bypass 0 % CPU:** Propagados a nivel de motor y por voz en [SynthVoice_Process_Mod.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/SynthVoice_Process_Mod.cpp).
+  - [x] **Subpanel colapsable `Extended Mode` y cobertura de tests:** Integrado en `LFO Editor` ([panel_templates.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/panel_templates.js), [panel_controls_lfo_vca.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/panel_controls_lfo_vca.js), [panel_graphics_lfo.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/panel_graphics_lfo.js), [byte-map.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/byte-map.js), [browser_io_parse_import.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/js/browser_io_parse_import.js)) y cubierto en [SynthEngineUnitTests_LfoExtended.cpp](file:///d:/desarrollos/ABDSynths/ABDEep/Source/Tools/UnitTests/SynthEngineUnitTests_LfoExtended.cpp) y [lfoExtendedMode.test.js](file:///d:/desarrollos/ABDSynths/ABDEep/WebUI/tests/lfoExtendedMode.test.js).
 
 ---
 

@@ -24,6 +24,23 @@ std::vector<ParametersSpec::ParamInfo> ParametersSpec::getLfoSpecs()
         { "lfo2_arp_sync", "LFO2 Arp Sync", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, 11, {} },
         { "lfo2_mono_mode", "LFO2 Mono Mode", "lfo", "float", 0.0f, 1.0f, 0.0f, -1, 12, {} },
         { "lfo2_slew", "LFO2 Slew", "lfo", "float", 0.0f, 1.0f, 0.0f, -1, 13, {} },
+#if DEEP_TARGET_MODEL >= 2
+        // Fase 9: Modo Extendido LfoAnalog (sin byte físico en dump DM12)
+        { "lfo1_ext_mode", "LFO1 Extended Mode", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo1_tempo_sync", "LFO1 Tempo Sync", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo1_sync_div", "LFO1 Sync Division", "lfo", "enum", 0.0f, 19.0f, 7.0f, -1, -1, { "32/1", "16/1", "8/1", "4/1", "2/1", "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/2T", "1/4T", "1/8T", "1/16T", "1/2D", "1/4D", "1/8D", "1/16D" } },
+        { "lfo1_keysync_mode", "LFO1 KeySync Mode", "lfo", "enum", 0.0f, 2.0f, 0.0f, -1, -1, { "Voice", "Beat", "Free" } },
+        { "lfo1_pulse25", "LFO1 Pulse 25%", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo1_polarity", "LFO1 Polarity", "lfo", "enum", 0.0f, 1.0f, 0.0f, -1, -1, { "Bipolar", "Unipolar" } },
+        { "lfo1_depth", "LFO1 Depth", "lfo", "float", 0.0f, 1.0f, 1.0f, -1, -1, {} },
+        { "lfo2_ext_mode", "LFO2 Extended Mode", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo2_tempo_sync", "LFO2 Tempo Sync", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo2_sync_div", "LFO2 Sync Division", "lfo", "enum", 0.0f, 19.0f, 7.0f, -1, -1, { "32/1", "16/1", "8/1", "4/1", "2/1", "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/2T", "1/4T", "1/8T", "1/16T", "1/2D", "1/4D", "1/8D", "1/16D" } },
+        { "lfo2_keysync_mode", "LFO2 KeySync Mode", "lfo", "enum", 0.0f, 2.0f, 0.0f, -1, -1, { "Voice", "Beat", "Free" } },
+        { "lfo2_pulse25", "LFO2 Pulse 25%", "lfo", "bool", 0.0f, 1.0f, 0.0f, -1, -1, {} },
+        { "lfo2_polarity", "LFO2 Polarity", "lfo", "enum", 0.0f, 1.0f, 0.0f, -1, -1, { "Bipolar", "Unipolar" } },
+        { "lfo2_depth", "LFO2 Depth", "lfo", "float", 0.0f, 1.0f, 1.0f, -1, -1, {} },
+#endif
     };
 }
 

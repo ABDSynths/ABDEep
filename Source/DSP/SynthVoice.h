@@ -227,6 +227,7 @@ class SynthVoice
     friend class SynthEngine;
     friend class SynthEngineRapidSweepTests;
     friend class SynthEngineArpSeqUnitTests;
+    friend class SynthEngineLfoExtendedTests;
 
     void updateModulationSources(int sampleIndex = 0, const float *globalLfo1 = nullptr,
                                  const float *globalLfo2 = nullptr, const float *controlSeqBuffer = nullptr,

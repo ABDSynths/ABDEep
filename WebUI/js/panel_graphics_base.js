@@ -22,6 +22,10 @@ window._evalLfoWaveform = function(shapeVal, pct, phase) {
         yVal = -1.0 + 2.0 * ((angle % (Math.PI * 2)) / (Math.PI * 2));
     } else if (shapeVal === 4) {
         yVal = 1.0 - 2.0 * ((angle % (Math.PI * 2)) / (Math.PI * 2));
+    } else if (shapeVal === 7) {
+        const tau = Math.PI * 2;
+        const mod = ((angle % tau) + tau) % tau;
+        yVal = mod < (Math.PI * 0.5) ? 1.0 : -1.0;
     } else {
         const steps = 8;
         const stepIdx = Math.floor(pct * steps);

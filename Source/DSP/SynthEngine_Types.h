@@ -1,5 +1,6 @@
 #pragma once
 
+#include <JuceHeader.h>
 #include <SynthCore/AudioThreadSnapshot.h>
 #include <cstdint>
 #include "Core/DiagnosticSnapshots.h"
@@ -56,6 +57,15 @@ struct SynthEngineLfoSyncState
     float slew1 = 0.0f, slew2 = 0.0f;
     int shape1 = 0, shape2 = 0;
     bool keySync1 = false, keySync2 = false;
+#if DEEP_TARGET_MODEL >= 2
+    bool extMode1 = false, extMode2 = false;
+    bool tempoSync1 = false, tempoSync2 = false;
+    int syncDiv1 = 7, syncDiv2 = 7;
+    int keySyncMode1 = 0, keySyncMode2 = 0;
+    bool pulse25_1 = false, pulse25_2 = false;
+    bool bipolar1 = true, bipolar2 = true;
+    float depth1 = 1.0f, depth2 = 1.0f;
+#endif
     bool envChanged[3] = {false, false, false};
 };
 
