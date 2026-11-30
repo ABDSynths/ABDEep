@@ -73,6 +73,47 @@ function syncFxModalUI() {
             displayEl.innerText = displayName;
             displayEl.title = displayName;
         }
+
+        const pickerLbl = document.getElementById('fx' + i + '-picker-lbl');
+        if (pickerLbl) {
+            pickerLbl.textContent = displayName;
+        }
+
+        const artImg = document.getElementById('fx' + i + '-art-img');
+        if (artImg && typeof window.getFxModelArtwork === 'function') {
+            artImg.src = window.getFxModelArtwork(typeVal);
+        }
+
+        const artCard = document.getElementById('fx' + i + '-art-card');
+        const artLed = document.getElementById('fx' + i + '-art-led');
+        const artStatus = document.getElementById('fx' + i + '-art-status');
+        const isBypassed = (typeVal === 0);
+        if (artCard) {
+            artCard.classList.toggle('is-bypassed', isBypassed);
+        }
+        if (artLed) {
+            artLed.classList.toggle('is-active', !isBypassed);
+        }
+        if (artStatus) {
+            artStatus.textContent = isBypassed ? 'BYP' : 'ON';
+        }
+        const faceplateBtn = document.querySelector('.fx-edit-faceplate-btn[data-slot="' + i + '"]');
+        if (faceplateBtn) {
+            faceplateBtn.disabled = isBypassed;
+            faceplateBtn.classList.toggle('is-disabled', isBypassed);
+            if (isBypassed) {
+                faceplateBtn.setAttribute('disabled', 'disabled');
+                faceplateBtn.setAttribute('title', 'Efecto en Bypass (sin faceplate)');
+            } else {
+                faceplateBtn.removeAttribute('disabled');
+                faceplateBtn.removeAttribute('title');
+            }
+        }
+        if (isBypassed && window._faceplateModalInstance && typeof window._faceplateModalInstance.isOpen === 'function' && window._faceplateModalInstance.isOpen()) {
+            if (window._faceplateModalInstance.activeSlotIdx === i - 1) {
+                window._faceplateModalInstance.close();
+            }
+        }
     }
 
     if (typeof window.syncFxPresetDropdowns === 'function') {
@@ -82,6 +123,9 @@ function syncFxModalUI() {
     if (typeof window._readFxParamValue === 'function') {
         const routeVal = Math.round(window._readFxParamValue('fx_routing', 165, 0.0) * 9.0);
         if (routingSelect) {routingSelect.value = routeVal;}
+        if (typeof window.updateFxRoutingDiagram === 'function') {
+            window.updateFxRoutingDiagram(routeVal);
+        }
 
         const modeVal = Math.round(window._readFxParamValue('fx_mode', 222, 0.0) * 2.0);
         if (modeIns && modeSend && modeByp) {

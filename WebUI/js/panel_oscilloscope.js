@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Renders the real-time audio oscilloscope (DSP engine waveform + FFT spectrum)
  * on the details panel. Supports 3 view modes: WAVE (waveform only), SPC (spectrum only),
  * DUAL (split view). Core helpers in panel_oscilloscope_core.js.

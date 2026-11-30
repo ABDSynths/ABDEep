@@ -118,6 +118,7 @@
         columnasDe,
         filaDelHueco,
         nombreDelHueco,
+        idEfectoDelHueco,
         idParametro
     };
 

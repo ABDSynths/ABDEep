@@ -1,0 +1,39 @@
+# Antigravity ignore file (.antigravityignore)
+# Ignora directorios de compilación pesados, artefactos temporales y volcados que ralentizan la indexación.
+
+# Build artifacts y compilados de CMake / Visual Studio / JUCE
+build/
+bin/
+obj/
+*.dir/
+*_artefacts/
+x64/
+Debug/
+Release/
+RelWithDebInfo/
+.vs/
+out/
+CMakeFiles/
+CMakeScripts/
+
+# Node modules y dependencias web
+node_modules/
+.npm/
+
+# Scratch y grabaciones de audio masivas (WAVs / flac pesados)
+scratch/live/
+scratch/dumps/
+resources/hardware_dumps/
+
+# Logs del sistema y temporales
+*.log
+*.tlog
+*.tmp
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.obj
+*.iobj
+*.ipdb
+build_no.txt

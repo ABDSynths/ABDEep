@@ -168,6 +168,23 @@ function renderPatchesForBank(bankName, searchTerm) {
             }
         });
 
+        el.addEventListener('dblclick', () => {
+            window.currentActiveBank = bankName;
+            window.currentActivePatchIndex = patchIdx;
+            document.querySelectorAll('#browser-patches-grid .patch-item').forEach((p) => p.classList.remove('active'));
+            el.classList.add('active');
+
+            if (patch && patch.unpackedBytes && typeof window.triggerMidiDump === 'function') {
+                window.triggerMidiDump(patch);
+                const lcdText = document.getElementById('lcd-text');
+                if (lcdText) {
+                    lcdText.innerHTML = `<span class="lcd-label">LOADED FROM LIBRARY</span><br><strong>${escapeHtml(patch.name).toUpperCase()}</strong>`;
+                }
+                const modal = document.getElementById('browser-modal-backdrop');
+                if (modal) { modal.style.display = 'none'; }
+            }
+        });
+
         el.addEventListener('contextmenu', function(e) {
             e.preventDefault();
             window.currentActiveBank = bankName;

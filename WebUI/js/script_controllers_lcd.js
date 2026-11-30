@@ -75,12 +75,17 @@ window._buildVuLcdHtml = function(peakLevel) {
 /** Build LCD HTML for patch name display (with typewriter animation support) */
 window._buildPatchNameLcdHtml = function(seqDebugMode) {
     const activeBank = window.loadedBanks && window.loadedBanks[window.currentActiveBank];
-    const activePatch = activeBank && activeBank[window.currentActivePatchIndex];
+    const activePatch = (window.currentActivePatchIndex !== undefined && window.currentActivePatchIndex >= 0 && activeBank)
+        ? activeBank[window.currentActivePatchIndex]
+        : null;
     const bridge = getBridge();
     const basePatchName_ = activePatch ? activePatch.name
-        : (bridge && bridge.parameterCache && bridge.parameterCache['patch_name']
-            ? bridge.parameterCache['patch_name'] : 'INITIAL PATCH');
-    const baseBankName_ = window.currentActiveBank || '';
+        : (window.currentActivePatchName
+            || (bridge && bridge.parameterCache && bridge.parameterCache['patch_name']
+                ? bridge.parameterCache['patch_name'] : 'INIT SAW PATCH'));
+    const baseBankName_ = (window.currentActivePatchIndex !== undefined && window.currentActivePatchIndex >= 0)
+        ? (window.currentActiveBank || '')
+        : (window._currentPatchBankLabel || 'USER PATCH');
     const debugBadge_ = seqDebugMode ? '<span class="lcd-dbg-badge">DBG</span>' : '';
 
     if (window._twText) {

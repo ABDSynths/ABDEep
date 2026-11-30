@@ -126,7 +126,7 @@ function getSeqModalTemplate() {
               <div class="flex-col gap-6">
                 <div class="flex-row justify-between items-center">
                   <span class="label text-sm text-dim">Clock</span>
-                  <select id="modal-seq-clock-select" class="modal-select" style="width:60%"><option value="0">1/2</option><option value="1">3/8</option><option value="2">1/3</option><option value="3">1/4</option><option value="4">3/16</option><option value="5">1/6</option><option value="6">1/8</option><option value="7">1/12</option><option value="8">1/16</option><option value="9">1/24</option><option value="10">1/32</option></select>
+                  <select id="modal-seq-clock-select" class="modal-select" style="width:60%"><option value="0">4</option><option value="1">3</option><option value="2">2</option><option value="3">1</option><option value="4">1/2</option><option value="5">3/8</option><option value="6">1/3</option><option value="7">1/4</option><option value="8">3/16</option><option value="9">1/6</option><option value="10">1/8</option><option value="11">3/32</option><option value="12">1/12</option><option value="13">1/16</option><option value="14">3/64</option><option value="15">1/24</option></select>
                 </div>
                 <div class="flex-row justify-between items-center">
                   <span class="label text-sm text-dim">Length</span>
@@ -657,14 +657,14 @@ describe('SeqModal (seq-modal.js)', () => {
     expect(countSelects(getSeqModalTemplate())).toBe(3);
   });
 
-  it('clock select has 11 options (1/2 to 1/32)', () => {
+  it('clock select has 16 options (4 to 1/24)', () => {
     const html = getSeqModalTemplate();
     const clockOpts = html.match(/id="modal-seq-clock-select"[^>]*>([\s\S]*?)<\/select>/);
     expect(clockOpts).not.toBeNull();
     const opts = clockOpts[1].match(/<option/g);
-    expect(opts ? opts.length : 0).toBe(11);
-    expect(html).toContain('1/2');
-    expect(html).toContain('1/32');
+    expect(opts ? opts.length : 0).toBe(16);
+    expect(html).toContain('4');
+    expect(html).toContain('1/24');
   });
 
   it('length select has 31 options (2 to 32)', () => {

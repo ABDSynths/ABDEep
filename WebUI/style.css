@@ -31,6 +31,7 @@
 @import url('css/calibration_lab_drawer.css');
 @import url('css/calibration_lab_live.css');
 @import url('css/calibration_lab.css');
+@import url('css/scope.css');
 
 /* Distribución de controles en fila dentro de los módulos */
 /* ── SEQ steps hover highlight (panel + modal) ── */

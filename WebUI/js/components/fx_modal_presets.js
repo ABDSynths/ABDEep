@@ -115,12 +115,18 @@
 
     function _loadPresetDropdowns() {
         const allPresets = _getPresets();
+        const resolveId = (typeof window.getFxPresetEffectId === 'function')
+            ? window.getFxPresetEffectId
+            : (p) => (p.type <= 1.0 ? Math.round(p.type * 56.0) : Math.round(p.type));
+
         document.querySelectorAll('.fx-preset-select').forEach((sel) => {
             const slot = parseInt(sel.dataset.slot, 10);
             const typeSelect = document.querySelector(`.fx-type-select[data-slot="${slot}"]`);
             let currentEffect = 0;
             if (typeSelect && typeSelect.value !== '') {
                 currentEffect = parseInt(typeSelect.value, 10);
+            } else if (window.deepmindState && window.deepmindState[`fx${slot}.effect`] !== undefined) {
+                currentEffect = parseInt(window.deepmindState[`fx${slot}.effect`], 10);
             } else if (typeof window._readFxParamValue === 'function') {
                 const offsetType = slot === 1 ? 166 : (slot === 2 ? 179 : (slot === 3 ? 192 : 205));
                 currentEffect = Math.round(window._readFxParamValue(`fx${slot}_type`, offsetType, 0.0) * 56.0);
@@ -131,7 +137,7 @@
 
             let count = 0;
             allPresets.forEach((preset, idx) => {
-                const presetEffect = preset.type <= 1.0 ? Math.round(preset.type * 56.0) : Math.round(preset.type);
+                const presetEffect = resolveId(preset);
                 if (presetEffect !== currentEffect) { return; }
                 const opt = document.createElement('option');
                 opt.value = idx;

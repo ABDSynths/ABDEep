@@ -91,13 +91,14 @@
 
     /** Cancela automatizacion futura del AudioParam y lanza release 1 ms despues. */
     function startReleaseCurve(param, curve, now, duration) {
+        const safeDuration = Math.max(0.002, duration);
         if (typeof param.cancelAndHoldAtTime === 'function') {
             param.cancelAndHoldAtTime(now);
         } else {
             param.cancelScheduledValues(now);
             param.setValueAtTime(curve[0], now);
         }
-        param.setValueCurveAtTime(curve, now + 0.001, duration);
+        param.setValueCurveAtTime(curve, now + 0.001, safeDuration);
     }
 
     window._wasmEnvMath = {

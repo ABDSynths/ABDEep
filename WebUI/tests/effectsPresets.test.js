@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach} from 'vitest';
+import { getFxPresetEffectId } from '../js/effects_presets_data.js';
 /**
  * Tests for WebUI/js/effects_presets.js — FX preset CRUD in localStorage
  *
@@ -744,5 +745,38 @@ describe('getFilteredPresetIndices — filter logic', function() {
         expect(DEFAULT_FX_PRESETS[indices[0]].name).toBe('Self-Oscillate Trips');
         expect(DEFAULT_FX_PRESETS[indices[1]].name).toBe('Tape Slap-Back');
         expect(DEFAULT_FX_PRESETS[indices[2]].name).toBe('RE-201 Dub Echo');
+    });
+});
+
+describe('getFxPresetEffectId — cross-modal unified preset resolving', function() {
+    it('resolves factory DeepMind presets correctly to DSP IDs', function() {
+        // DeepMind Ambience (DM ID 1) -> DSP ID 4
+        expect(getFxPresetEffectId({ name: 'Ambience (2)', type: 0.02857 })).toBe(4);
+        // DeepMind RackAmp (DM ID 18) -> DSP ID 7
+        expect(getFxPresetEffectId({ name: 'RackAmp (R)', type: 0.514285 })).toBe(7);
+        // DeepMind tcDeepVerb (DM ID 2) -> DSP ID 22
+        expect(getFxPresetEffectId({ name: 'tcDeepVerb (M)', type: 0.05714 })).toBe(22);
+        // DeepMind HallReverb (DM ID 5) -> DSP ID 1
+        expect(getFxPresetEffectId({ name: 'HallReverb (A)', type: 0.14285 })).toBe(1);
+        // DeepMind Plate Reverb (DM ID 7) -> DSP ID 2
+        expect(getFxPresetEffectId({ name: 'Plate Reverb (B)', type: 0.2 })).toBe(2);
+        // DeepMind Rich Plate (DM ID 8) -> DSP ID 3
+        expect(getFxPresetEffectId({ name: 'Rich Plate (L)', type: 0.22857 })).toBe(3);
+        // DeepMind Chorus-D (DM ID 29) -> DSP ID 17
+        expect(getFxPresetEffectId({ name: 'Chorus-D (C)', type: 0.82857 })).toBe(17);
+    });
+
+    it('resolves advanced ABDEep presets (base 56) correctly', function() {
+        // BBD Chorus (36)
+        expect(getFxPresetEffectId({ name: 'Juno-106 Chorus I', type: 36 / 56.0 })).toBe(36);
+        // Analog Tape Delay (40)
+        expect(getFxPresetEffectId({ name: 'Warm Tape Echo', type: 40 / 56.0 })).toBe(40);
+        // Tree Monster Granular (56)
+        expect(getFxPresetEffectId({ name: 'Treemonster Drift', type: 56 / 56.0 })).toBe(56);
+    });
+
+    it('resolves integer IDs directly', function() {
+        expect(getFxPresetEffectId({ name: 'Custom User Preset', type: 36 })).toBe(36);
+        expect(getFxPresetEffectId({ name: 'Direct Effect ID', effectId: 7 })).toBe(7);
     });
 });

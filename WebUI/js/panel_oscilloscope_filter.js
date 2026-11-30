@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose VCF filter response overlay on top of the real-time oscilloscope spectrum.
  */
 

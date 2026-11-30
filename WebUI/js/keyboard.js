@@ -74,9 +74,10 @@ function initKeyboardAndWheels() {
         },
         onOctaveChange: () => { syncOctaveShift(keyboardInstance); },
         config: {
-            numOctaves: 4,
-            startNote: 36,            // C2, el rango de siempre del keybed ABDEep
-            fixedOctaves: true,       // el layout no depende del ancho disponible
+            numOctaves: 3,            // Presenta 3 octavas (1 octava menos, 37 teclas)
+            startNote: 48,            // C3
+            fixedOctaves: false,      // Layout responsive
+            minKeyWidth: 26,          // Tamaño mínimo por tecla garantizado
             maxOctaveShift: 3,        // los botones del chasis llegan a +/-3 octavas
             velocitySource: 'yPosition',
             velocityCurve: 'linear',  // la curva del host se aplica en onNoteOn
@@ -85,7 +86,7 @@ function initKeyboardAndWheels() {
             enableIvoryTexture: true,
             enableQwerty: true,
             enableTouch: true,
-            enableResizeObserver: false,
+            enableResizeObserver: true,
             enableChordMemory: false,
             enableAftertouch: false,
             getLedColor: () => (typeof window._resolveKeyLedColor === 'function'

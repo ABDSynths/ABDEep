@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Core helpers and data for the real-time audio oscilloscope.
  * Color schemes, trigger detection, color lookup, and toolbar sync.
  * @purpose_en Oscilloscope core: colors, trigger, toolbar update.

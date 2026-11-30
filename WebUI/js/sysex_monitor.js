@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por LiveSysExInspector (@abdsynths/shared).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Fachada del monitor SysEx. Funciones de renderizado extraídas a
  * sysex_monitor_render.js. Event wiring extraído a sysex_monitor_events.js.
  * Parsing helpers en sysex_monitor_parse.js.

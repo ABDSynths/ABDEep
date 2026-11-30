@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por LiveSysExInspector (@abdsynths/shared).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose SysEx hex data parsing and formatting helpers.
  * Extraído de sysex_monitor_events.js.
  * @purpose_en Hex byte selection info, BYTE_MAP lookup.

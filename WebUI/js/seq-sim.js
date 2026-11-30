@@ -68,8 +68,8 @@ var Logger = globalThis.Logger || console;
             }
             
             // Configurar parámetros del secuenciador con valores por defecto
-            bridge.parameterCache['seq_length'] = 15 / 31.0;      // 16 steps (2-32, 15→17)
-            bridge.parameterCache['seq_clock'] = 6 / 15.0;        // 1/8 (= index 6 sobre 0-15)
+            bridge.parameterCache['seq_length'] = 15 / 31.0;      // 16 steps (0-31, 15→16)
+            bridge.parameterCache['seq_clock'] = 13 / 15.0;       // 1/16 (= index 13 sobre 0-15, default oficial DM12)
             bridge.parameterCache['seq_key_loop'] = 0;
             bridge.parameterCache['seq_swing'] = 0;
             bridge.parameterCache['seq_slew_rate'] = 0;

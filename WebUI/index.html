@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ABD Eep Controller</title>
+    <link rel="icon" type="image/png" href="assets/icon.png">
     <script src="js/webview_juce_core.js"></script>
     <script src="js/webview-bootstrap.js"></script>
     <script src="js/logger.js"></script>
@@ -28,6 +29,12 @@
     <script src="js/components/mod-matrix.js"></script>
     <script src="js/components/arp-modal.js"></script>
     <script src="js/components/seq-modal.js"></script>
+    <!-- Contrato de efectos compartido y módulos de mandos del rack FX -->
+    <script src="js/fx_contract.gen.js"></script>
+    <script src="js/effects_data.js"></script>
+    <script src="js/fx_slot_knobs_table.js"></script>
+    <script src="js/fx_slot_knobs_render.js"></script>
+    <script src="js/fx_slot_knobs.js"></script>
     <script src="js/components/fx_modal_templates_html.js"></script>
     <script src="js/components/fx_modal_templates.js"></script>
     <script src="js/components/fx_modal_presets.js"></script>
@@ -142,6 +149,8 @@
     <script src="js/sysex_monitor_events.js"></script>
     <script src="js/sysex_monitor.js"></script>
     <script type="module" src="js/live_sysex_inspector.js"></script>
+    <script type="module" src="js/oscilloscope_modal.js"></script>
+    <script type="module" src="js/fx_faceplate_modal.js"></script>
     <script src="js/programmer_display_toggle.js"></script>
     <script src="js/script_bar_generators.js"></script>
     <script src="js/script_shortcuts.js"></script>
@@ -347,22 +356,9 @@
     <script src="js/effects_presets_bank_extract.js"></script>
     <script src="js/effects_presets_render.js"></script>
     <script src="js/effects_presets.js"></script>
-    <!-- Mandos por hueco de efectos: uno por parametro que el tipo CONECTA, y el
-         resto declarado no conectable. Va ANTES de effects_render_params.js,
-         que es quien llama a renderFxSlotKnobs(). No necesita ir despues del
-         contrato: tablaPorTipo() se reintenta en la siguiente llamada si
-         window.FxEffectsContract todavia no existe. -->
-    <script src="js/fx_slot_knobs_table.js"></script>
-    <script src="js/fx_slot_knobs_render.js"></script>
-    <script src="js/fx_slot_knobs.js"></script>
     <script src="js/effects_render_params.js"></script>
     <script src="js/effects_templates.js"></script>
     <script src="js/effects_modal_sync.js"></script>
-    <!-- Contrato de efectos compartido (ABDSharedAssets/contracts/fx-effects.json).
-         Generado por scripts/generate_fx_contract.mjs. Tiene que ir ANTES de
-         effects_data.js, que deriva de el los nombres de tipo. -->
-    <script src="js/fx_contract.gen.js"></script>
-    <script src="js/effects_data.js"></script>
     <script src="js/effects_controls.js"></script>
     <script src="js/effects_sliders.js"></script>
     <script src="js/effects.js"></script>

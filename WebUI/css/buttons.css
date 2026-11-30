@@ -8,7 +8,7 @@
 
 /* ── BASE ── */
 .btn,
-button:not(.no-btn-style):not(.key):not([class*="menu"]) {
+button:not(.no-btn-style):not(.key):not([class*="menu"]):not([class*="abd-scope"]) {
     font-family: 'Inter', sans-serif;
     font-weight: bold;
     text-transform: uppercase;
@@ -27,7 +27,7 @@ button:not(.no-btn-style):not(.key):not([class*="menu"]) {
     user-select: none;
 }
 .btn:hover,
-button:not(.no-btn-style):not(.key):not([class*="menu"]):hover {
+button:not(.no-btn-style):not(.key):not([class*="menu"]):not([class*="abd-scope"]):hover {
     background: var(--accent-primary);
     border-color: var(--accent-primary);
     color: var(--text-on-accent);

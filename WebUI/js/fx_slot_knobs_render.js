@@ -12,14 +12,16 @@
         return window._fxSlotTableApi;
     }
 
-    function knobHTML(hueco, mando, valor) {
+    function knobHTML(hueco, mando, valor, labelParam) {
         const angulo = (valor * 270) - 135;
+        const titulo = labelParam ? ('P' + mando + ': ' + labelParam) : ('P' + mando);
 
         return (
             '<div class="ctrl-unit fx-slot-knob"'
             + ' data-param="' + api().idParametro(hueco, mando) + '"'
             + ' data-hueco="' + hueco + '"'
             + ' data-mando="' + mando + '"'
+            + ' title="' + titulo + '"'
             + ' style="display:flex;flex-direction:column;align-items:center;gap:2px;width:100%">'
             +   '<div class="knob-ring" style="--knob-size:26px;flex:none">'
             +     '<div class="knob-pointer" style="transform:rotate(' + angulo + 'deg)"></div>'
@@ -67,6 +69,9 @@
         const columnas = t.columnasDe(conectables.length);
         const lectura = typeof window._readFxParamValue === 'function';
 
+        const typeId = typeof t.idEfectoDelHueco === 'function' ? t.idEfectoDelHueco(hueco) : NaN;
+        const paramsList = typeof window.getCanonicalParamsForEffect === 'function' ? window.getCanonicalParamsForEffect(typeId) : null;
+
         let knobs = '';
 
         for (const mando of conectables) {
@@ -74,7 +79,10 @@
                 ? window._readFxParamValue(t.idParametro(hueco, mando), t.BYTE_PARAM1[hueco] + mando - 1, 0.5)
                 : 0.5;
 
-            knobs += knobHTML(hueco, mando, valor);
+            const paramMeta = paramsList && paramsList[mando - 1];
+            const labelParam = paramMeta ? paramMeta.label : '';
+
+            knobs += knobHTML(hueco, mando, valor, labelParam);
         }
 
         const grid = columnas === 0

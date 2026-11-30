@@ -389,11 +389,11 @@ describe('PANEL_TEMPLATES — SEQ specific structure', function () {
     it('has 16 clock division options', function () {
         const html = PANEL_TEMPLATES.SEQ();
         const options = html.match(/<option value="\d+">/g);
-        // Clock (16) + Length (31) + KeyLoop (3) = 50 options
+        // Clock (16) + Length (32) + KeyLoop (3) = 51 options
         expect(html).toContain('1/4');
         expect(html).toContain('1/8');
         expect(html).toContain('1/16');
-        expect(html).toContain('1/32');
+        expect(html).toContain('1/24');
     });
 
     it('has step values container', function () {

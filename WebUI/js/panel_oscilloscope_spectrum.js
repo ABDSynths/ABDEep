@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose FFT spectrum rendering for the real-time oscilloscope.
  * Filter overlay extracted to panel_oscilloscope_filter.js.
  */

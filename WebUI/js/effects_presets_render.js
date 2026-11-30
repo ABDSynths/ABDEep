@@ -14,14 +14,27 @@ function _renderFxPresetList() {
     }
     const filterMode = window._fxPresetFilterMode || 'active';
     const slot = window._selectedFxSlot || 1;
-    const offsetType = slot === 1 ? 166 : (slot === 2 ? 179 : (slot === 3 ? 192 : 205));
-    const activeTypeNorm = (typeof window._readFxParamValue === 'function') ? window._readFxParamValue('fx' + slot + '_type', offsetType, 0.0) : -1;
-    const activeType = (activeTypeNorm >= 0) ? Math.round(activeTypeNorm * 49.0) : -1;
+    const selectEl = document.querySelector('.fx-type-select[data-slot="' + slot + '"]');
+    let activeType = -1;
+    if (selectEl && selectEl.value !== '') {
+        activeType = parseInt(selectEl.value, 10);
+    } else if (window.deepmindState && window.deepmindState['fx' + slot + '.effect'] !== undefined) {
+        activeType = parseInt(window.deepmindState['fx' + slot + '.effect'], 10);
+    } else if (typeof window._readFxParamValue === 'function') {
+        const offsetType = slot === 1 ? 166 : (slot === 2 ? 179 : (slot === 3 ? 192 : 205));
+        const activeTypeNorm = window._readFxParamValue('fx' + slot + '_type', offsetType, 0.0);
+        activeType = (activeTypeNorm >= 0) ? Math.round(activeTypeNorm * 49.0) : -1;
+    }
+
+    const resolveId = (typeof window.getFxPresetEffectId === 'function')
+        ? window.getFxPresetEffectId
+        : (p) => (p.type <= 1.0 ? Math.round(p.type * 49.0) : Math.round(p.type));
+
     const displayIndices = [];
 
     if (filterMode === 'active' && activeType >= 0) {
         for (let i = allPresets.length - 1; i >= 0; i--) {
-            if (Math.round(allPresets[i].type * 49.0) === activeType) {displayIndices.push(i);}
+            if (resolveId(allPresets[i]) === activeType) {displayIndices.push(i);}
         }
     } else {
         for (let i = allPresets.length - 1; i >= 0; i--) {displayIndices.push(i);}
@@ -41,13 +54,13 @@ function _renderFxPresetList() {
         const groups = {};
         displayIndices.forEach(function(idx) {
             const p = allPresets[idx];
-            const ti = Math.round(p.type * 49);
+            const ti = resolveId(p);
             if (!groups[ti]) {groups[ti] = [];}
             groups[ti].push(idx);
         });
         const typeOrder = [];
         displayIndices.forEach(function(idx) {
-            const ti = Math.round(allPresets[idx].type * 49);
+            const ti = resolveId(allPresets[idx]);
             if (typeOrder.indexOf(ti) === -1) {typeOrder.push(ti);}
         });
         let firstHeader = true;
@@ -108,12 +121,16 @@ window._renderFxPresetList = _renderFxPresetList;
 
 window.findMatchingFxPresetName = function(type, gain, params) {
     if (type === 0.0) {return 'Bypass';}
+    const resolveId = (typeof window.getFxPresetEffectId === 'function')
+        ? window.getFxPresetEffectId
+        : (p) => (p.type <= 1.0 ? Math.round(p.type * 49.0) : Math.round(p.type));
+    const targetType = typeof type === 'number' && type <= 1.0 ? Math.round(type * 49.0) : Math.round(type);
     
     // Buscar en presets de usuario primero
     const userPresets = window._loadAllFxPresets();
     for (let i = 0; i < userPresets.length; i++) {
         const p = userPresets[i];
-        if (Math.round(p.type * 49) === Math.round(type * 49)) {
+        if (resolveId(p) === targetType) {
             let match = true;
             if (Math.abs(p.gain - gain) > 0.03) {match = false;}
             for (let j = 0; j < 12 && j < p.params.length; j++) {
@@ -130,7 +147,7 @@ window.findMatchingFxPresetName = function(type, gain, params) {
     if (window.FACTORY_FX_PRESETS) {
         for (let i = 0; i < window.FACTORY_FX_PRESETS.length; i++) {
             const p = window.FACTORY_FX_PRESETS[i];
-if (Math.round(p.type * 49) === Math.round(type * 49)) {
+            if (resolveId(p) === targetType) {
                 let match = true;
                 if (Math.abs(p.gain - gain) > 0.03) {match = false;}
                 for (let j = 0; j < 12 && j < p.params.length; j++) {

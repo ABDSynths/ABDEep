@@ -25,8 +25,8 @@
             const cache = (typeof getBridge === 'function' && getBridge()) ? getBridge().parameterCache : {};
             const p = function(id, def) { return cache[id] !== undefined ? cache[id] : def; };
 
-            const env1R = math.envTimeSec(p('env1_release', 0.3));
-            const env2R = math.envTimeSec(p('env2_release', 0.3));
+            const env1R = Math.max(0.002, math.envTimeSec(p('env1_release', 0.3)));
+            const env2R = Math.max(0.002, math.envTimeSec(p('env2_release', 0.3)));
 
             if (voice.vcaGain && voice.vcaGain.gain) {
                 const g = voice.vcaGain.gain;

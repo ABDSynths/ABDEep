@@ -1,4 +1,9 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por LiveSysExInspector (@abdsynths/shared) y ABDScope (OscilloscopeModal).
+ * El visor inline del Programmer ha sido sustituido por botones horizontales y ventanas modales canónicas.
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Controls view switching for the central Programmer display module:
  *          1. 'sysex' (default): Unpacked hex grid, patch label, NRPN counters.
  *          2. 'scope': Real-time DSP oscilloscope waveform.

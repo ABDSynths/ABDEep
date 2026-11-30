@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Scope toolbar and screen/realScope toggle setup for the detail editor panel.
  * @purpose_en Screen collapse/expand, DSP scope toggles, trigger/zoom/color toolbar buttons.
  */

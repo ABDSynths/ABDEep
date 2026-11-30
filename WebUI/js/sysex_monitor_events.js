@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por LiveSysExInspector (@abdsynths/shared).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Event wiring for SysEx monitor: zoom, export, copy, reset NRPN,
  * hex byte selection with click/shift+click/ctrl+click.
  * Extraído de sysex_monitor.js. Parsing helpers en sysex_monitor_parse.js.

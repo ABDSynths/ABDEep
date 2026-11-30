@@ -15,7 +15,9 @@ function initEffectsControls() {
     fxBtn.addEventListener('click', (e) => {
         e.preventDefault();
         backdrop.style.display = 'flex';
+        if (typeof window.refreshFxTypeOptions === 'function') {window.refreshFxTypeOptions();}
         if (typeof window.syncFxModalUI === 'function') {window.syncFxModalUI();}
+        if (typeof window.updateFxRoutingDiagram === 'function') {window.updateFxRoutingDiagram();}
     });
 
     // Modal close
@@ -48,26 +50,136 @@ function initEffectsControls() {
         }
     }
 
+    // Faceplate modal button and card handlers
+    document.querySelectorAll('.fx-edit-faceplate-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (btn.disabled || btn.classList.contains('is-disabled')) {
+                return;
+            }
+            const slot = parseInt(btn.getAttribute('data-slot'), 10);
+            if (typeof window.openFxFaceplateModal === 'function') {
+                window.openFxFaceplateModal(slot);
+            }
+        });
+    });
+
+    document.querySelectorAll('.fx-slot-art-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+            if (card.classList.contains('is-bypassed')) {
+                return;
+            }
+            const slot = parseInt(card.getAttribute('data-slot'), 10);
+            if (typeof window.openFxFaceplateModal === 'function') {
+                window.openFxFaceplateModal(slot);
+            }
+        });
+    });
+
     // FX type select change
     document.querySelectorAll('.fx-type-select').forEach(sel => {
         sel.addEventListener('change', () => {
             const slot = sel.getAttribute('data-slot');
             const val = parseInt(sel.value);
+            const name = window.FX_TYPE_NAMES[val] || 'Bypass';
             const displayEl = document.getElementById(`fx${slot}-type-mini-display`);
-            if (displayEl) {displayEl.innerText = window.FX_TYPE_NAMES[val];}
+            if (displayEl) {displayEl.innerText = name;}
+
+            const pickerLbl = document.getElementById(`fx${slot}-picker-lbl`);
+            if (pickerLbl) {pickerLbl.textContent = name;}
+
+            const artImg = document.getElementById(`fx${slot}-art-img`);
+            if (artImg && typeof window.getFxModelArtwork === 'function') {
+                artImg.src = window.getFxModelArtwork(val);
+            }
+
+            const artCard = document.getElementById(`fx${slot}-art-card`);
+            const artLed = document.getElementById(`fx${slot}-art-led`);
+            const artStatus = document.getElementById(`fx${slot}-art-status`);
+            const isBypassed = (val === 0);
+            if (artCard) {
+                artCard.classList.toggle('is-bypassed', isBypassed);
+            }
+            if (artLed) {
+                artLed.classList.toggle('is-active', !isBypassed);
+            }
+            if (artStatus) {
+                artStatus.textContent = isBypassed ? 'BYP' : 'ON';
+            }
+            const faceplateBtn = document.querySelector(`.fx-edit-faceplate-btn[data-slot="${slot}"]`);
+            if (faceplateBtn) {
+                faceplateBtn.disabled = isBypassed;
+                faceplateBtn.classList.toggle('is-disabled', isBypassed);
+                if (isBypassed) {
+                    faceplateBtn.setAttribute('disabled', 'disabled');
+                    faceplateBtn.setAttribute('title', 'Efecto en Bypass (sin faceplate)');
+                } else {
+                    faceplateBtn.removeAttribute('disabled');
+                    faceplateBtn.removeAttribute('title');
+                }
+            }
 
             if (getBridge()) {
                 getBridge().setParameter(`fx${slot}_type`, val / 49.0);
             }
-            if (parseInt(slot) === window._selectedFxSlot) {
-                if (typeof window.renderActiveEffectParams === 'function') {
-                    window.renderActiveEffectParams();
-                }
+            if (typeof window.updateFxRoutingDiagram === 'function') {
+                window.updateFxRoutingDiagram();
+            }
+            if (typeof window.renderActiveEffectParams === 'function') {
+                window.renderActiveEffectParams();
+            }
+            if (typeof window.syncFxPresetDropdowns === 'function') {
+                window.syncFxPresetDropdowns();
             }
             // Notify vocoder mic module of FX type change
             if (typeof window._onFxTypeChanged === 'function') {
                 window._onFxTypeChanged();
             }
+            // Sincronizar Faceplate Modal si está abierto para esta bahía
+            if (window._faceplateModalInstance && typeof window._faceplateModalInstance.isOpen === 'function' && window._faceplateModalInstance.isOpen()) {
+                if (window._faceplateModalInstance.activeSlotIdx === parseInt(slot, 10) - 1) {
+                    if (isBypassed) {
+                        window._faceplateModalInstance.close();
+                    } else if (typeof window.openFxFaceplateModal === 'function') {
+                        window.openFxFaceplateModal(slot);
+                    }
+                }
+            }
+        });
+    });
+
+    // FX 56-Model canonical popover picker trigger (ABDShared / ABDMCX0X)
+    function triggerFxPicker(slot, anchorEl) {
+        const sel = document.querySelector(`.fx-type-select[data-slot="${slot}"]`);
+        const curVal = sel ? parseInt(sel.value, 10) : 0;
+        if (typeof window.openFxPicker === 'function') {
+            window.openFxPicker({
+                slotIdx: parseInt(slot, 10) - 1,
+                anchorEl: anchorEl || document.getElementById(`fx${slot}-type-mini-display`),
+                titlePrefix: 'FX',
+                activeId: curVal,
+                onSelect: (algo) => {
+                    let targetVal = Number(algo.eng ?? algo.fxId ?? 0);
+                    if (window.FxEffectsContract && Array.isArray(window.FxEffectsContract.effects)) {
+                        const found = window.FxEffectsContract.effects.find(e => 
+                            e.id === targetVal || 
+                            e.name.toLowerCase() === (algo.name || '').toLowerCase()
+                        );
+                        if (found) targetVal = found.id;
+                    }
+                    if (sel) {
+                        sel.value = targetVal;
+                        sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+            });
+        }
+    }
+
+    document.querySelectorAll('.fx-type-mini-display').forEach(disp => {
+        disp.addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerFxPicker(disp.getAttribute('data-slot'), disp);
         });
     });
 
@@ -75,8 +187,12 @@ function initEffectsControls() {
     const routingSelect = document.getElementById('fx-routing-select');
     if (routingSelect) {
         routingSelect.addEventListener('change', () => {
+            const val = parseInt(routingSelect.value, 10);
             if (getBridge()) {
-                getBridge().setParameter('fx_routing', parseInt(routingSelect.value) / 9.0);
+                getBridge().setParameter('fx_routing', val / 9.0);
+            }
+            if (typeof window.updateFxRoutingDiagram === 'function') {
+                window.updateFxRoutingDiagram(val);
             }
         });
     }

@@ -48,10 +48,11 @@ describe('montaje del keybed compartido', () => {
         expect(kbdJs).toContain("import '@abdsynths/midi-keyb/keyboard.css';");
         expect(kbdJs).toContain('createKeyboard({');
         expect(kbdJs).toContain("containerId: 'piano-keyboard',");
-        // El rango del host viaja en la config (no se re-acomoda por ancho).
-        expect(kbdJs).toContain('numOctaves: 4,');
-        expect(kbdJs).toContain('startNote: 36,');
-        expect(kbdJs).toContain('fixedOctaves: true,');
+        // Rango de 3 octavas (1 octava menos) con tamaño mínimo por tecla y responsive
+        expect(kbdJs).toContain('numOctaves: 3,');
+        expect(kbdJs).toContain('startNote: 48,');
+        expect(kbdJs).toContain('minKeyWidth: 26,');
+        expect(kbdJs).toContain('fixedOctaves: false,');
     });
 
     it('conserva el cableado del host (bridge, ruedas, octava, LED, presion)', () => {

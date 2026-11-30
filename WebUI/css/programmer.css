@@ -44,6 +44,39 @@
     line-height: 1.4;
 }
 
+/* Reglas específicas para la Gran Pantalla LCD del Programmer */
+#programmer-section .lcd-screen {
+    flex: 0 0 255px;
+    width: 255px;
+    height: 100%;
+    min-height: 145px;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    border-radius: var(--radius-md, 6px);
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.95), 0 0 16px rgba(255, 153, 0, 0.12);
+}
+
+#programmer-section .lcd-screen #lcd-text {
+    font-size: 20px;
+    line-height: 1.35;
+    letter-spacing: 1.2px;
+}
+
+#programmer-section .lcd-screen .lcd-text-xl,
+#programmer-section .lcd-screen .lcd-scroll-text {
+    font-size: 20px !important;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+#programmer-section .lcd-screen .lcd-text-sub {
+    font-size: 10px !important;
+    letter-spacing: 1.5px;
+    color: rgba(255, 170, 0, 0.8) !important;
+    margin-top: 6px;
+    display: inline-block;
+}
+
 /* Cursor parpadeante para la animación typewriter del LCD */
 .lcd-cursor {
     animation: lcdCursorBlink 0.6s step-end infinite;
@@ -141,4 +174,56 @@
 .lcd-compare-original {
     font-size: 9px;
     color: var(--text-dim);
+}
+
+/* --- PROGRAMMER RANDOM ARCHETYPE SELECTOR --- */
+.programmer-archetype-wrapper {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    background-color: var(--bg-deepest, #070709);
+    border: 1px solid color-mix(in srgb, var(--accent-blue, #00ccff) 35%, var(--border, #2e313a));
+    border-radius: var(--radius-xs, 3px);
+    padding: 0 4px;
+    gap: 3px;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.programmer-archetype-wrapper:hover,
+.programmer-archetype-wrapper:focus-within {
+    border-color: var(--accent-blue, #00ccff);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent-blue, #00ccff) 30%, transparent);
+}
+
+.programmer-archetype-select {
+    height: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: transparent;
+    color: var(--accent-blue, #00ccff);
+    border: none;
+    padding: 0 2px;
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: menulist;
+}
+
+/* Opciones del menú desplegable: fondo sólido oscuro (#0d0f14) y texto blanco nítido (#e2e8f0) para máximo contraste */
+.programmer-archetype-select option {
+    background-color: #0d0f14 !important;
+    color: #e2e8f0 !important;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 8px;
+}
+
+.programmer-archetype-select option:hover,
+.programmer-archetype-select option:focus,
+.programmer-archetype-select option:checked {
+    background-color: #1a2333 !important;
+    color: var(--accent-blue, #00ccff) !important;
 }

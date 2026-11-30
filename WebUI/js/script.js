@@ -17,6 +17,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── DEBUG / CALIBRATION MODAL CLICK HANDLERS ──
     document.addEventListener('click', function (e) {
+        if (e.target.closest('#menu-new-patch')) {
+            e.preventDefault();
+            document.querySelectorAll('.menu-item.is-open').forEach((m) => {
+                m.classList.remove('is-open');
+                m.setAttribute('aria-expanded', 'false');
+            });
+            if (typeof window.loadInitSawPatch === 'function') {
+                window.loadInitSawPatch();
+            } else {
+                console.warn('[ABDEep] loadInitSawPatch no está disponible');
+            }
+        }
         if (e.target.closest('#menu-debug-unison')) {
             e.preventDefault();
             const debugModal = document.querySelector('debug-modal');
@@ -29,6 +41,30 @@ document.addEventListener('DOMContentLoaded', function () {
             const calPage = document.querySelector('calibration-lab-page');
             if (calPage && typeof calPage.show === 'function') {
                 calPage.show();
+            }
+        }
+        if (e.target.closest('#menu-sysex-inspector')) {
+            e.preventDefault();
+            document.querySelectorAll('.menu-item.is-open').forEach((m) => {
+                m.classList.remove('is-open');
+                m.setAttribute('aria-expanded', 'false');
+            });
+            if (typeof window.toggleLiveSysExInspector === 'function') {
+                window.toggleLiveSysExInspector();
+            } else {
+                console.warn('[ABDEep] toggleLiveSysExInspector no está disponible en window');
+            }
+        }
+        if (e.target.closest('#menu-oscilloscope')) {
+            e.preventDefault();
+            document.querySelectorAll('.menu-item.is-open').forEach((m) => {
+                m.classList.remove('is-open');
+                m.setAttribute('aria-expanded', 'false');
+            });
+            if (typeof window.toggleOscilloscopeModal === 'function') {
+                window.toggleOscilloscopeModal();
+            } else {
+                console.warn('[ABDEep] toggleOscilloscopeModal no está disponible en window');
             }
         }
     });
@@ -130,6 +166,21 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Tecla '?' o F1 para abrir la ayuda de atajos rápidamente
+    document.addEventListener('keydown', function (e) {
+        if ((e.key === '?' || e.key === 'F1') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+                return;
+            }
+            e.preventDefault();
+            const modal = document.querySelector('keyboard-shortcuts-modal');
+            if (modal && typeof modal.show === 'function') {
+                modal.show();
+            }
+        }
+    });
 
     // ── MIDI DUMP MENU ──
     document.addEventListener('click', function (e) {

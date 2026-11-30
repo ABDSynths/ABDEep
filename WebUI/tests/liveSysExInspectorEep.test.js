@@ -89,6 +89,21 @@ describe('LiveSysExInspector — ABDEep Integration', () => {
     inspector.destroy();
   });
 
+  it('describeDeepMindByte resuelve cabecera, MSB flags y nombres de parámetros', () => {
+    const buf = getCurrentDeepMindSysExBuffer();
+    const inspector = getLiveSysExInspector();
+    expect(inspector).toBeDefined();
+
+    const descSOF = inspector.options.describeByte(0, 0xf0, buf);
+    expect(descSOF.name).toContain('SOF');
+
+    const descMfr = inspector.options.describeByte(1, 0x00, buf);
+    expect(descMfr.name).toContain('Behringer');
+
+    const descGroup = inspector.options.describeByte(10, 0x00, buf);
+    expect(descGroup.group).toBe('7-Bit Packing');
+  });
+
   it('toggleLiveSysExInspector alterna la visibilidad del inspector singleton y resalta diffs reactivamente', () => {
     const inspector = getLiveSysExInspector();
     expect(inspector.isOpen()).toBe(false);
@@ -134,5 +149,21 @@ describe('LiveSysExInspector — ABDEep Integration', () => {
       downloadUrl: 'https://github.com/ajabadia/ABDEep/releases/tag/v0.3.0',
     });
     expect(dlg.statusEl.textContent).toContain('v0.3.0');
+  });
+
+  it('toggles on #programmer-sysex-open-btn click', () => {
+    const inspector = getLiveSysExInspector();
+    const btn = document.createElement('button');
+    btn.id = 'programmer-sysex-open-btn';
+    document.body.appendChild(btn);
+
+    expect(inspector.isOpen()).toBe(false);
+    btn.click();
+    expect(inspector.isOpen()).toBe(true);
+    btn.click();
+    expect(inspector.isOpen()).toBe(false);
+
+    btn.remove();
+    inspector.destroy();
   });
 });

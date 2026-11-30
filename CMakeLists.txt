@@ -253,6 +253,8 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         FORMATS Standalone VST3
         PLUGIN_CATEGORY "Instrument|Synth"
         NEEDS_WEBVIEW2 TRUE
+        ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/icon_512.png"
+        ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/icon_128.png"
     )
 
     # Generate JuceHeader.h BEFORE target_sources (required by AGENTS.md §1.2)
@@ -300,6 +302,8 @@ if(EXISTS "${JUCE_PATH}/extras/Build/CMake/JUCEUtils.cmake")
         PRODUCT_NAME "ABD Eep Calibration Lab"
         VERSION "0.1.0"
         NEEDS_WEBVIEW2 TRUE
+        ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/icon_512.png"
+        ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/icon_128.png"
     )
 
     juce_generate_juce_header(ABDEepCalibrationLab)

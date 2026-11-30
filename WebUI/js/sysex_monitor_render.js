@@ -1,4 +1,8 @@
 /**
+ * @deprecated DEAD CODE / CÓDIGO MUERTO
+ * Reemplazado por LiveSysExInspector (@abdsynths/shared).
+ * Conservado temporalmente para pruebas unitarias de regresión.
+ *
  * @purpose Funciones de renderizado del monitor SysEx: hex byte rendering y
  * contadores de tráfico NRPN. Extraído de sysex_monitor.js.
  */

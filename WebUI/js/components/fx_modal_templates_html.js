@@ -7,11 +7,11 @@
     function fxSlotHTML(id) {
         return `
             <div class="fx-slot-column flex-col${id === 1 ? ' selected' : ''}" id="fx-slot-${id}" style="background:var(--bg-surface);border:1px solid ${id === 1 ? 'var(--accent-primary)' : 'var(--border-dim)'};border-radius:var(--radius);padding:8px;gap:6px;cursor:pointer">
-                <div class="flex-row justify-between items-center">
+                <div class="flex-row justify-between items-center" style="margin-bottom:2px">
                     <span class="text-bold" style="font-size:var(--text-xs);color:var(--text-dim)">FX${id}</span>
-                    <select class="fx-type-select modal-select" data-slot="${id}" style="font-size:var(--text-xs);padding:2px;width:75%">${window.FX_TYPE_OPTIONS}</select>
+                    <select class="fx-type-select modal-select" data-slot="${id}" style="display:none" aria-hidden="true">${window.FX_TYPE_OPTIONS}</select>
                 </div>
-                <div class="flex-row items-center justify-center" id="fx${id}-type-mini-display" style="background:var(--bg-deepest);height:32px;border-radius:var(--radius-sm);font-size:var(--text-xs);color:var(--accent-blue);font-family:'Share Tech Mono',monospace">Bypass</div>
+                <button type="button" class="fx-type-mini-display flex-row items-center justify-center" id="fx${id}-type-mini-display" data-slot="${id}" style="appearance:none;width:100%;background:var(--bg-deepest);height:32px;border:1px solid var(--border-dim);border-radius:var(--radius-sm);font-size:var(--text-xs);color:var(--accent-blue);font-family:'Share Tech Mono',monospace;cursor:pointer;padding:0 6px" title="Clic para seleccionar modelo DSP (56 Modelos)">Bypass</button>
                 <div class="flex-col items-center" style="gap:3px">
                     <select class="fx-preset-select modal-select" data-slot="${id}" style="font-size:var(--text-2xs);padding:1px;width:100%">
                         <option value="" disabled selected>-- Select Preset --</option>
@@ -22,8 +22,23 @@
                         <button class="btn btn-xs fx-preset-delete-btn" data-slot="${id}" style="flex:1;font-size:var(--text-2xs);padding:2px 0" data-ctrl-tooltip="Delete selected preset">Del</button>
                     </div>
                 </div>
-                <div class="flex-row flex-1 items-center" style="justify-content:center">
-                    <div class="ctrl-unit flex-col items-center" data-param="fx${id}_gain" style="width:80%"><span class="label text-xs">Gain</span><div class="v-slider" style="height:65px"><div class="track"></div><div class="handle"></div></div></div>
+                <div class="flex-row items-center" style="justify-content:center;margin:2px 0">
+                    <div class="ctrl-unit flex-col items-center" data-param="fx${id}_gain" style="width:80%"><span class="label text-xs">Gain</span><div class="v-slider" style="height:55px"><div class="track"></div><div class="handle"></div></div></div>
+                </div>
+                <div class="fx-slot-art-card" id="fx${id}-art-card" data-slot="${id}" data-ctrl-tooltip="Open dedicated photorealistic 19'' faceplate editor">
+                    <div class="fx-slot-art-header">
+                        <span class="fx-slot-screw"></span>
+                        <div class="fx-slot-art-status">
+                            <span class="fx-slot-led is-active" id="fx${id}-art-led"></span>
+                            <span id="fx${id}-art-status">ON</span>
+                        </div>
+                        <span class="fx-slot-screw"></span>
+                    </div>
+                    <div class="fx-slot-thumb-frame">
+                        <img id="fx${id}-art-img" class="fx-slot-art-img" src="assets/fx/models/generic.webp" alt="FX Faceplate" />
+                        <span class="fx-slot-bypass-badge">BYPASS</span>
+                    </div>
+                    <button type="button" class="fx-edit-faceplate-btn" data-slot="${id}" data-ctrl-tooltip="Open dedicated photorealistic 19'' faceplate editor">&#9654; FACEPLATE</button>
                 </div>
                 <div id="fx${id}-knobs" class="fx-slot-knobs"></div>
             </div>
@@ -66,13 +81,12 @@
                                 </div>
                             </div>
                             <div>
-                                <span class="label text-uppercase text-bold text-dim" style="font-size:var(--text-xs);display:block;margin-bottom:4px">Los doce mandos</span>
+                                <span class="label text-uppercase text-bold text-dim" style="font-size:var(--text-xs);display:block;margin-bottom:4px">Edición Detallada</span>
                                 <div style="font-size:var(--text-2xs);color:var(--text-faint);line-height:1.4">
-                                    Cada hueco lleva sus doce. Los apagados son los que
-                                    el efecto no usa: su numero sale del contrato,
-                                    no de una lista escrita a mano.
+                                    Haz clic en el bot&oacute;n &#9654; FACEPLATE de cualquier unidad para abrir el chasis fotorrealista de 19&Prime; con todos los par&aacute;metros dedicados del procesador.
                                 </div>
                             </div>
+                            <div id="fx-routing-diagram-container" style="margin-top:4px"></div>
                         </div>
                     </div>
 

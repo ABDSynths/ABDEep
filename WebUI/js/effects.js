@@ -30,6 +30,10 @@ function initEffectsModal() {
 
     window._selectedFxSlot = 1;
 
+    if (typeof window.refreshFxTypeOptions === 'function') {
+        window.refreshFxTypeOptions();
+    }
+
     // Inicializar submódulos
     initEffectsControls();
     initEffectsSliders();
@@ -47,7 +51,7 @@ function initEffectsModal() {
         getBridge().onParameterChanged(function(paramId) {
             if (backdrop.style.display === 'none') {return;}
             if (paramId.startsWith('fx')) {
-                if (paramId.endsWith('_type')) {
+                if (paramId === 'fx_routing' || paramId.endsWith('_type')) {
                     if (typeof window.syncFxModalUI === 'function') {window.syncFxModalUI();}
                 } else {
                     const slotPrefix = 'fx' + window._selectedFxSlot;

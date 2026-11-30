@@ -10,12 +10,12 @@
 /** Build LCD HTML for SEQ debug mode */
 window._buildSeqDebugLcdHtml = function(bridge) {
     let seqDebugHtml = '<span class=\"lcd-seq-debug-header\">SEQ DEBUG <span class=\"lcd-color-red\">\u25CF</span></span><br>';
-    const _clockNames_ = ['1/2', '3/8', '1/3', '1/4', '3/16', '1/6', '1/8', '1/12', '1/16', '1/24', '1/32', '1/48', '1/64', '1/96', '1/128', '1/192'];
+    const _clockNames_ = ['4', '3', '2', '1', '1/2', '3/8', '1/3', '1/4', '3/16', '1/6', '1/8', '3/32', '1/12', '1/16', '3/64', '1/24'];
     const _clockVal_ = Math.round((bridge.parameterCache['seq_clock'] || 0) * 15);
-    const _clockLabel_ = _clockNames_[_clockVal_] || '1/8';
-    const _bpm_ = 20 + (bridge.parameterCache['arp_rate'] || 0.5) * 220;
-    const _divider_ = [2, 8/3, 3, 4, 16/3, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192][_clockVal_] || 4;
-    const _baseMs_ = (60000 / _bpm_) / _divider_;
+    const _clockLabel_ = _clockNames_[_clockVal_] || '1/16';
+    const _bpm_ = 20 + (bridge.parameterCache['arp_rate'] !== undefined ? bridge.parameterCache['arp_rate'] : (100 / 255)) * 255;
+    const _quarters_ = [16.0, 12.0, 8.0, 4.0, 2.0, 1.5, 4.0 / 3.0, 1.0, 0.75, 2.0 / 3.0, 0.5, 0.375, 1.0 / 3.0, 0.25, 3.0 / 16.0, 1.0 / 6.0][_clockVal_] || 0.25;
+    const _baseMs_ = _quarters_ * (60000 / _bpm_);
     const _swingNorm_ = bridge.parameterCache['seq_swing'] || 0;
     const _swingFactor_ = _swingNorm_ * 0.5;
     const _evenMs_ = Math.round(_baseMs_ * (1 + _swingFactor_));

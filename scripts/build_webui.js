@@ -24,6 +24,27 @@ const rootDir = path.resolve(__dirname, '..');
 const webUiDir = path.join(rootDir, 'WebUI');
 const distDir = path.join(webUiDir, 'dist');
 
+// Sincronización transparente de assets FX desde ABDShared si existe
+const sharedModelsDir = path.resolve(rootDir, '../ABDShared/Assets/assets/fx/models');
+const localModelsDir = path.join(webUiDir, 'assets', 'fx', 'models');
+if (fs.existsSync(sharedModelsDir)) {
+  fs.mkdirSync(localModelsDir, { recursive: true });
+  let syncedCount = 0;
+  for (const file of fs.readdirSync(sharedModelsDir)) {
+    if (file.endsWith('.webp')) {
+      const src = path.join(sharedModelsDir, file);
+      const dst = path.join(localModelsDir, file);
+      if (!fs.existsSync(dst) || fs.statSync(src).mtimeMs > fs.statSync(dst).mtimeMs) {
+        fs.copyFileSync(src, dst);
+        syncedCount++;
+      }
+    }
+  }
+  if (syncedCount > 0) {
+    console.log(`[ABDEep] Sincronizados ${syncedCount} assets FX desde ABDShared`);
+  }
+}
+
 console.log('[ABDEep] Empaquetando WebUI con Vite (WebUI/dist)...');
 
 // Vite se invoca por su entrada JS, no por el shim de `npx`: en Windows los

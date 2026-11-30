@@ -195,3 +195,26 @@
     border-color: var(--accent-pink);
     background: color-mix(in srgb, var(--accent-pink) 25%, transparent) !important;
 }
+
+/* ── FX ENGINE RACK SELECTS & PRESETS ── */
+.fx-type-select {
+    display: none !important;
+}
+
+.fx-preset-select.modal-select {
+    background: var(--bg-deepest);
+    color: var(--text-dim);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-sm);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    height: 22px;
+    padding: 2px 4px;
+    outline: none;
+    cursor: pointer;
+}
+.fx-preset-select.modal-select:hover,
+.fx-preset-select.modal-select:focus {
+    border-color: var(--accent-blue);
+    color: var(--text-primary);
+}

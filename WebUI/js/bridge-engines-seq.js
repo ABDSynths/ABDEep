@@ -56,19 +56,19 @@
                 this.stepIndex = 0;
                 const self2 = this;
 
-                const bpm = 20 + (self.parameterCache['arp_rate'] || 0.5) * 220;
-                const rawClockVal = self.parameterCache['seq_clock'] !== undefined ? self.parameterCache['seq_clock'] : 3 / 15;
+                const bpm = 20 + (self.parameterCache['arp_rate'] !== undefined ? self.parameterCache['arp_rate'] : (100 / 255)) * 255;
+                const rawClockVal = self.parameterCache['seq_clock'] !== undefined ? self.parameterCache['seq_clock'] : 13 / 15;
                 const clockIdx = Math.max(0, Math.min(15, Math.round(rawClockVal * 15)));
-                const stepsPerBeat = [0.5, 2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0][clockIdx] || 1.0;
-                let intervalMs = (60000 / bpm) / stepsPerBeat;
-                intervalMs = Math.max(20, Math.min(5000, intervalMs));
+                const quartersPerStep = [16.0, 12.0, 8.0, 4.0, 2.0, 1.5, 4.0 / 3.0, 1.0, 0.75, 2.0 / 3.0, 0.5, 0.375, 1.0 / 3.0, 0.25, 3.0 / 16.0, 1.0 / 6.0][clockIdx] || 0.25;
+                let intervalMs = quartersPerStep * (60000 / bpm);
+                intervalMs = Math.max(20, Math.min(10000, intervalMs));
                 this.intervalMs = intervalMs;
 
                 this.timerId = setInterval(function() {
                     self2._seqStep(self);
                 }, intervalMs);
                 const Logger = globalThis.Logger || console;
-                Logger.log('[SeqEngine] Started, steps/beat', stepsPerBeat, 'interval', Math.round(intervalMs) + 'ms');
+                Logger.log('[SeqEngine] Started, quarters/step', quartersPerStep, 'interval', Math.round(intervalMs) + 'ms');
             },
 
             stop: function() {
@@ -85,12 +85,12 @@
             updateTimer: function() {
                 if (!this.running || !self._isSimulatorMode()) {return;}
                 const self2 = this;
-                const bpm = 20 + (self.parameterCache['arp_rate'] || 0.5) * 220;
-                const rawClockVal = self.parameterCache['seq_clock'] !== undefined ? self.parameterCache['seq_clock'] : 3 / 15;
+                const bpm = 20 + (self.parameterCache['arp_rate'] !== undefined ? self.parameterCache['arp_rate'] : (100 / 255)) * 255;
+                const rawClockVal = self.parameterCache['seq_clock'] !== undefined ? self.parameterCache['seq_clock'] : 13 / 15;
                 const clockIdx = Math.max(0, Math.min(15, Math.round(rawClockVal * 15)));
-                const stepsPerBeat = [0.5, 2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0][clockIdx] || 1.0;
-                let intervalMs = (60000 / bpm) / stepsPerBeat;
-                intervalMs = Math.max(20, Math.min(5000, intervalMs));
+                const quartersPerStep = [16.0, 12.0, 8.0, 4.0, 2.0, 1.5, 4.0 / 3.0, 1.0, 0.75, 2.0 / 3.0, 0.5, 0.375, 1.0 / 3.0, 0.25, 3.0 / 16.0, 1.0 / 6.0][clockIdx] || 0.25;
+                let intervalMs = quartersPerStep * (60000 / bpm);
+                intervalMs = Math.max(20, Math.min(10000, intervalMs));
 
                 if (Math.abs(intervalMs - (this.intervalMs || 0)) > 2) {
                     this.intervalMs = intervalMs;

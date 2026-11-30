@@ -11,6 +11,8 @@
                 <div class="menu-item" tabindex="0" role="menuitem" aria-haspopup="true" aria-expanded="false">
                     File
                     <ul class="dropdown" role="menu">
+                        <li id="menu-new-patch" role="menuitem" tabindex="-1">New Patch <span class="text-faint float-right">Ctrl+N</span></li>
+                        <li class="divider" role="separator"></li>
                         <li id="menu-bank-manager" role="menuitem" tabindex="-1" class="text-bold text-accent">Bank Manager...</li>
                         <li class="divider" role="separator"></li>
                         <li id="menu-dump-midi" role="menuitem" tabindex="-1">MIDI Dump...</li>
@@ -68,6 +70,8 @@
                         <li id="menu-calibration-lab" role="menuitem" tabindex="-1">Calibration Lab Diagnostics...</li>
                         <li class="divider" role="separator"></li>
                         <li id="menu-sysex-inspector" role="menuitem" tabindex="-1">Live SysEx Inspector... <span class="text-faint float-right">Ctrl+I</span></li>
+                        <li class="divider" role="separator"></li>
+                        <li id="menu-oscilloscope" role="menuitem" tabindex="-1">Oscilloscope &amp; Spectrum... <span class="text-faint float-right">Ctrl+O</span></li>
                         <li class="divider" role="separator"></li>
                         <li id="menu-keyboard-shortcuts" role="menuitem" tabindex="-1">Keyboard Shortcuts <span class="text-faint float-right">?</span></li>
                     </ul>

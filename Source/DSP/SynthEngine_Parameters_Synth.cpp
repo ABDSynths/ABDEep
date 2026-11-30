@@ -162,7 +162,7 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
 
     controlSequencer.setEnabled(getBool("seq_enable"));
     controlSequencer.setClockDivider(getInt("seq_clock"));
-    controlSequencer.setLength(getInt("seq_length") + 1);
+    controlSequencer.setLength(getInt("seq_length") + 2);
     controlSequencer.setSwing(std::clamp(getFloat("seq_swing") / 25.0f, 0.0f, 1.0f));
     controlSequencer.setKeyLoopMode(getInt("seq_key_loop"));
     controlSequencer.setSlewRate(std::clamp(getFloat("seq_slew_rate") / 255.0f, 0.0f, 1.0f));

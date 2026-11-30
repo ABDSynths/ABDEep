@@ -112,8 +112,9 @@
             filter.Q.setValueAtTime(qVal, now);
 
             // -- ENV2 (VCF Envelope -- Filtro) --
-            const env2A = math.envTimeSec(p('env2_attack', 0.01));
-            const env2D = math.envTimeSec(p('env2_decay', 0.3));
+            // Seguro >= 2 ms para Web Audio setValueCurveAtTime
+            const env2A = Math.max(0.002, math.envTimeSec(p('env2_attack', 0.01)));
+            const env2D = Math.max(0.002, math.envTimeSec(p('env2_decay', 0.3)));
             const env2S = Math.max(0, Math.min(1, p('env2_sustain', 0.5)));
 
             if (Math.abs(vcfEnvDepthSigned) > 0.02) {
@@ -141,8 +142,9 @@
             const vcaGain = bridge.audioCtx.createGain();
             const rawVcaLevel = p('vca_level', 0.8);
             const vcaLevelNorm = Math.max(0.1, rawVcaLevel);
-            const env1A = math.envTimeSec(p('env1_attack', 0.005));
-            const env1D = math.envTimeSec(p('env1_decay', 0.3));
+            // Seguro >= 2 ms para Web Audio setValueCurveAtTime
+            const env1A = Math.max(0.002, math.envTimeSec(p('env1_attack', 0.005)));
+            const env1D = Math.max(0.002, math.envTimeSec(p('env1_decay', 0.3)));
             const env1S = Math.max(0.0, p('env1_sustain', 0.8));
             const peakGain = Math.max(0.1, (velocity || 0.8) * 0.6 * vcaLevelNorm);
             const sustainGain = Math.max(0.001, peakGain * env1S);

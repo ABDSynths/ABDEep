@@ -6,6 +6,40 @@ var Logger = globalThis.Logger || console;
  * @purpose_en Musical random patch generator.
  */
 
+const PATCH_NAME_DICTIONARIES = {
+    pad: {
+        adjectives: ['Velvet', 'Solaris', 'Ether', 'Celestial', 'Starlight', 'Silk', 'Cosmic', 'Aurora', 'Deep', 'Astral', 'Nebula', 'Echoing'],
+        nouns: ['Dusk', 'Pad', 'Sea', 'Horizon', 'Breath', 'Drift', 'Tides', 'Glow', 'Sphere', 'Swell', 'Mist', 'Warmth']
+    },
+    bass: {
+        adjectives: ['Deep', 'Acid', 'Warm', 'Neon', 'Solid', 'Reso', 'Midnight', 'Titan', 'Fat', 'Punchy', 'Sub', 'Dark'],
+        nouns: ['Sub', 'Bass', 'Low', 'Growl', 'Punch', 'Drive', 'Core', 'Drop', 'Thump', 'Mono', 'Floor', 'Beast']
+    },
+    lead: {
+        adjectives: ['Sync', 'Laser', 'Neon', 'Solar', 'Vapor', 'Quantum', 'Super', 'Crimson', 'Golden', 'Hyper', 'Glitch', 'Blade'],
+        nouns: ['Lead', 'Cut', 'Horizon', 'Flare', 'Shimmer', 'Saw', 'Sky', 'Runner', 'Edge', 'Beam', 'Hero', 'Spark']
+    },
+    brass: {
+        adjectives: ['Jupiter', 'Warm', 'Analog', 'Matrix', 'Noble', 'Titan', 'Majestic', 'Vintage', 'Mighty', 'Royal', 'Bright', 'Sonic'],
+        nouns: ['Horns', 'Brass', 'Fanfare', 'Poly', 'Section', 'Glory', 'Chord', 'Bite', 'Stab', 'Swell', 'Pulse', 'Power']
+    },
+    keys: {
+        adjectives: ['Vintage', 'Glass', 'Warm', 'Chroma', 'Electric', 'Phase', 'Velvet', 'Bell', 'Crystal', 'Rhodes', 'Tine', 'Dream'],
+        nouns: ['Keys', 'Tine', 'Clav', 'Wurly', 'Soul', 'Chime', 'Piano', 'Glow', 'Drop', 'Tone', 'Pluck', 'Bell']
+    }
+};
+
+function generateMusicalPatchName(archetype) {
+    const dict = PATCH_NAME_DICTIONARIES[archetype] || PATCH_NAME_DICTIONARIES.pad;
+    const adj = dict.adjectives[Math.floor(Math.random() * dict.adjectives.length)];
+    const noun = dict.nouns[Math.floor(Math.random() * dict.nouns.length)];
+    let name = `${adj} ${noun}`;
+    if (name.length > 16) {
+        name = name.substring(0, 16);
+    }
+    return name;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const randBtn = document.getElementById('random-preset-btn');
     if (!randBtn) { return; }
@@ -13,9 +47,14 @@ document.addEventListener('DOMContentLoaded', () => {
     randBtn.addEventListener('click', () => {
         Logger.log('[RandomGenerator] Generando patch aleatorio musical...');
 
-        // 1. Elegir arquetipo musical y efecto seguro (Reverbs, Chorus, Delays, EQ)
+        // 1. Elegir arquetipo musical según el selector #random-archetype-select o cualquiera si es 'any'
+        const archetypeSelect = document.getElementById('random-archetype-select');
+        const selectedValue = archetypeSelect ? archetypeSelect.value : 'any';
         const archetypes = ['pad', 'lead', 'bass', 'brass', 'keys'];
-        const type = archetypes[Math.floor(Math.random() * archetypes.length)];
+        const type = (selectedValue && archetypes.includes(selectedValue))
+            ? selectedValue
+            : archetypes[Math.floor(Math.random() * archetypes.length)];
+
         const musicalFxTypes = [0, 1, 2, 3, 4, 10, 11, 13, 14, 17, 18, 20, 22, 27, 30];
         const pickFx = () => musicalFxTypes[Math.floor(Math.random() * musicalFxTypes.length)] / 49.0;
 
@@ -188,5 +227,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 bridge.handleParameterChangeFromBackend(paramId, musicalRanges[paramId]);
             }
         }
+
+        // Generar nombre semántico para el patch (máximo 16 caracteres ASCII)
+        const patchName = generateMusicalPatchName(type);
+        const bankLabel = 'RND: ' + type.toUpperCase();
+
+        window.currentActivePatchIndex = -1;
+        window.currentActivePatchName = patchName;
+        window._currentPatchBankLabel = bankLabel;
+
+        if (bridge && bridge.parameterCache) {
+            bridge.parameterCache['patch_name'] = patchName;
+        }
+        if (window.deepmindState) {
+            window.deepmindState.patch_name = patchName;
+        }
+
+        // Activar efecto de escritura en el LCD
+        window._twText = patchName;
+        window._twBank = bankLabel;
+        Logger.log(`[RandomGenerator] Patch generado: "${patchName}" (${bankLabel})`);
     });
 });
+
+if (typeof window !== 'undefined') {
+    window.generateMusicalPatchName = generateMusicalPatchName;
+    window.PATCH_NAME_DICTIONARIES = PATCH_NAME_DICTIONARIES;
+}

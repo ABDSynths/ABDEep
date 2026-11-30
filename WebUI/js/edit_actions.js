@@ -98,6 +98,10 @@ function initEditActions() {
                     e.preventDefault();
                     if (typeof window.triggerRedo === 'function') {window.triggerRedo();}
                     break;
+                case 'n':
+                    e.preventDefault();
+                    if (typeof window.loadInitSawPatch === 'function') {window.loadInitSawPatch();}
+                    break;
                 case 'c':
                     if (window.getSelection().toString() === '') {
                         e.preventDefault();
