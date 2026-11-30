@@ -34,11 +34,14 @@ export const webUiRoot = __dirname;
  */
 const MODULE_ENTRIES = ['js/keyboard.js', 'js/fit-stage.js'];
 const EXTRA_MODULE_ENTRIES = [
+  'js/abdeep_unitkit.js',
   'js/keyboard_helpers.js',
   'js/live_sysex_inspector.js',
   'js/live_sysex_inspector_about.js',
   'js/live_sysex_inspector_codec.js',
   'js/live_sysex_inspector_codec_helpers.js',
+  'js/oscilloscope_modal.js',
+  'js/fx_faceplate_modal.js',
 ];
 
 /** Arbol estatico que el runtime pide por ruta (addModule, url(), <script src>). */
