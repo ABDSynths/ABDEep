@@ -1,6 +1,8 @@
 #pragma once
 
-#include <JuceHeader.h>
+#include <algorithm>
+#include <array>
+#include <cstdint>
 #include "DSPHelpers.h"
 #include "DriftEngine.h"
 #include "Envelope.h"
@@ -37,19 +39,55 @@ class SynthVoice
     void startNote(int midiNoteNumber, float velocity, float voiceIndexNormalized);
     void stopNote(bool force = false);
 
-    bool isActive() const { return env1VCA.isActive(); }
-    int getMidiNote() const { return currentMidiNote; }
-    int getRootNote() const { return rootNoteTriggered; }
-    void setRootNote(int note) { rootNoteTriggered = note; }
-    bool isReleasing() const { return env1VCA.getCurrentStage() == Envelope::Stage::kRelease; }
-    float getVcaEnvelopeLevel() const { return env1VCA.getCurrentLevel(); }
-    float getVelocity() const noexcept { return noteVelocity; }
-    float getVoiceIndexNormalized() const noexcept { return voiceIndex; }
-    float getEnv1Level() const noexcept { return env1VCA.getCurrentLevel(); }
-    float getEnv2Level() const noexcept { return env2VCF.getCurrentLevel(); }
-    float getEnv3Level() const noexcept { return env3MOD.getCurrentLevel(); }
+    bool isActive() const
+    {
+        return env1VCA.isActive();
+    }
+    int getMidiNote() const
+    {
+        return currentMidiNote;
+    }
+    int getRootNote() const
+    {
+        return rootNoteTriggered;
+    }
+    void setRootNote(int note)
+    {
+        rootNoteTriggered = note;
+    }
+    bool isReleasing() const
+    {
+        return env1VCA.getCurrentStage() == Envelope::Stage::kRelease;
+    }
+    float getVcaEnvelopeLevel() const
+    {
+        return env1VCA.getCurrentLevel();
+    }
+    float getVelocity() const noexcept
+    {
+        return noteVelocity;
+    }
+    float getVoiceIndexNormalized() const noexcept
+    {
+        return voiceIndex;
+    }
+    float getEnv1Level() const noexcept
+    {
+        return env1VCA.getCurrentLevel();
+    }
+    float getEnv2Level() const noexcept
+    {
+        return env2VCF.getCurrentLevel();
+    }
+    float getEnv3Level() const noexcept
+    {
+        return env3MOD.getCurrentLevel();
+    }
 
-    void setCalibration(const CalibrationSpec *cal) { calibration = cal; }
+    void setCalibration(const CalibrationSpec *cal)
+    {
+        calibration = cal;
+    }
     void setExternalModulation(ModSource source, float value);
 
     // Configurar modo Mono/Spread para LFOs (0=Poly, ~0.004=Mono, 0.008-1.0=Spread)
@@ -87,10 +125,16 @@ class SynthVoice
     float lastModVcfCutoffHz = 1000.0f;
 
     // Procesamiento de un bloque de audio
-    void process(juce::AudioBuffer<float> &outputBuffer, int startSample, int numSamples,
-                 const ModulationMatrix &matrix, const float *globalLfo1Buffer = nullptr,
-                 const float *globalLfo2Buffer = nullptr, float engineLfo1MonoMode = -1.0f,
-                 float engineLfo2MonoMode = -1.0f, const float *controlSeqBuffer = nullptr,
+    void process(float *outL,
+                 float *outR,
+                 int startSample,
+                 int numSamples,
+                 const ModulationMatrix &matrix,
+                 const float *globalLfo1Buffer = nullptr,
+                 const float *globalLfo2Buffer = nullptr,
+                 float engineLfo1MonoMode = -1.0f,
+                 float engineLfo2MonoMode = -1.0f,
+                 const float *controlSeqBuffer = nullptr,
                  const uint8_t *controlSeqTriggerBuffer = nullptr);
 
     VoiceDiagnosticSnapshot getDiagnosticSnapshot(int voiceIndex) const;
@@ -107,7 +151,40 @@ class SynthVoice
         diagnosticToneFreqHz = freqHz;
         diagnosticToneLevel = level;
     }
-    float getVcfEnvelopeLevel() const noexcept { return env2VCF.getCurrentLevel(); }
+    float getVcfEnvelopeLevel() const noexcept
+    {
+        return env2VCF.getCurrentLevel();
+    }
+    VoiceParams &mutableParams() noexcept
+    {
+        return params;
+    }
+    const VoiceParams &getParams() const noexcept
+    {
+        return params;
+    }
+    void setEnvelopeParameters(int envIdx, float aSec, float dSec, float s01, float rSec) noexcept
+    {
+        if (envIdx == 0)
+            env1VCA.setParameters(aSec, dSec, s01, rSec);
+        else if (envIdx == 1)
+            env2VCF.setParameters(aSec, dSec, s01, rSec);
+        else if (envIdx == 2)
+            env3MOD.setParameters(aSec, dSec, s01, rSec);
+    }
+    void setLfoParameters(int lfoIdx, float rateHz, int shape) noexcept
+    {
+        if (lfoIdx == 0)
+        {
+            lfo1.setRate(rateHz);
+            lfo1.setShape(shape);
+        }
+        else if (lfoIdx == 1)
+        {
+            lfo2.setRate(rateHz);
+            lfo2.setShape(shape);
+        }
+    }
 
   private:
     int diagnosticTonePoint = 0;
@@ -116,11 +193,21 @@ class SynthVoice
     double diagnosticTonePhase = 0.0;
 
     // Helpers extraídos de processSample para división modular
-    float processOscillatorSection(const ModulationMatrix &matrix, int sampleIndex, const float *globalLfo1,
-                                   const float *globalLfo2, float driftOsc1, float driftOsc2,
-                                   float &freq1, float &freq2);
-    float processFilterSection(const ModulationMatrix &matrix, float combinedOsc, float freq1, float driftCutoff,
-                               float driftResonance, float velocityValue, const FilterCalibrationParams &cal);
+    float processOscillatorSection(const ModulationMatrix &matrix,
+                                   int sampleIndex,
+                                   const float *globalLfo1,
+                                   const float *globalLfo2,
+                                   float driftOsc1,
+                                   float driftOsc2,
+                                   float &freq1,
+                                   float &freq2);
+    float processFilterSection(const ModulationMatrix &matrix,
+                               float combinedOsc,
+                               float freq1,
+                               float driftCutoff,
+                               float driftResonance,
+                               float velocityValue,
+                               const FilterCalibrationParams &cal);
     static float evalVcfLfoDepthOctaves(float normalizedDepth) noexcept;
     float syncAndProcessFilterModel(int activeModel, float combinedOsc, float cutoffHz, float effectiveRes);
     void applySampleModulation(const ModulationMatrix &matrix, float driftEnvScale);
@@ -180,7 +267,7 @@ class SynthVoice
 
     float lastEffVoiceDrift = -1.0f;
     float lastEffParamDrift = -1.0f;
-    float lastEffDriftRate  = -1.0f;
+    float lastEffDriftRate = -1.0f;
     double subPhase = 0.0;
 
     float smoothedCutoffLvl = 1.0f;
@@ -229,11 +316,16 @@ class SynthVoice
     friend class SynthEngineArpSeqUnitTests;
     friend class SynthEngineLfoExtendedTests;
 
-    void updateModulationSources(int sampleIndex = 0, const float *globalLfo1 = nullptr,
-                                 const float *globalLfo2 = nullptr, const float *controlSeqBuffer = nullptr,
+    void updateModulationSources(int sampleIndex = 0,
+                                 const float *globalLfo1 = nullptr,
+                                 const float *globalLfo2 = nullptr,
+                                 const float *controlSeqBuffer = nullptr,
                                  const uint8_t *controlSeqTriggerBuffer = nullptr);
-    float processSample(const ModulationMatrix &matrix, int sampleIndex, const float *globalLfo1,
-                        const float *globalLfo2, const float *controlSeqBuffer,
+    float processSample(const ModulationMatrix &matrix,
+                        int sampleIndex,
+                        const float *globalLfo1,
+                        const float *globalLfo2,
+                        const float *controlSeqBuffer,
                         const uint8_t *controlSeqTriggerBuffer);
 };
 }  // namespace ABD

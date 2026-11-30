@@ -8,7 +8,7 @@ struct VoiceDiagnosticSnapshot
     bool isActive = false;
     float noteNumber = 0.0f;
     float velocity = 0.0f;
-    
+
     // Detuning y Pan
     float detuneSemitonesBase = 0.0f;
     float detuneSemitonesEffective = 0.0f;
@@ -18,7 +18,7 @@ struct VoiceDiagnosticSnapshot
     float modOsc1DetuneSemitones = 0.0f;
     float modOsc2DetuneSemitones = 0.0f;
     float modPan = 0.5f;
-    
+
     // Filtro VCF/HPF
     float baseCutoffHz = 0.0f;
     float effectiveCutoffHz = 0.0f;
@@ -27,13 +27,13 @@ struct VoiceDiagnosticSnapshot
     float keytrackHz = 0.0f;
     float hpfCutoffHz = 0.0f;
     bool hpfBassBoostActive = false;
-    
+
     float vcfCutoffBase = 0.0f;
     float vcfCutoffEffectiveHz = 0.0f;
     float vcfResonanceBase = 0.0f;
     float vcfResonanceEffective = 0.0f;
     float hpfCutoffBase = 0.0f;
-    
+
     // Moduladores y LFO
     float lfo1Value = 0.0f;
     float lfo2Value = 0.0f;
@@ -45,18 +45,18 @@ struct VoiceDiagnosticSnapshot
     float driftVcfCutoff = 0.0f;
     float driftVcfResonance = 0.0f;
     float driftEnvTime = 0.0f;
-    
+
     // Contribuciones intermedias al Cutoff
     float cutoffFromEnv = 0.0f;
     float cutoffFromLfo = 0.0f;
     float cutoffFromDrift = 0.0f;
     float cutoffFromKeytrack = 0.0f;
-    
+
     int envStage = 0;
-    
+
     // Identificador y estado
     int32_t sourceTag = 0;
-    uint32_t flags = 0; // bits para freezeActive, deterministicCapture, etc.
+    uint32_t flags = 0;  // bits para freezeActive, deterministicCapture, etc.
 };
 
 struct EngineDiagnosticSnapshot
@@ -65,7 +65,7 @@ struct EngineDiagnosticSnapshot
     int vcfOversample = 0;
     int vcfVoicingMode = 0;
     float driftAmount = 0.0f;
-    
+
     float pitchBend = 0.0f;
     float modWheel = 0.0f;
     float aftertouch = 0.0f;
@@ -73,8 +73,10 @@ struct EngineDiagnosticSnapshot
     float peakLevel = 0.0f;
     int voiceMode = 0;
     int polyChordNoteCount = 0;
-    
+
     uint64_t timestamp = 0;
     uint64_t blockCounter = 0;
+#if !defined(ABDEEP_CORE_PURE_CPP)
     juce::String activeCalibrationJson;
+#endif
 };

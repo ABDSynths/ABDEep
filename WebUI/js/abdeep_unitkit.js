@@ -17,6 +17,13 @@ export const ABDEEP_THEME_PAIR = Object.freeze({ dark: 'deepmind', light: 'deepm
 registerUnitOverride(ABDEEP_UNIT_ID, {
   skin: 'vector',
   showKnobValue: true,
+  expandMode: 'drawer',
+  controlMap: {
+    continuous: 'fader',
+    toggle: 'hw-switch',
+    choice: 'segmented',
+    discrete: 'select',
+  },
   faderSizes: { sm: 88, md: 120, lg: 156 },
 });
 

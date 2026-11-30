@@ -159,6 +159,7 @@ void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValue
     arpeggiator.setKeySync(getBool("arp_key_sync"));
     arpeggiator.setOctaves(getInt("arp_octave") + 1);
     arpeggiator.setSwing(std::clamp(getFloat("arp_swing") / 25.0f, 0.0f, 1.0f));
+    arpeggiator.setPatternIndex(getInt("arp_pattern"));
 
     controlSequencer.setEnabled(getBool("seq_enable"));
     controlSequencer.setClockDivider(getInt("seq_clock"));

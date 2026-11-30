@@ -1,5 +1,5 @@
-#include "SynthVoice.h"
 #include <cmath>
+#include "SynthVoice.h"
 #if DEEP_TARGET_MODEL >= 2
 #include "../Core/CalibrationSpec.h"
 #endif
@@ -7,37 +7,60 @@
 namespace ABD
 {
 
-float SynthVoice::processSample(const ModulationMatrix& matrix,
-                                 int sampleIndex,
-                                 const float* globalLfo1,
-                                 const float* globalLfo2,
-                                 const float* controlSeqBuffer,
-                                 const uint8_t* controlSeqTriggerBuffer)
+float SynthVoice::processSample(const ModulationMatrix &matrix,
+                                int sampleIndex,
+                                const float *globalLfo1,
+                                const float *globalLfo2,
+                                const float *controlSeqBuffer,
+                                const uint8_t *controlSeqTriggerBuffer)
 {
     // Immutable calibration for this block (set by SynthEngine per-block)
 #if DEEP_TARGET_MODEL >= 2
     static const CalibrationSpec kDefaultCal = CalibrationSpec::factoryDefaults();
-    const auto& cal = (calibration != nullptr) ? *calibration : kDefaultCal;
+    const auto &cal = (calibration != nullptr) ? *calibration : kDefaultCal;
 #else
-    struct FallbackCal {
-        struct { struct { float minHz, maxHz, curveBase; } vcfCutoff;
-                 struct { float referenceHz, amountScale; } vcfKeytrack;
-                 struct { float cutoffScale; } vcfPitchBend;
-                 struct { float minHz, maxHz, modScaleHz, bassBoostGain; } hpf;
-                 struct { float driftToTimeScale, maxTimeSec; } envelopes;
-                 struct { float rateScale, rateExp; } lfo; } transfer;
-        struct { float staticPitchCentsRange, staticCutoffNormRange, staticResNormRange,
-                      staticEnvTimeNormRange, cutoffDriftScale, resonanceDriftScale; } voice;
+    struct FallbackCal
+    {
+        struct
+        {
+            struct
+            {
+                float minHz, maxHz, curveBase;
+            } vcfCutoff;
+            struct
+            {
+                float referenceHz, amountScale;
+            } vcfKeytrack;
+            struct
+            {
+                float cutoffScale;
+            } vcfPitchBend;
+            struct
+            {
+                float minHz, maxHz, modScaleHz, bassBoostGain;
+            } hpf;
+            struct
+            {
+                float driftToTimeScale, maxTimeSec;
+            } envelopes;
+            struct
+            {
+                float rateScale, rateExp;
+            } lfo;
+        } transfer;
+        struct
+        {
+            float staticPitchCentsRange, staticCutoffNormRange, staticResNormRange, staticEnvTimeNormRange,
+                cutoffDriftScale, resonanceDriftScale;
+        } voice;
     };
-    static const FallbackCal cal = {
-        { { 50.f, 20000.f, 400.f },
-          { 261.63f, 1.f },
-          { 0.3f },
-          { 40.f, 2000.f, 18000.f, 12.f },
-          { 0.3f, 10.f },
-          { 0.041f, 7.3747f } },
-        { 1.5f, 0.03f, 0.02f, 0.08f, 1.f, 1.f }
-    };
+    static const FallbackCal cal = {{{50.f, 20000.f, 400.f},
+                                     {261.63f, 1.f},
+                                     {0.3f},
+                                     {40.f, 2000.f, 18000.f, 12.f},
+                                     {0.3f, 10.f},
+                                     {0.041f, 7.3747f}},
+                                    {1.5f, 0.03f, 0.02f, 0.08f, 1.f, 1.f}};
 #endif
 
     // Drift modulable por matriz (HW Dst 65/66/67 -> kOscDrift/kParamDrift/kDriftRate).
@@ -45,33 +68,33 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
     // efectivo: la matriz se mueve a ritmo de control, no de muestra.
     if (matrix.hasDriftMod())
     {
-        const float oscDriftMod   = getDestMod(ModDestination::kOscDrift);
+        const float oscDriftMod = getDestMod(ModDestination::kOscDrift);
         const float paramDriftMod = getDestMod(ModDestination::kParamDrift);
-        const float driftRateMod  = getDestMod(ModDestination::kDriftRate);
+        const float driftRateMod = getDestMod(ModDestination::kDriftRate);
         const float effVoiceDrift = std::clamp(params.voiceDrift + oscDriftMod, 0.0f, 1.0f);
         const float effParamDrift = std::clamp(params.paramDrift + paramDriftMod, 0.0f, 1.0f);
-        const float effDriftRate  = std::clamp(params.driftRate  + driftRateMod,  0.0f, 1.0f);
+        const float effDriftRate = std::clamp(params.driftRate + driftRateMod, 0.0f, 1.0f);
         if (effVoiceDrift != lastEffVoiceDrift || effParamDrift != lastEffParamDrift
             || effDriftRate != lastEffDriftRate)
         {
             drift.setDriftParams(effVoiceDrift, effParamDrift, effDriftRate);
             lastEffVoiceDrift = effVoiceDrift;
             lastEffParamDrift = effParamDrift;
-            lastEffDriftRate  = effDriftRate;
+            lastEffDriftRate = effDriftRate;
         }
     }
     else
     {
         const float effVoiceDrift = std::clamp(params.voiceDrift, 0.0f, 1.0f);
         const float effParamDrift = std::clamp(params.paramDrift, 0.0f, 1.0f);
-        const float effDriftRate  = std::clamp(params.driftRate,  0.0f, 1.0f);
+        const float effDriftRate = std::clamp(params.driftRate, 0.0f, 1.0f);
         if (effVoiceDrift != lastEffVoiceDrift || effParamDrift != lastEffParamDrift
             || effDriftRate != lastEffDriftRate)
         {
             drift.setDriftParams(effVoiceDrift, effParamDrift, effDriftRate);
             lastEffVoiceDrift = effVoiceDrift;
             lastEffParamDrift = effParamDrift;
-            lastEffDriftRate  = effDriftRate;
+            lastEffDriftRate = effDriftRate;
         }
     }
     const float effVoiceDrift = lastEffVoiceDrift;
@@ -83,7 +106,9 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
     float driftResonance = drift.getVcfResonanceDrift() + staticResOffset * effVoiceDrift;
 
     // 1. Aplicar envTimeDrift y modulaciones de matriz a las envolventes y LFOs antes de avanzar
-    const float driftEnvScale = 1.0f + (drift.getEnvTimeDrift() + staticEnvTimeOffset * effVoiceDrift) * cal.transfer.envelopes.driftToTimeScale;
+    const float driftEnvScale =
+        1.0f
+        + (drift.getEnvTimeDrift() + staticEnvTimeOffset * effVoiceDrift) * cal.transfer.envelopes.driftToTimeScale;
 
     applySampleModulation(matrix, driftEnvScale);
 
@@ -101,7 +126,7 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
         modDestDirty = false;
     }
 
-    float velocityValue = modSources[(int)ModSource::kVelocity];
+    float velocityValue = modSources[(int) ModSource::kVelocity];
 
     // Extraer parámetros de calibración para el filtro en un struct común
     FilterCalibrationParams calF;
@@ -131,46 +156,52 @@ float SynthVoice::processSample(const ModulationMatrix& matrix,
 
     // 3. Oscillator section: pitch modulación, portamento, generación de osciladores
     float freq1, freq2;
-    float combinedOsc = processOscillatorSection(matrix, sampleIndex, globalLfo1, globalLfo2, driftOsc1, driftOsc2, freq1, freq2);
+    float combinedOsc =
+        processOscillatorSection(matrix, sampleIndex, globalLfo1, globalLfo2, driftOsc1, driftOsc2, freq1, freq2);
 
     float diagSample = 0.0f;
     if (diagnosticTonePoint == 4 || diagnosticTonePoint == 5)
     {
-        diagSample = std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * diagnosticTonePhase)) * diagnosticToneLevel;
+        diagSample =
+            std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * diagnosticTonePhase)) * diagnosticToneLevel;
         const double diagDt = std::clamp(static_cast<double>(diagnosticToneFreqHz) * invSampleRate, 0.0, 0.49);
         diagnosticTonePhase += diagDt;
         diagnosticTonePhase -= std::floor(diagnosticTonePhase);
     }
 
-    if (diagnosticTonePoint == 4) // Pre-Filter (Post-Osc)
+    if (diagnosticTonePoint == 4)  // Pre-Filter (Post-Osc)
         combinedOsc = diagSample;
 
     // 4. Filter section: VCF + HPF con switching de modelo
-    float filtered = processFilterSection(matrix, combinedOsc, freq1,
-                                           driftCutoff, driftResonance, velocityValue, calF);
+    float filtered = processFilterSection(matrix, combinedOsc, freq1, driftCutoff, driftResonance, velocityValue, calF);
 
-    if (diagnosticTonePoint == 5) // Pre-Amp (Post-Filter)
+    if (diagnosticTonePoint == 5)  // Pre-Amp (Post-Filter)
         filtered = diagSample;
 
     // 5. VCA section: amplificación final (Transparent / Ballsy)
     return processVCASection(filtered, velocityValue, matrix);
 }
 
-void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample, int numSamples,
-                          const ModulationMatrix& matrix,
-                          const float* engineGlobalLfo1,
-                          const float* engineGlobalLfo2,
-                          float engineLfo1MonoMode,
-                          float engineLfo2MonoMode,
-                          const float* controlSeqBuffer,
-                          const uint8_t* controlSeqTriggerBuffer)
+void SynthVoice::process(float *outL,
+                         float *outR,
+                         int startSample,
+                         int numSamples,
+                         const ModulationMatrix &matrix,
+                         const float *engineGlobalLfo1,
+                         const float *engineGlobalLfo2,
+                         float engineLfo1MonoMode,
+                         float engineLfo2MonoMode,
+                         const float *controlSeqBuffer,
+                         const uint8_t *controlSeqTriggerBuffer)
 {
     if (!isActive())
         return;
 
     // Sincronizar modo Mono/Spread desde el Engine (si se proporcionó)
-    if (engineLfo1MonoMode >= 0.0f) lfo1MonoMode = engineLfo1MonoMode;
-    if (engineLfo2MonoMode >= 0.0f) lfo2MonoMode = engineLfo2MonoMode;
+    if (engineLfo1MonoMode >= 0.0f)
+        lfo1MonoMode = engineLfo1MonoMode;
+    if (engineLfo2MonoMode >= 0.0f)
+        lfo2MonoMode = engineLfo2MonoMode;
 
     // Sincronizar flags de envolventes y resetear offsets de modulación no activos una vez por bloque
     env1VCA.setLoopMode(params.env1TriggerMode == 3);
@@ -201,7 +232,8 @@ void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample
     }
     if (!matrix.hasEnvCurveMod())
     {
-        for (auto stage : { Envelope::Stage::kAttack, Envelope::Stage::kDecay, Envelope::Stage::kSustain, Envelope::Stage::kRelease })
+        for (auto stage :
+             {Envelope::Stage::kAttack, Envelope::Stage::kDecay, Envelope::Stage::kSustain, Envelope::Stage::kRelease})
         {
             env1VCA.setCurveModulation(stage, 0.0f);
             env2VCF.setCurveModulation(stage, 0.0f);
@@ -226,10 +258,15 @@ void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample
         // startSample offsetea el índice de los buffers LFO globales: con render
         // segmentado (sample-accurate MIDI) la voz procesa tramos [startSample, ...),
         // por lo que el índice absoluto es startSample + sample.
-        float s = processSample(matrix, startSample + sample, engineGlobalLfo1, engineGlobalLfo2, controlSeqBuffer, controlSeqTriggerBuffer);
+        float s = processSample(matrix,
+                                startSample + sample,
+                                engineGlobalLfo1,
+                                engineGlobalLfo2,
+                                controlSeqBuffer,
+                                controlSeqTriggerBuffer);
         if (!std::isfinite(s))
             s = 0.0f;
-        
+
         // Panorámica: base desde Unison stacking + modulaciones (kAmpPan y kAmpPanSpread)
         float spreadMod = getDestMod(ModDestination::kAmpPanSpread);
         float effectiveSpread = std::clamp(voicePanSpread + spreadMod, 0.0f, 1.0f);
@@ -240,14 +277,15 @@ void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample
         lastModPan = pan;
 
         const float voiceOutput = s * DSP::kVoiceSummingBusGain;
-        if (outputBuffer.getNumChannels() > 1)
+        const int idx = startSample + sample;
+        if (outL != nullptr && outR != nullptr)
         {
-            outputBuffer.addSample(0, startSample + sample, voiceOutput * (1.0f - pan));
-            outputBuffer.addSample(1, startSample + sample, voiceOutput * pan);
+            outL[idx] += voiceOutput * (1.0f - pan);
+            outR[idx] += voiceOutput * pan;
         }
-        else if (outputBuffer.getNumChannels() == 1)
+        else if (outL != nullptr)
         {
-            outputBuffer.addSample(0, startSample + sample, voiceOutput);
+            outL[idx] += voiceOutput;
         }
     }
 
@@ -258,4 +296,4 @@ void SynthVoice::process(juce::AudioBuffer<float>& outputBuffer, int startSample
     }
 }
 
-} // namespace ABD
+}  // namespace ABD

@@ -1,19 +1,18 @@
-#include "SynthVoice.h"
 #include <cmath>
+#include "SynthVoice.h"
 
 namespace ABD
 {
 
-float SynthVoice::processVCASection(float finalFiltered, float velocityValue,
-                                     const ModulationMatrix& matrix)
+float SynthVoice::processVCASection(float finalFiltered, float velocityValue, const ModulationMatrix &matrix)
 {
-    juce::ignoreUnused(matrix);
+    (void) matrix;
     float ampLevelMod = getDestMod(ModDestination::kAmpLevel);
     // HW Dst 56 mueve todas las voces; Dst 57 solo las que siguen sostenidas:
     // al entrar en release el hardware deja de aplicar esa ruta.
     if (env1VCA.getCurrentStage() != Envelope::Stage::kRelease)
         ampLevelMod += getDestMod(ModDestination::kAmpLevelActive);
-    float vcaEnvelopeValue = modSources[(int)ModSource::kEnv1VCA];
+    float vcaEnvelopeValue = modSources[(int) ModSource::kEnv1VCA];
 
     // VCA Env Depth: escala cuánto afecta la envolvente al nivel
     //   depth=0: sin envolvente (sonido continuo al nivel base)
@@ -28,13 +27,13 @@ float SynthVoice::processVCASection(float finalFiltered, float velocityValue,
     //   velSens=1: rango dinámico analógico de ~52 dB exponencial
     //   attenuation_dB = -52.0f * velSens * (1.0f - velocityValue)
     //   velScale = 2^(attenuation_dB / 6.0206) = fastExp2(-8.637f * velSens * (1.0f - velocityValue))
-    const float velScale = (params.vcaVelSens > 0.0f)
-        ? ABD::DSP::fastExp2(-8.637f * params.vcaVelSens * (1.0f - std::clamp(velocityValue, 0.0f, 1.0f)))
-        : 1.0f;
+    const float velScale =
+        (params.vcaVelSens > 0.0f)
+            ? ABD::DSP::fastExp2(-8.637f * params.vcaVelSens * (1.0f - std::clamp(velocityValue, 0.0f, 1.0f)))
+            : 1.0f;
 
-    const float vcaBaseLevel = (params.vcaLevel > 0.0f && params.vcaLevel < 1.0f)
-        ? std::pow(params.vcaLevel, 0.77f)
-        : params.vcaLevel;
+    const float vcaBaseLevel =
+        (params.vcaLevel > 0.0f && params.vcaLevel < 1.0f) ? std::pow(params.vcaLevel, 0.77f) : params.vcaLevel;
     float ampLevel = (vcaBaseLevel + ampLevelMod) * envScaled * velScale;
     ampLevel = std::clamp(ampLevel, 0.0f, 1.0f);
 
@@ -65,4 +64,4 @@ float SynthVoice::processVCASection(float finalFiltered, float velocityValue,
     return finalFiltered * ampLevel * stealingFadeGain;
 }
 
-} // namespace ABD
+}  // namespace ABD

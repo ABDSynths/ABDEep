@@ -61,7 +61,7 @@ float SynthVoice::syncAndProcessFilterModel(int activeModel, float combinedOsc, 
         lastOversample = effectiveOversample;
     }
 #else
-    juce::ignoreUnused(activeModel);
+    (void) activeModel;
 #endif
     if (params.vcfVoicingMode != lastVcfVoicingMode)
     {

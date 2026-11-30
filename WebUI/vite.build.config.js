@@ -35,6 +35,7 @@ export const webUiRoot = __dirname;
 const MODULE_ENTRIES = ['js/keyboard.js', 'js/fit-stage.js'];
 const EXTRA_MODULE_ENTRIES = [
   'js/abdeep_unitkit.js',
+  'js/abdeep_abyssmind_host.js',
   'js/keyboard_helpers.js',
   'js/live_sysex_inspector.js',
   'js/live_sysex_inspector_about.js',

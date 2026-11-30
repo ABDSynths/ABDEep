@@ -1,6 +1,8 @@
 #pragma once
 
+#if !defined(ABDEEP_CORE_PURE_CPP)
 #include <JuceHeader.h>
+#endif
 
 /**
  * CalibrationSpec v1 — Reduced calibration contract for ABDEep.
@@ -27,9 +29,9 @@ struct CalibrationSpec
     {
         struct
         {
-            float minHz       = 50.0f;    // SynthVoice.cpp:576 — low end of log sweep
-            float maxHz       = 20000.0f; // derived: minHz * curveBase^1 = 20000
-            float curveBase   = 400.0f;   // SynthVoice.cpp:576 — ratio max/min
+            float minHz = 50.0f;       // SynthVoice.cpp:576 — low end of log sweep
+            float maxHz = 20000.0f;    // derived: minHz * curveBase^1 = 20000
+            float curveBase = 400.0f;  // SynthVoice.cpp:576 — ratio max/min
         } vcfCutoff;
 
         struct
@@ -40,27 +42,28 @@ struct CalibrationSpec
 
         struct
         {
-            float cutoffScale = 0.3f;     // SynthVoice.cpp:559 — pitch bend -> VCF attenuation
+            float cutoffScale = 0.3f;  // SynthVoice.cpp:559 — pitch bend -> VCF attenuation
         } vcfPitchBend;
 
         struct
         {
-            float minHz         = 38.6f;    // Juno-6 continuous HPF — suelo del hardware
-            float maxHz         = 2383.1f;  // techo medido en HW (raw 255, ajuste 1 polo sobre Welch); antes 2785.0
-            float modScaleHz    = 500.0f;   // SynthVoice.cpp:610 — mod matrix depth -> Hz
-            float bassBoostGain = 1.0f;     // JunoHPF.h:140 — default bass boost gain
+            float minHz = 38.6f;         // Juno-6 continuous HPF — suelo del hardware
+            float maxHz = 2383.1f;       // techo medido en HW (raw 255, ajuste 1 polo sobre Welch); antes 2785.0
+            float modScaleHz = 500.0f;   // SynthVoice.cpp:610 — mod matrix depth -> Hz
+            float bassBoostGain = 1.0f;  // JunoHPF.h:140 — default bass boost gain
         } hpf;
 
         struct
         {
             float driftToTimeScale = 0.3f;  // SynthVoice.cpp:312 — env time drift scaling
-            float maxTimeSec       = 10.0f; // hardware DM12: raw/255*10 = 0-10s lineal (sysex_format.md)
+            float maxTimeSec = 10.0f;       // hardware DM12: raw/255*10 = 0-10s lineal (sysex_format.md)
         } envelopes;
 
         struct
         {
-            float rateScale = 0.041f;   // magic number scale multiplier
-            float rateExp   = 7.374747f; // magic number exponent coefficient (matched to schemas/parameter-conversion.json)
+            float rateScale = 0.041f;  // magic number scale multiplier
+            float rateExp =
+                7.374747f;  // magic number exponent coefficient (matched to schemas/parameter-conversion.json)
         } lfo;
     } transfer;
 
@@ -69,12 +72,12 @@ struct CalibrationSpec
     //==============================================================================
     struct VoiceCalibration
     {
-        float staticPitchCentsRange    = 3.0f;  // SynthVoice.cpp:21  — ±1.5 cents per voice
-        float staticCutoffNormRange    = 0.06f; // SynthVoice.cpp:25  — ±3% of normalized cutoff
-        float staticResNormRange       = 0.04f; // SynthVoice.cpp:28  — ±2% of resonance
-        float staticEnvTimeNormRange   = 0.16f; // SynthVoice.cpp:31  — ±8% of envelope time
-        float cutoffDriftScale         = 1.0f;  // SynthVoice.cpp:565 — drift -> cutoff (full)
-        float resonanceDriftScale      = 0.5f;  // SynthVoice.cpp:566 — drift -> resonance (halved)
+        float staticPitchCentsRange = 3.0f;    // SynthVoice.cpp:21  — ±1.5 cents per voice
+        float staticCutoffNormRange = 0.06f;   // SynthVoice.cpp:25  — ±3% of normalized cutoff
+        float staticResNormRange = 0.04f;      // SynthVoice.cpp:28  — ±2% of resonance
+        float staticEnvTimeNormRange = 0.16f;  // SynthVoice.cpp:31  — ±8% of envelope time
+        float cutoffDriftScale = 1.0f;         // SynthVoice.cpp:565 — drift -> cutoff (full)
+        float resonanceDriftScale = 0.5f;      // SynthVoice.cpp:566 — drift -> resonance (halved)
     } voice;
 
     //==============================================================================
@@ -85,6 +88,7 @@ struct CalibrationSpec
         return {};  // all fields have inline defaults matching current code
     }
 
+#if !defined(ABDEEP_CORE_PURE_CPP)
     /** Retorna la ruta del archivo de calibración activa guardada por defecto en el sistema */
     static juce::File getDefaultCalibrationFile();
 
@@ -92,20 +96,21 @@ struct CalibrationSpec
     // XML serialization (internal format uses ValueTree ↔ XML)
     //==============================================================================
     juce::String toXml() const;
-    static CalibrationSpec fromXml(const juce::String& xml, juce::String& errorOut);
-    static CalibrationSpec fromXmlWithFallback(const juce::String& xml, CalibrationSpec fallback);
+    static CalibrationSpec fromXml(const juce::String &xml, juce::String &errorOut);
+    static CalibrationSpec fromXmlWithFallback(const juce::String &xml, CalibrationSpec fallback);
 
     //==============================================================================
     // Diff — returns field-by-field difference between two calibrations
     //==============================================================================
     struct FieldDiff
     {
-        juce::String path;       // e.g. "transfer.vcfCutoff.minHz"
+        juce::String path;  // e.g. "transfer.vcfCutoff.minHz"
         float oldValue = 0.0f;
         float newValue = 0.0f;
     };
 
-    static juce::Array<FieldDiff> diff(const CalibrationSpec& a, const CalibrationSpec& b);
+    static juce::Array<FieldDiff> diff(const CalibrationSpec &a, const CalibrationSpec &b);
+#endif
 
     //==============================================================================
     // Validation — clamp all fields to safe ranges
@@ -115,6 +120,9 @@ struct CalibrationSpec
     //==============================================================================
     // Equality — exact bitwise comparison (for change detection)
     //==============================================================================
-    bool operator==(const CalibrationSpec& other) const;
-    bool operator!=(const CalibrationSpec& other) const { return !(*this == other); }
+    bool operator==(const CalibrationSpec &other) const;
+    bool operator!=(const CalibrationSpec &other) const
+    {
+        return !(*this == other);
+    }
 };

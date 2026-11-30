@@ -19,11 +19,13 @@ import '@abdsynths/shared/styles/components/about-dialog.css';
 import '@abdsynths/shared/styles/components/modals.css';
 import '@abdsynths/shared/styles/components/widgets/knob-slider.css';
 import '@abdsynths/shared/styles/components/unit-kit.css';
+import '@abdsynths/shared/styles/components/abyssmind-panel.css';
 import '@abdsynths/shared/styles/components/fx-faceplates.css';
 import '@abdsynths/shared/styles/components/fx-picker.css';
 import '@abdsynths/shared/styles/components/cover-popup.css';
 
 import './abdeep_unitkit.js';
+import './abdeep_abyssmind_host.js';
 import './live_sysex_inspector.js';
 import './oscilloscope_modal.js';
 import './fx_faceplate_modal.js';

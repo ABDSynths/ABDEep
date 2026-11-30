@@ -13,7 +13,10 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
                                            float &freq1,
                                            float &freq2)
 {
-    juce::ignoreUnused(matrix, sampleIndex, globalLfo1, globalLfo2);
+    (void) matrix;
+    (void) sampleIndex;
+    (void) globalLfo1;
+    (void) globalLfo2;
     // 1. Resolver modulaciones de Pitch (matriz + vibrato dedicado)
     float osc1PitchMod = 0.0f;
     float osc2PitchMod = 0.0f;
@@ -94,7 +97,7 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     }
 
     // Oscillator balance during glide (porta_osc_bal en APVTS: [-128.0, 127.0])
-    float balNorm = juce::jlimit(-1.0f, 1.0f, params.portaOscBal / 127.0f);
+    float balNorm = std::clamp(params.portaOscBal / 127.0f, -1.0f, 1.0f);
     float osc1GlideAmount = (balNorm + 1.0f) * 0.5f;
     float osc2GlideAmount = 1.0f - osc1GlideAmount;
 

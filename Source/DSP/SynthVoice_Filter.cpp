@@ -20,7 +20,8 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
                                        float velocityValue,
                                        const FilterCalibrationParams &cal)
 {
-    juce::ignoreUnused(freq1, matrix);
+    (void) freq1;
+    (void) matrix;
 
     // 1. Resolver modulación de cutoff VCF
     float vcfCutoffMod = getDestMod(ModDestination::kFilterCutoff);
@@ -93,18 +94,18 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     constexpr float kHwKeyTrackMaxOctPerOct = 1.294f;
     const float keyTrackMod = getDestMod(ModDestination::kFilterKeyTrack);
     const float effectiveKeyTrack = std::clamp(params.vcfKeyTrack + keyTrackMod, 0.0f, 1.0f);
-    const float noteMidi = (currentMidiNote >= 0) ? (float)currentMidiNote : 60.0f;
-    const float keytrackOct = effectiveKeyTrack * kHwKeyTrackMaxOctPerOct
-                            * cal.keytrackAmountScale * ((noteMidi - 48.0f) / 12.0f);
+    const float noteMidi = (currentMidiNote >= 0) ? (float) currentMidiNote : 60.0f;
+    const float keytrackOct =
+        effectiveKeyTrack * kHwKeyTrackMaxOctPerOct * cal.keytrackAmountScale * ((noteMidi - 48.0f) / 12.0f);
     float matrixCutoffOct = 0.0f;
     float matrixCutoffLvl = vcfCutoffMod;
     if (vcfCutoffMod != 0.0f && matrix.hasDestination(ModDestination::kFilterCutoff))
     {
         float noteCutoffAmt = 0.0f;
-        const auto& underlying = matrix.getUnderlying();
+        const auto &underlying = matrix.getUnderlying();
         for (std::size_t s = 0; s < ModulationMatrix::kNumSlots; ++s)
         {
-            const auto& r = underlying.getRoute(s);
+            const auto &r = underlying.getRoute(s);
             if (r.source == static_cast<abd::synth::ModSourceId>(ModSource::kNoteNumber)
                 && r.destination == static_cast<abd::synth::ModDestinationId>(ModDestination::kFilterCutoff)
                 && r.amount != 0.0f)
@@ -118,8 +119,8 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
         }
     }
 
-    float targetCutoffLvl = params.vcfCutoff + (env2Value * velScaledEnvDepthTotal)
-                            + matrixCutoffLvl + pitchBendCutoffMod + cutoffDriftMod;
+    float targetCutoffLvl =
+        params.vcfCutoff + (env2Value * velScaledEnvDepthTotal) + matrixCutoffLvl + pitchBendCutoffMod + cutoffDriftMod;
     targetCutoffLvl = std::clamp(targetCutoffLvl, 0.0f, 1.5f);
 
     // Exponential smoothing on cutoff level (SR-normalized coeff, ~1ms at 44.1 kHz)
@@ -158,7 +159,7 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
             const int i0 = static_cast<int>(indexF);
             const float frac = indexF - static_cast<float>(i0);
             cutoffHz = (ABD::DSP::kVcfCutoffHzTable[i0]
-                       + frac * (ABD::DSP::kVcfCutoffHzTable[i0 + 1] - ABD::DSP::kVcfCutoffHzTable[i0]))
+                        + frac * (ABD::DSP::kVcfCutoffHzTable[i0 + 1] - ABD::DSP::kVcfCutoffHzTable[i0]))
                        * ABD::DSP::kVcfSelfOscTuningRatio;
         }
         else
@@ -166,7 +167,7 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
             // Extrapolación suave por encima de fader 255 (envolventes o modulación positiva)
             const float excess = xCut - 1.0f;
             cutoffHz = std::clamp(ABD::DSP::kVcfCutoffHzTable[255] * ABD::DSP::kVcfSelfOscTuningRatio
-                                  * ABD::DSP::fastExp2(excess * 2.432f),
+                                      * ABD::DSP::fastExp2(excess * 2.432f),
                                   kVcfFloorHz,
                                   22000.0f);
         }
@@ -181,16 +182,12 @@ float SynthVoice::processFilterSection(const ModulationMatrix &matrix,
     // kVcfLfoOctPerDepth). Aplica antes del keytracking: el hardware escala el
     // resultado del LFO con la nota igual que el resto del cutoff.
     if (lfoCutoffOct != 0.0f)
-        cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(lfoCutoffOct),
-                              5.0f,
-                              (float) (sampleRate * 0.45));
+        cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(lfoCutoffOct), 5.0f, (float) (sampleRate * 0.45));
 
     // Keytracking y ModDest 17 en octavas sobre el cutoff resuelto por la ley OTA.
     const float totalOctShift = keytrackOct + matrixCutoffOct;
     if (totalOctShift != 0.0f)
-        cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(totalOctShift),
-                              5.0f,
-                              (float) (sampleRate * 0.45));
+        cutoffHz = std::clamp(cutoffHz * ABD::DSP::fastExp2(totalOctShift), 5.0f, (float) (sampleRate * 0.45));
 
     float keyTrackHz = (cutoffHz > lastBaseCutoffHz) ? (cutoffHz - lastBaseCutoffHz) : 0.0f;
     // Almacenar cutoff modulado para el DebugPanel

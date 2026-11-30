@@ -119,8 +119,11 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
         if (endPos <= renderPos)
             return;
 
+        float *outL = (buffer.getNumChannels() > 0) ? buffer.getWritePointer(0) : nullptr;
+        float *outR = (buffer.getNumChannels() > 1) ? buffer.getWritePointer(1) : nullptr;
         for (int i = 0; i < kNumVoices; ++i)
-            voices[i].process(buffer,
+            voices[i].process(outL,
+                              outR,
                               renderPos,
                               endPos - renderPos,
                               modMatrix,
