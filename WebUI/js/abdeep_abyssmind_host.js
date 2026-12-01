@@ -10,6 +10,13 @@ import {
   AbyssMindModMatrixView,
   createAbyssMindSynthSurface,
 } from '@abdsynths/shared/components/synth-engines';
+import {
+  UnitBindingScope,
+  evaluateWhen,
+  mountKitSpecCell,
+  resolveSpecKey,
+  resolveUnitContext,
+} from '@abdsynths/shared/components/unit-kit';
 import { ABDEEP_UNIT_ID } from './abdeep_unitkit.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -148,11 +155,45 @@ export function mountAbdeepUnifiedModMatrix(container, options = {}) {
   return new AbyssMindModMatrixView(container, createAbdeepEngineBridge(bridge, store), rest);
 }
 
+export function mountAbdeepBlockDrawer(
+  container,
+  blockSpec = {},
+  activeInstance = null,
+  bridgeOverride = null,
+  storeOverride = null,
+  options = {},
+) {
+  const engBridge = createAbdeepEngineBridge(bridgeOverride, storeOverride);
+  const scope = new UnitBindingScope();
+  const ctx = resolveUnitContext(ABDEEP_UNIT_ID, options);
+  const specs = [...(activeInstance?.expanded || blockSpec.expanded || []), ...(blockSpec.sharedExpanded || [])];
+  const cells = [];
+  if (container) container.replaceChildren();
+  const evalAll = () => {
+    const st = engBridge.getState();
+    for (const c of cells) {
+      const ok = evaluateWhen(c.spec.when, st);
+      if (c.spec.whenMode === 'disable') c.cell.classList.toggle('is-disabled', !ok);
+      else c.cell.hidden = !ok;
+    }
+  };
+  for (const spec of specs) {
+    const res = mountKitSpecCell(container, scope, engBridge, spec, {
+      ...options, context: ctx, zone: 'expanded', onParamInput: () => evalAll(),
+    });
+    if (spec.when && res?.cell) cells.push({ spec, cell: res.cell });
+  }
+  scope.sync(engBridge.getState(), engBridge);
+  evalAll();
+  return { scope, specs: specs.map(resolveSpecKey), evaluateConditions: evalAll, destroy: () => { scope.destroy(); container?.replaceChildren(); } };
+}
+
 if (typeof window !== 'undefined') {
   window.ABDDeepUnitKit = {
     ...(window.ABDDeepUnitKit || {}),
     createAbdeepEngineBridge,
     mountAbdeepUnifiedSurface,
     mountAbdeepUnifiedModMatrix,
+    mountAbdeepBlockDrawer,
   };
 }

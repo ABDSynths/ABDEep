@@ -18,10 +18,13 @@ registerUnitOverride(ABDEEP_UNIT_ID, {
   skin: 'vector',
   showKnobValue: true,
   expandMode: 'drawer',
+  instanceLayout: 'switcher',
   controlMap: {
     continuous: 'fader',
+    boolean: 'hw-switch',
     toggle: 'hw-switch',
     choice: 'segmented',
+    select: 'select',
     discrete: 'select',
   },
   faderSizes: { sm: 88, md: 120, lg: 156 },

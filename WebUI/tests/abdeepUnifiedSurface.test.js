@@ -2,16 +2,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createAbdeepEngineBridge,
+  mountAbdeepBlockDrawer,
   mountAbdeepUnifiedModMatrix,
   mountAbdeepUnifiedSurface,
 } from '../js/abdeep_abyssmind_host.js';
+import { createAbdeepDisplayHost, mountKitTrafficCounters } from '../js/abdeep_display_host.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 
 describe('ABDEep unified AbyssMind surface host adapter', () => {
-  it('mounts the shared 7-module UnitKit surface with 0 embedded keyboards and translates physical keys to APVTS', () => {
+  it('mounts the 7-module UnitKit v2 surface with vertical faders, 0 keyboards & APVTS translation', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const setParameter = vi.fn();
@@ -33,11 +35,29 @@ describe('ABDEep unified AbyssMind surface host adapter', () => {
     bridge.setParam('level', -60);
     expect(setParameter).toHaveBeenCalledWith('vca_level', 0);
 
-    const surface = mountAbdeepUnifiedSurface(host, { bridge: { setParameter } });
-    expect(host.querySelectorAll('.abyssmind-module-card')).toHaveLength(11);
+    const onOpenDrawer = vi.fn();
+    const surface = mountAbdeepUnifiedSurface(host, { bridge: { setParameter }, onOpenDrawer });
+    expect(host.querySelectorAll('.abyssmind-module-card')).toHaveLength(7);
     expect(host.querySelectorAll('.abd-kit-cell--fader').length).toBeGreaterThan(10);
     expect(host.querySelector('keyboard-section')).toBeNull();
     expect(host.querySelector('[data-shell="header"]')).toBeNull();
+
+    host.querySelector('[data-block="osc"] [data-instance-id="osc2"]').click();
+    host.querySelector('[data-block="osc"] [data-block-expand="osc"]').click();
+    expect(onOpenDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'osc' }),
+      expect.any(Object),
+      expect.objectContaining({ id: 'osc2' }),
+    );
+
+    const drawerHost = document.createElement('div');
+    host.appendChild(drawerHost);
+    const [, , activeInst] = onOpenDrawer.mock.calls[0];
+    const drawer = mountAbdeepBlockDrawer(drawerHost, { id: 'osc' }, activeInst, { setParameter });
+    expect(drawer.specs).toContain('oscSync');
+    expect(drawerHost.querySelector('[data-param-id="oscSync"]')).not.toBeNull();
+
+    drawer.destroy();
     surface.destroy();
   });
 
@@ -78,5 +98,28 @@ describe('ABDEep unified AbyssMind surface host adapter', () => {
     expect(setParameter).toHaveBeenCalledWith('mod_matrix_slot1_dest', 0);
     expect(setParameter).toHaveBeenCalledWith('mod_matrix_slot1_depth', expect.closeTo(128 / 255, 3));
     modMatrix.destroy();
+  });
+
+  it('binds 7-state DisplayStateBus & shared TrafficCounters for ABDEep OLED console', () => {
+    const host = document.createElement('div');
+    const lcd = document.createElement('div');
+    host.appendChild(lcd);
+    document.body.appendChild(host);
+
+    const disp = createAbdeepDisplayHost(lcd, { idleTitle: 'DM12 INIT', timeoutMs: null });
+    expect(lcd.dataset.displayKind).toBe('idle');
+    disp.bus.showParam('VCF', 'Cutoff', '4200 Hz');
+    expect(lcd.querySelector('.lcd-label')?.textContent).toBe('VCF');
+    expect(lcd.querySelector('strong')?.textContent).toBe('Cutoff');
+    disp.bus.setMidiLearn(true, 'Cutoff');
+    expect(lcd.dataset.displayKind).toBe('midi_learn');
+    disp.bus.setMidiLearn(false);
+    disp.bus.revertToIdle();
+    expect(lcd.dataset.displayKind).toBe('idle');
+
+    const counters = mountKitTrafficCounters(host);
+    counters.update({ txBytes: 64, rxBytes: 291, nrpnCount: 4 });
+    expect(host.querySelector('[data-counter="rx"]')?.textContent).toBe('291');
+    disp.destroy();
   });
 });
