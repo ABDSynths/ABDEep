@@ -7,7 +7,7 @@
 (function() {
     const template = `
         <header id="top-bar">
-            <div class="menu-nav" role="menubar" aria-label="Main Menu">
+            <div class="menu-nav" role="menubar" aria-label="Main Menu" hidden style="display:none">
                 <div class="menu-item" tabindex="0" role="menuitem" aria-haspopup="true" aria-expanded="false">
                     File
                     <ul class="dropdown" role="menu">
@@ -55,16 +55,6 @@
                 <div class="menu-item" tabindex="0" role="menuitem" aria-haspopup="true" aria-expanded="false">
                     View
                     <ul class="dropdown" role="menu">
-                        <li class="text-faint" role="presentation" style="font-size:var(--text-sm);cursor:default;padding:4px 16px;text-transform:uppercase">Theme</li>
-                        <li id="menu-theme-default" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-default);margin-right:8px;vertical-align:middle"></span>Default</li>
-                        <li id="menu-theme-red" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-red);margin-right:8px;vertical-align:middle"></span>Fuego</li>
-                        <li id="menu-theme-blue" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-blue);margin-right:8px;vertical-align:middle"></span>Océano</li>
-                        <li id="menu-theme-green" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-green);margin-right:8px;vertical-align:middle"></span>Neón</li>
-                        <li id="menu-theme-midnight" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-midnight);margin-right:8px;vertical-align:middle"></span>Midnight</li>
-                        <li id="menu-theme-dark-v2" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-dark-v2);margin-right:8px;vertical-align:middle"></span>Dark V2</li>
-                        <li id="menu-theme-light" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-light);margin-right:8px;vertical-align:middle"></span>Snow</li>
-                        <li id="menu-theme-juno" role="menuitem" tabindex="-1" class="theme-option"><span class="theme-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--theme-swatch-juno);margin-right:8px;vertical-align:middle"></span>Juno-106</li>
-                        <li class="divider" role="separator"></li>
                         <li id="menu-debug-unison" role="menuitem" tabindex="-1">Debug: Unison Stacking...</li>
                         <li class="divider" role="separator"></li>
                         <li id="menu-calibration-lab" role="menuitem" tabindex="-1">Calibration Lab Diagnostics...</li>
@@ -88,7 +78,7 @@
                 </div>
             </div>
 
-            <div id="app-title-mini" style="font-weight:bold;margin-right:8px">ABD EEP CONTROLLER</div>
+            <div id="app-title-mini" hidden style="display:none;font-weight:bold;margin-right:8px">ABD EEP CONTROLLER</div>
 
             <!-- Selector de Modo de Operación en Barra Superior -->
             <select id="app-operating-mode-select" aria-label="Operation Mode" class="topbar-mode-select" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--accent-blue);font-family:'Share Tech Mono',monospace;font-size:10px;padding:2px 8px;border-radius:var(--radius-xs);margin:0 6px;cursor:pointer;outline:none" data-ctrl-tooltip="Select Operation Mode">

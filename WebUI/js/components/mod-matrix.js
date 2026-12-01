@@ -12,7 +12,7 @@
                     <div class="close-btn" id="modmatrix-close-btn" role="button" tabindex="0" aria-label="Close Modulation Matrix" data-ctrl-tooltip="Close Modulation Matrix modal">&times;</div>
                 </div>
                 <div class="modal-body" style="display:block;overflow-y:auto">
-                    <div class="modmatrix-controls-row flex-row justify-between items-center" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
+                    <div class="modmatrix-controls-row flex-row justify-between items-center" hidden style="display:none;margin-bottom:8px;gap:8px;flex-wrap:wrap">
                         <div class="modmatrix-view-toggle" style="display:flex;gap:4px">
                             <button class="modmatrix-toggle-btn active" data-view="list" style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:4px 8px;font-size:var(--text-xs);color:var(--text-secondary);cursor:pointer;font-family:'Share Tech Mono',monospace">List View</button>
                             <button class="modmatrix-toggle-btn" data-view="graph" style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius);padding:4px 8px;font-size:var(--text-xs);color:var(--text-secondary);cursor:pointer;font-family:'Share Tech Mono',monospace">Graph View</button>
@@ -28,13 +28,13 @@
                          <button class="btn btn-xs" id="mod-compact-btn" style="font-size:var(--text-2xs);padding:3px 8px;margin-left:auto" data-ctrl-tooltip="Clean and compact active modulations to the top"><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="6" y1="12" x2="10" y2="12"/></svg> Compact</button>
                     </div>
  
-                    <div id="mod-block-banner" style="font-size:var(--text-xs);font-family:'Share Tech Mono',monospace;color:var(--accent-blue);margin-bottom:10px;padding:4px 10px;background:color-mix(in srgb,var(--accent-blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent-blue) 35%,transparent);border-radius:var(--radius-xs);display:flex;justify-content:space-between;align-items:center">
+                    <div id="mod-block-banner" hidden style="display:none;font-size:var(--text-xs);font-family:'Share Tech Mono',monospace;color:var(--accent-blue);margin-bottom:10px;padding:4px 10px;background:color-mix(in srgb,var(--accent-blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent-blue) 35%,transparent);border-radius:var(--radius-xs);justify-content:space-between;align-items:center">
                         <span><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="8,1.5 14.5,8 8,14.5 1.5,8"/></svg> <strong>BLOCK 1</strong> (SLOTS 1 TO 8)</span>
                         <span style="color:var(--text-faint);font-size:9px">ABYSSMIND PRO MATRIX</span>
                     </div>
 
-                    <div class="modmatrix-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:15px"></div>
-                    <canvas class="modmatrix-canvas" style="display:none;width:100%;height:320px;border:1px solid var(--border-dim);border-radius:var(--radius-sm);background:var(--bg-deepest)"></canvas>
+                    <div class="modmatrix-grid" hidden style="display:none;grid-template-columns:1fr 1fr;gap:15px"></div>
+                    <canvas class="modmatrix-canvas" hidden style="display:none;width:100%;height:320px;border:1px solid var(--border-dim);border-radius:var(--radius-sm);background:var(--bg-deepest)"></canvas>
                 </div>
             </div>
         </div>

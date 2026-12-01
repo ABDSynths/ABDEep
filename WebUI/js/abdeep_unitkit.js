@@ -4,6 +4,8 @@
  */
 
 import {
+  HardwareButtonToggle,
+  HardwareFader,
   UnitBindingScope,
   createKitCard,
   mountKitFader,
@@ -16,9 +18,14 @@ export const ABDEEP_THEME_PAIR = Object.freeze({ dark: 'deepmind', light: 'deepm
 
 registerUnitOverride(ABDEEP_UNIT_ID, {
   skin: 'vector',
-  showKnobValue: true,
+  showKnobValue: false,
+  showFaderValue: false,
   expandMode: 'drawer',
   instanceLayout: 'switcher',
+  components: {
+    slider: HardwareFader,
+    hwSwitch: HardwareButtonToggle,
+  },
   controlMap: {
     continuous: 'fader',
     boolean: 'hw-switch',
@@ -27,7 +34,7 @@ registerUnitOverride(ABDEEP_UNIT_ID, {
     select: 'select',
     discrete: 'select',
   },
-  faderSizes: { sm: 88, md: 120, lg: 156 },
+  faderSizes: { sm: 88, md: 125, lg: 156 },
 });
 
 export function createAbdeepBridge(bridgeOverride = null) {
@@ -37,7 +44,7 @@ export function createAbdeepBridge(bridgeOverride = null) {
   return {
     setParam(key, val) {
       const b = resolve();
-      if (b && typeof b.setParameter === 'function') b.setParameter(key, val);
+      if (b && typeof b.setParameter === 'function') { b.setParameter(key, val); }
     },
     beginGesture() {},
     endGesture() {},

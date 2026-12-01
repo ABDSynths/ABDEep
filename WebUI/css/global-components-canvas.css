@@ -65,7 +65,7 @@ canvas.seq-steps-canvas {
     --pb-accent: var(--text-faint);
     background: color-mix(in srgb, var(--pb-accent) 20%, transparent);
     border-color: var(--pb-accent);
-    box-shadow: 0 2px 4px var(--shadow-soft);
+    box-shadow: none;
     color: var(--pb-accent);
     transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
 }
@@ -90,7 +90,7 @@ canvas.seq-steps-canvas {
 .panel-btn.is-inactive {
     background: color-mix(in srgb, var(--pb-accent) 20%, transparent);
     border-color: var(--pb-accent);
-    box-shadow: 0 2px 4px var(--shadow-soft);
+    box-shadow: none;
     color: var(--pb-accent);
 }
 

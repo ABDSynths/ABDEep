@@ -6,10 +6,10 @@
  */
 
 import {
-  bindDisplayBusToLcd,
   createDisplayStateBus,
   mountKitTrafficCounters,
   mountKitVoiceLeds,
+  mountUniversalLcd,
 } from '@abdsynths/shared/components/unit-kit';
 
 export function readAbdeepLcdTimeoutMs() {
@@ -29,12 +29,12 @@ export function createAbdeepDisplayHost(lcdEl, options = {}) {
     idleTitle: options.idleTitle || 'INITIAL PATCH',
     timeoutMs: options.timeoutMs !== undefined ? options.timeoutMs : readAbdeepLcdTimeoutMs(),
   });
-  const unbind = lcdEl ? bindDisplayBusToLcd(bus, lcdEl, { variant: 'oled' }) : () => {};
+  const lcd = lcdEl ? mountUniversalLcd(lcdEl, { variant: 'oled', inPlace: true, bus }) : null;
   return {
     bus,
-    unbind,
+    lcd,
     destroy() {
-      unbind();
+      lcd?.destroy();
       bus.destroy();
     },
   };

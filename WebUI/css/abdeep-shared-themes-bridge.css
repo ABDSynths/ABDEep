@@ -1,0 +1,118 @@
+/* ABDEep -- css/abdeep-shared-themes-bridge.css
+ * Canonical SynthNavBar framing inside #top-bar and semantic token mapping for ABDShared Dark/Light themes.
+ * Preserves deepmind-dark default colors.css 100% untouched. Strictly < 130 lines, 0 #hex/rgb/rgba.
+ */
+
+#top-bar:has(.abd-synth-navbar) {
+  padding: 0;
+  border-bottom-width: 1px;
+}
+
+#top-bar .abdeep-shared-navbar-host {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#top-bar .abd-synth-navbar {
+  height: var(--topbar-h, 32px);
+  width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#top-bar .abd-synth-navbar .nav-left {
+  gap: 6px;
+}
+
+#top-bar .abd-synth-navbar .nav-brand {
+  margin-right: 4px;
+}
+
+#top-bar .abd-synth-navbar .brand-title {
+  font-size: var(--text-md, 11px);
+  color: var(--brand-accent, var(--color-accent));
+  letter-spacing: 0.7px;
+}
+
+#top-bar .abd-synth-navbar .nav-menu-trigger {
+  font-size: var(--text-base, 11px);
+  font-weight: 700;
+  color: var(--text-secondary, var(--color-text-main));
+  padding: 3px 8px;
+}
+
+#top-bar .abd-synth-navbar .nav-menu-trigger:hover,
+#top-bar .abd-synth-navbar .nav-menu-trigger.active {
+  color: var(--brand-accent, var(--color-accent));
+  background: var(--color-accent-dim, var(--surface-glass));
+}
+
+.abdeep-nav-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.abd-nav-theme-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated, var(--color-panel-surface));
+  color: var(--text-secondary, var(--color-text-main));
+  border: 1px solid var(--border, var(--color-panel-border));
+  border-radius: var(--radius-xs, 3px);
+  cursor: pointer;
+}
+
+.abd-nav-theme-btn:hover {
+  border-color: var(--brand-accent, var(--color-accent));
+  color: var(--brand-accent, var(--color-accent));
+}
+
+:root[data-theme]:not([data-theme="deepmind-dark"]),
+body[data-theme]:not([data-theme="deepmind-dark"]) {
+  --bg-deepest: var(--color-bg-base);
+  --bg-surface: var(--color-panel-bg);
+  --bg-elevated: var(--color-panel-surface);
+  --bg-header: var(--color-panel-surface-elevated, var(--color-panel-surface));
+  --bg-hover: var(--color-panel-surface-elevated, var(--color-panel-surface));
+  --bg-synth: var(--color-bg-base);
+  --border-dim: var(--color-panel-border-dim, var(--color-panel-border));
+  --border: var(--color-panel-border);
+  --border-strong: var(--color-panel-border-strong, var(--color-panel-border));
+  --text-primary: var(--color-text-main);
+  --text-secondary: var(--color-text-muted);
+  --text-dim: var(--color-text-dim);
+  --text-faint: var(--color-text-dim);
+  --text-labels: var(--color-text-muted);
+  --accent-primary: var(--color-accent);
+  --brand-accent: var(--color-accent);
+  --accent-blue: var(--color-info, var(--color-accent));
+  --accent-green: var(--color-success, var(--color-accent));
+  --accent-red: var(--color-danger, var(--color-accent));
+  --color-cyan-bright: var(--color-info, var(--color-accent));
+  --color-gold: var(--color-warning, var(--color-accent));
+  --module-bg: var(--color-panel-bg);
+  --module-border: var(--color-panel-border);
+  --module-header-text: var(--color-accent);
+  --module-header-border: var(--color-panel-border);
+  --fx-knob-bg: var(--color-panel-surface);
+  --fx-knob-border: var(--color-panel-border-strong, var(--color-panel-border));
+  --knob-pointer-color: var(--color-text-main);
+  --backdrop-overlay: var(--color-bg-base);
+  --backdrop-strong: var(--color-bg-base);
+}
+
+[data-theme$="-light"] {
+  --text-on-accent: var(--color-panel-surface);
+  --surface-subtle: color-mix(in srgb, var(--color-text-main) 5%, transparent);
+  --surface-glass: color-mix(in srgb, var(--color-text-main) 9%, transparent);
+  --border-subtle: color-mix(in srgb, var(--color-text-main) 14%, transparent);
+}

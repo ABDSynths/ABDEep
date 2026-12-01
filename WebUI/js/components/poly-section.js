@@ -5,17 +5,7 @@
  * @complexity Low
  */
 (function() {
-    const template = `
-        <div class="module" id="poly-section" style="flex:1.2">
-            <div class="module-header flex-row justify-between items-center">
-                <span>Poly</span>
-                <button class="btn btn-xs btn-outline edit-panel-btn" data-accent="orange" id="poly-edit-btn" data-ctrl-tooltip="Open Polyphony / Unison detail editor">Edit</button>
-            </div>
-            <div class="controls-row">
-                <div class="ctrl-unit" data-param="unison_detune"><span class="label">Detune</span><div class="v-slider"><div class="track"></div><div class="handle"></div></div></div>
-            </div>
-        </div>
-    `;
+    const template = '<div class="module" id="poly-section" style="flex:1.2"></div>';
 
     class PolySection extends HTMLElement {
         connectedCallback() {

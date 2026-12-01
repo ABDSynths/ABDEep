@@ -6,8 +6,8 @@
 (function() {
     const template = `
         <!-- BANK MANAGER MODAL -->
-        <div class="modal-backdrop" id="browser-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-backdrop);background:var(--backdrop-strong)">
-            <div class="modal" role="dialog" aria-modal="true" aria-label="Bank and Preset Manager" style="width:1024px;height:680px">
+        <div class="modal-backdrop" id="browser-modal-backdrop" style="display:none;position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-modal-backdrop);background:var(--backdrop-strong)">
+            <div class="modal" role="dialog" aria-modal="true" aria-label="Bank and Preset Manager" style="width:1024px;height:680px;max-width:calc(100% - 24px);max-height:calc(100% - 24px)">
                 <div class="modal-header">
                     <h2>Bank & Preset Manager (Dual Container)</h2>
                     <div class="close-btn" id="browser-close-btn" role="button" tabindex="0" aria-label="Close Bank Manager">&times;</div>
@@ -113,7 +113,7 @@
             </div>
         </div>
         <!-- PASTE SYSEX EDITOR MODAL -->
-        <div class="modal-backdrop" id="paste-sysex-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-strong)">
+        <div class="modal-backdrop" id="paste-sysex-modal-backdrop" style="display:none;position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-modal-nested);background:var(--backdrop-strong)">
             <div class="modal" data-accent="teal" role="dialog" aria-modal="true" aria-label="Paste or Edit SysEx Data" style="width:640px;height:460px;display:flex;flex-direction:column">
                 <div class="modal-header">
                     <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="3" width="8" height="11" rx="1"/><path d="M6 3V2h4v1"/></svg> Paste / Edit SysEx Data</h2>
@@ -140,7 +140,7 @@
         </div>
 
         <!-- RENAME PRESET MODAL -->
-        <div class="modal-backdrop" id="rename-patch-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
+        <div class="modal-backdrop" id="rename-patch-modal-backdrop" style="display:none;position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
             <div class="modal" data-accent="orange" role="dialog" aria-modal="true" aria-label="Rename Preset" style="width:420px;height:auto;display:flex;flex-direction:column">
                 <div class="modal-header">
                     <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2-8 8H3.5v-2z"/></svg> Rename Preset</h2>
@@ -158,7 +158,7 @@
         </div>
 
         <!-- CATEGORY PICKER MODAL -->
-        <div class="modal-backdrop" id="category-picker-modal-backdrop" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
+        <div class="modal-backdrop" id="category-picker-modal-backdrop" style="display:none;position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-modal-nested);background:var(--backdrop-overlay)">
             <div class="modal" data-accent="blue" role="dialog" aria-modal="true" aria-label="Select Category" style="width:380px;height:auto;display:flex;flex-direction:column">
                 <div class="modal-header">
                     <h2><svg class="ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 8.5V3h5.5l6.5 6.5-5.5 5.5z"/><circle cx="5.2" cy="5.8" r="0.9" fill="currentColor"/></svg> Select Category</h2>

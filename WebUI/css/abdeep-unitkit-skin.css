@@ -1,0 +1,197 @@
+/* ABDEep — css/abdeep-unitkit-skin.css
+ * Maps UnitKit v2 declarative cards inside ABDEep .module wrappers to match DM12 hardware look.
+ * Strictly < 198 lines. 0 hardcoded #hex/rgb/rgba colors.
+ */
+
+.abdeep-unitkit-module .abd-kit-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  gap: 6px;
+}
+
+.abdeep-unitkit-module .abd-kit-card-head.module-header {
+  padding: var(--module-header-padding, 0 0 4px 0);
+  margin-bottom: 6px;
+  border-bottom: 1.5px solid var(--module-header-border, var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.abdeep-unitkit-module .abd-kit-card-title {
+  font-size: var(--text-md, 13px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--module-header-text, var(--brand-accent));
+}
+
+.abdeep-unitkit-module .abd-kit-controls {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.abdeep-unitkit-module .abd-kit-cell--switch,
+.abdeep-unitkit-module .abd-kit-cell--hwSwitch {
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.abdeep-unitkit-module .abd-hw-toggle-btn {
+  width: 100%;
+  background: var(--bg-hover, var(--color-panel-surface));
+  border: 1px solid var(--border-dim, var(--color-panel-border));
+  color: var(--text-labels, var(--color-text-muted));
+  font-family: var(--font-ui, sans-serif);
+  font-size: var(--text-xs, 11px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 5px 8px;
+  border-radius: 3px;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.abdeep-unitkit-module .abd-hw-toggle-btn.is-active,
+.abdeep-unitkit-module .abd-hw-toggle-btn.active {
+  background: color-mix(in srgb, var(--accent-primary, var(--color-accent)) 15%, transparent);
+  border-color: var(--brand-accent, var(--color-accent));
+  color: var(--brand-accent, var(--color-accent));
+}
+
+.abdeep-unitkit-module .abd-hw-toggle-btn.vca-mode-btn.is-active,
+.abdeep-unitkit-module .abd-hw-toggle-btn.vca-mode-btn.active {
+  background: color-mix(in srgb, var(--accent-teal, var(--accent-primary)) 15%, transparent);
+  border-color: var(--accent-teal, var(--accent-primary));
+  color: var(--accent-teal, var(--accent-primary));
+}
+
+.abdeep-unitkit-module .abd-kit-cell--fader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+  padding-bottom: 5px;
+  gap: 8px;
+}
+
+.abdeep-unitkit-module .abd-kit-label {
+  font-size: var(--text-xs, 11px);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-labels, var(--color-text-muted));
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+.abdeep-unitkit-module .abd-kit-fader-host .v-slider {
+  width: 32px;
+  height: var(--slider-height, 125px);
+}
+
+.abdeep-unitkit-module .abd-kit-val {
+  display: none;
+}
+
+.abdeep-unitkit-module.is-fader-row .abd-kit-controls,
+.abdeep-unitkit-module.is-inst-fader-row .abd-kit-inst-pane:not([hidden]) {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 4px;
+  padding-bottom: 2px;
+  width: 100%;
+}
+
+.abdeep-unitkit-module.is-fader-row .abd-kit-cell--fader,
+.abdeep-unitkit-module.is-inst-fader-row .abd-kit-inst-pane .abd-kit-cell--fader {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.abdeep-unitkit-module .edit-panel-btn.is-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  min-width: 24px;
+  min-height: 20px;
+}
+
+.abdeep-unitkit-module .edit-panel-btn.is-icon-btn svg {
+  display: block;
+  pointer-events: none;
+}
+
+.abdeep-unitkit-module .edit-panel-btn.is-icon-btn.is-active {
+  border-color: var(--brand-accent, var(--color-accent));
+  color: var(--brand-accent, var(--color-accent));
+  background: color-mix(in srgb, var(--accent-primary, var(--color-accent)) 14%, transparent);
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-group[hidden] {
+  display: none;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-choice-row {
+  margin-bottom: 8px;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-choice-row .abd-kit-cell--wide {
+  width: 100%;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-switch-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-switch-row .abd-kit-cell--hwSwitch {
+  width: 60%;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-toggle-row .abd-kit-cell--hwSwitch {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  margin-bottom: 0;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-fader-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 0 8px;
+  width: 100%;
+}
+
+.abdeep-sidepanel-unitkit .abdeep-sidepanel-fader-row .abd-kit-cell--fader {
+  margin-top: 0;
+}

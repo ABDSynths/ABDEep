@@ -5,12 +5,12 @@
  */
 import { createKeyboard } from '@abdsynths/midi-keyb';
 import '@abdsynths/midi-keyb/keyboard.css';
+import '@abdsynths/shared/styles/components/wheels.css';
 import {
     bridge,
     hostVelocityCurve,
     readPressureState,
     syncOctaveShift,
-    setupWheel,
 } from './keyboard_helpers.js';
 
 let keyboardInstance = null;
@@ -22,6 +22,12 @@ function initKeyboardAndWheels() {
 
     keyboardInstance = createKeyboard({
         containerId: 'piano-keyboard',
+        wheelPitchId: 'pitch-wheel-container',
+        wheelModId: 'mod-wheel-container',
+        octUpId: 'oct-up',
+        octDownId: 'oct-down',
+        ledUpId: 'led-up',
+        ledDownId: 'led-down',
         onNoteOn: (note, velocity) => {
             const b = bridge();
             if (!b) { return; }
@@ -73,6 +79,27 @@ function initKeyboardAndWheels() {
             }
         },
         onOctaveChange: () => { syncOctaveShift(keyboardInstance); },
+        onPitchBend: (norm) => {
+            const b = bridge();
+            if (!b) { return; }
+            const clamped = Math.max(-1, Math.min(1, norm));
+            if (b.parameterCache) { b.parameterCache.pitch_bend = (clamped + 1) * 0.5; }
+            if (b.midiOutput && typeof b.midiOutput.send === 'function') {
+                const statusByte = 0xE0 | ((b.midiChannel || 1) - 1);
+                const bend14 = Math.max(0, Math.min(16383, Math.round((clamped + 1) * 8191.5)));
+                b.midiOutput.send([statusByte, bend14 & 0x7F, (bend14 >> 7) & 0x7F]);
+            }
+        },
+        onModWheel: (norm) => {
+            const b = bridge();
+            if (!b) { return; }
+            const clamped = Math.max(0, Math.min(1, norm));
+            if (b.parameterCache) { b.parameterCache.mod_wheel = clamped; }
+            if (b.midiOutput && typeof b.midiOutput.send === 'function') {
+                const statusByte = 0xB0 | ((b.midiChannel || 1) - 1);
+                b.midiOutput.send([statusByte, 1, Math.round(clamped * 127)]);
+            }
+        },
         config: {
             numOctaves: 3,            // Presenta 3 octavas (1 octava menos, 37 teclas)
             startNote: 48,            // C3
@@ -87,6 +114,7 @@ function initKeyboardAndWheels() {
             enableQwerty: true,
             enableTouch: true,
             enableResizeObserver: true,
+            enableWheels: true,
             enableChordMemory: false,
             enableAftertouch: false,
             getLedColor: () => (typeof window._resolveKeyLedColor === 'function'
@@ -98,25 +126,7 @@ function initKeyboardAndWheels() {
 
     window.__kbd = keyboardInstance;
     window.__abdKeyboard = keyboardInstance;
-
-    const octUpBtn = document.getElementById('oct-up-btn');
-    const octDownBtn = document.getElementById('oct-down-btn');
-    if (octUpBtn) {
-        octUpBtn.addEventListener('click', () => {
-            keyboardInstance.setOctave(keyboardInstance.getOctave() + 1);
-            syncOctaveShift(keyboardInstance);
-        });
-    }
-    if (octDownBtn) {
-        octDownBtn.addEventListener('click', () => {
-            keyboardInstance.setOctave(keyboardInstance.getOctave() - 1);
-            syncOctaveShift(keyboardInstance);
-        });
-    }
     syncOctaveShift(keyboardInstance);
-
-    setupWheel('wheel-pitch', true);
-    setupWheel('wheel-mod', false);
 }
 
 window.initKeyboardAndWheels = initKeyboardAndWheels;

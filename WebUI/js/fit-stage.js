@@ -25,6 +25,7 @@ import '@abdsynths/shared/styles/components/fx-picker.css';
 import '@abdsynths/shared/styles/components/cover-popup.css';
 
 import './abdeep_unitkit.js';
+import './abdeep_live_navbar_bridge.js';
 import './abdeep_abyssmind_host.js';
 import './live_sysex_inspector.js';
 import './oscilloscope_modal.js';
