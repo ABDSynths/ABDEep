@@ -39,6 +39,18 @@ describe('T5.5 Wave 2: ABDEep live Arp, Seq & Chord bridges', () => {
 
     api.arp.el.querySelector('[data-act="keySync"]').click();
     expect(bridge.setParameter).toHaveBeenCalledWith('arp_key_sync', 1);
+
+    const rateSel = api.arp.el.querySelector('[data-act="rate"]');
+    rateSel.value = '1/8';
+    rateSel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(bridge.setParameter).toHaveBeenCalledWith('arp_clock_divider', 0.5);
+
+    const classic = initAbdeepLiveArp({ bridge, appMode: 'standard' });
+    cleanups.push(classic);
+    expect(classic.arp.el.querySelectorAll('[data-act="arp-step"]')).toHaveLength(0);
+    expect(classic.arp.el.querySelectorAll('[data-act="motif"]')).toHaveLength(11);
+    expect(classic.arp.el.querySelectorAll('[data-act="latch"]')).toHaveLength(2);
+    expect(classic.arp.el.querySelector('[data-act="pattern"]')).not.toBeNull();
   });
 
   it('connects <seq-modal> to shared ControlSequencerModal (32 bipolar steps DOM/Canvas)', () => {

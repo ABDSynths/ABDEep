@@ -123,6 +123,7 @@ export function initAbdeepLiveNavBar(headerOverride = null) {
   activeNavBar = createSynthNavBar({
     container: host,
     brand: { title: 'ABDEEP', subtitle: 'DM12' },
+    brandPosition: 'right',
     menus: buildAbdeepNavMenus(),
     aboutDialog: false,
     enableGlobalShortcuts: false,

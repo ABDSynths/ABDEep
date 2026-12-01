@@ -11,6 +11,18 @@ window.initEditPersistence = function() {
         }
     }
 
+    function _captureExtendedParams(patch) {
+        const b = getBridge();
+        if (!patch || !b) { return; }
+        if (b.parameterCache && typeof b.parameterCache === 'object') {
+            patch.params = { ...b.parameterCache };
+        }
+        const opMode = typeof b.getMode === 'function' ? b.getMode() : null;
+        patch.model = (window.ModelCapabilities && opMode)
+            ? window.ModelCapabilities.resolveModel(opMode)
+            : (window.appMode === 'standard' ? 'dm12_hardware' : 'abyssmind_pro');
+    }
+
     const menuSave = document.getElementById('menu-save');
     if (menuSave) {
         menuSave.addEventListener('click', () => {
@@ -33,6 +45,7 @@ window.initEditPersistence = function() {
                 if (typeof window.updateUnpackedBytesFromCache === 'function') {
                     window.updateUnpackedBytesFromCache(patch.unpackedBytes);
                 }
+                _captureExtendedParams(patch);
                 _writePatchNameBytes(patch);
                 if (typeof updateSysExMonitor === 'function') { updateSysExMonitor(patch.unpackedBytes); }
                 if (typeof window._saveUserBanksToStorage === 'function') { window._saveUserBanksToStorage(); }
@@ -151,6 +164,7 @@ window.initEditPersistence = function() {
             targetPatch.name = newName;
             _writePatchNameBytes(targetPatch);
             if (typeof window.updateUnpackedBytesFromCache === 'function') { window.updateUnpackedBytesFromCache(targetPatch.unpackedBytes); }
+            _captureExtendedParams(targetPatch);
             if (typeof updateSysExMonitor === 'function') { updateSysExMonitor(targetPatch.unpackedBytes); }
 
             window.currentActiveBank = saveAsSelectedBank;
