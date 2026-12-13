@@ -1,0 +1,164 @@
+/* global rawPatchByteToNormalized */
+// eslint-disable-next-line no-var
+var Logger = globalThis.Logger || console;
+
+/**
+ * @purpose triggerMidiDump: aplica un parche SysEx al motor DSP y al bridge.
+ * Extraído de browser_mapper.js (B9b).
+ */
+
+export function triggerMidiDump(patch) {
+    if (!patch || !patch.unpackedBytes) {
+        Logger.warn('[triggerMidiDump] Invalid patch or missing unpackedBytes');
+        return;
+    }
+
+    if (window._exitCompareMode && typeof window._exitCompareMode === 'function') {
+        window._exitCompareMode();
+    }
+    Logger.log('[triggerMidiDump] Loading preset:', patch.name);
+
+    window.currentActivePatchName = patch.name;
+    if (getBridge()) {
+        getBridge().parameterCache['patch_name'] = patch.name;
+        if (typeof getBridge()._resetNrpnCache === 'function') {
+            getBridge()._resetNrpnCache();
+        } else {
+            getBridge()._lastNrpnMsb = null;
+            getBridge()._lastNrpnLsb = null;
+            getBridge()._lastNrpnValue = null;
+            getBridge()._lastNrpnByte = null;
+            getBridge()._nrpnInMsb = null;
+            getBridge()._nrpnInLsb = null;
+            getBridge()._nrpnInDataMsb = 0;
+            getBridge()._nrpnInTimestamp = 0;
+        }
+    }
+
+    const lcdText = document.getElementById('lcd-text');
+    if (lcdText) { lcdText.innerText = patch.name.toUpperCase(); }
+
+    if (getBridge() && getBridge().midiOutput) {
+        try {
+            const packedPayload = window.pack8to7(patch.unpackedBytes);
+            const sysexMessage = new Uint8Array(291);
+            sysexMessage[0] = 0xF0;
+            sysexMessage[1] = 0x00;
+            sysexMessage[2] = 0x20;
+            sysexMessage[3] = 0x32;
+            sysexMessage[4] = 0x20;
+            sysexMessage[5] = 0x7F;
+            sysexMessage[6] = 0x02;
+            sysexMessage[7] = 0x07;
+            sysexMessage.set(packedPayload, 8);
+            sysexMessage[290] = 0xF7;
+            getBridge().midiOutput.send(sysexMessage);
+        } catch (e) {
+            Logger.warn('[triggerMidiDump] Error sending MIDI SysEx to HW:', e);
+        }
+    }
+
+    const b = patch.unpackedBytes;
+    const mappings = {};
+    if (window.BRIDGE_PARAM_MAPS) {
+        for (const [paramId, byteOffset] of Object.entries(window.BRIDGE_PARAM_MAPS.PARAM_TO_BYTE_OFFSET)) {
+            if (byteOffset < 300) {
+                mappings[paramId] = rawPatchByteToNormalized(b, byteOffset);
+            }
+        }
+    }
+
+    mappings['chord_enable'] = 0.0;
+    mappings['poly_chord_enable'] = 0.0;
+    mappings['chord_key'] = 0.0;
+    mappings['chord_type'] = 0.0;
+
+    const patchParams = patch.params || patch.parameterState || {};
+    for (let slot = 9; slot <= 32; slot++) {
+        const srcVal = patchParams[`mod_matrix_slot${slot}_src`] !== undefined ? patchParams[`mod_matrix_slot${slot}_src`] : 0.0;
+        const destVal = patchParams[`mod_matrix_slot${slot}_dest`] !== undefined ? patchParams[`mod_matrix_slot${slot}_dest`] : 0.0;
+        const depthVal = patchParams[`mod_matrix_slot${slot}_depth`] !== undefined ? patchParams[`mod_matrix_slot${slot}_depth`] : 0.5;
+
+        mappings[`mod_matrix_slot${slot}_src`] = srcVal;
+        mappings[`mod_matrix_slot${slot}_dest`] = destVal;
+        mappings[`mod_matrix_slot${slot}_depth`] = depthVal;
+    }
+
+    const paramEntries = Object.entries(mappings);
+    paramEntries.forEach(([paramId, rawVal]) => {
+        try {
+            const val = Math.max(0, Math.min(1, rawVal));
+            if (getBridge()) {
+                getBridge().parameterCache[paramId] = val;
+            }
+            if (window.wasmBridge && typeof window.wasmBridge.setParameter === 'function') {
+                window.wasmBridge.setParameter(paramId, val);
+            }
+        } catch (e) {
+            Logger.warn('[triggerMidiDump] Error updating cache for', paramId, e);
+        }
+    });
+
+    window._isApplyingPresetDump = true;
+    if (getBridge()) {
+        paramEntries.forEach(([paramId, rawVal]) => {
+            const val = Math.max(0, Math.min(1, rawVal));
+            if (getBridge().isJuce) {
+                try {
+                    getBridge().setParameter(paramId, val, true);
+                } catch (e) { /* ignore */ }
+            }
+            if (!getBridge().isJuce) {
+                getBridge().onParameterChangedCallbacks.forEach(cb => {
+                    try { cb(paramId, val); } catch (e) { /* ignore */ }
+                });
+            }
+        });
+    }
+
+    try {
+        const savedVcaMode = localStorage.getItem('abd-eep-vca-mode');
+        if (savedVcaMode && getBridge()) {
+            const vcaVal = savedVcaMode === 'ballsy' ? 1.0 : 0.0;
+            getBridge().parameterCache['vca_mode'] = vcaVal;
+            if (getBridge().isJuce) {
+                getBridge().setParameter('vca_mode', vcaVal, true);
+            }
+        }
+    } catch (e) { /* ignore */ }
+
+    if (getBridge()) {
+        getBridge().parameterCache['patch_dirty'] = 0;
+        if (getBridge().isJuce && window.juce && typeof window.juce.setParameter === 'function') {
+            window.juce.setParameter('patch_dirty', 0);
+        }
+    }
+
+    window._isApplyingPresetDump = false;
+    window._lastUnpackedBytes = patch.unpackedBytes;
+    window._liveUnpackedBytes = patch.unpackedBytes ? new Uint8Array(patch.unpackedBytes) : null;
+    window._lastPresetName = patch.name;
+
+    try {
+        if (typeof window.updateLfoSlidersFromCurrentPreset === 'function') { window.updateLfoSlidersFromCurrentPreset(); }
+        if (typeof window.updateEnvSlidersFromCurrentPreset === 'function') { window.updateEnvSlidersFromCurrentPreset(); }
+        if (typeof window.updateOscSlidersFromCurrentPreset === 'function') { window.updateOscSlidersFromCurrentPreset(); }
+        if (typeof updateSysExMonitor === 'function') { updateSysExMonitor(patch.unpackedBytes); }
+        if (getBridge() && getBridge().isJuce && window.juce && typeof window.juce.setPresetName === 'function') {
+            try { window.juce.setPresetName(patch.name || 'Init Program'); } catch (e) { /* ignore */ }
+        }
+        if (typeof window.syncDetailPanelControls === 'function') { window.syncDetailPanelControls(); }
+        if (typeof window.syncFxModalUI === 'function') { window.syncFxModalUI(); }
+        if (typeof window.syncModMatrixUIFromState === 'function') { window.syncModMatrixUIFromState(); }
+        if (typeof window.syncArpModalUI === 'function') { window.syncArpModalUI(); }
+        if (typeof window.syncSeqModalUI === 'function') { window.syncSeqModalUI(); }
+        if (typeof window.bindAllPanelControls === 'function') { window.bindAllPanelControls(); }
+    } catch (e) {
+        Logger.warn('[triggerMidiDump] Error updating sliders', e);
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.triggerMidiDump = triggerMidiDump;
+}
+
