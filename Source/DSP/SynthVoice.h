@@ -39,55 +39,19 @@ class SynthVoice
     void startNote(int midiNoteNumber, float velocity, float voiceIndexNormalized);
     void stopNote(bool force = false);
 
-    bool isActive() const
-    {
-        return env1VCA.isActive();
-    }
-    int getMidiNote() const
-    {
-        return currentMidiNote;
-    }
-    int getRootNote() const
-    {
-        return rootNoteTriggered;
-    }
-    void setRootNote(int note)
-    {
-        rootNoteTriggered = note;
-    }
-    bool isReleasing() const
-    {
-        return env1VCA.getCurrentStage() == Envelope::Stage::kRelease;
-    }
-    float getVcaEnvelopeLevel() const
-    {
-        return env1VCA.getCurrentLevel();
-    }
-    float getVelocity() const noexcept
-    {
-        return noteVelocity;
-    }
-    float getVoiceIndexNormalized() const noexcept
-    {
-        return voiceIndex;
-    }
-    float getEnv1Level() const noexcept
-    {
-        return env1VCA.getCurrentLevel();
-    }
-    float getEnv2Level() const noexcept
-    {
-        return env2VCF.getCurrentLevel();
-    }
-    float getEnv3Level() const noexcept
-    {
-        return env3MOD.getCurrentLevel();
-    }
+    bool isActive() const { return env1VCA.isActive(); }
+    int getMidiNote() const { return currentMidiNote; }
+    int getRootNote() const { return rootNoteTriggered; }
+    void setRootNote(int note) { rootNoteTriggered = note; }
+    bool isReleasing() const { return env1VCA.getCurrentStage() == Envelope::Stage::kRelease; }
+    float getVcaEnvelopeLevel() const { return env1VCA.getCurrentLevel(); }
+    float getVelocity() const noexcept { return noteVelocity; }
+    float getVoiceIndexNormalized() const noexcept { return voiceIndex; }
+    float getEnv1Level() const noexcept { return env1VCA.getCurrentLevel(); }
+    float getEnv2Level() const noexcept { return env2VCF.getCurrentLevel(); }
+    float getEnv3Level() const noexcept { return env3MOD.getCurrentLevel(); }
 
-    void setCalibration(const CalibrationSpec *cal)
-    {
-        calibration = cal;
-    }
+    void setCalibration(const CalibrationSpec *cal) { calibration = cal; }
     void setExternalModulation(ModSource source, float value);
 
     // Configurar modo Mono/Spread para LFOs (0=Poly, ~0.004=Mono, 0.008-1.0=Spread)
@@ -146,18 +110,9 @@ class SynthVoice
     void setOsc2Level(float level);
 
     void setDiagnosticToneConfig(int point, float freqHz, float level) noexcept;
-    float getVcfEnvelopeLevel() const noexcept
-    {
-        return env2VCF.getCurrentLevel();
-    }
-    VoiceParams &mutableParams() noexcept
-    {
-        return params;
-    }
-    const VoiceParams &getParams() const noexcept
-    {
-        return params;
-    }
+    float getVcfEnvelopeLevel() const noexcept { return env2VCF.getCurrentLevel(); }
+    VoiceParams &mutableParams() noexcept { return params; }
+    const VoiceParams &getParams() const noexcept { return params; }
     void setEnvelopeParameters(int envIdx, float aSec, float dSec, float s01, float rSec) noexcept;
     void setLfoParameters(int lfoIdx, float rateHz, int shape) noexcept;
 
@@ -261,10 +216,7 @@ class SynthVoice
     std::array<float, static_cast<size_t>(ModDestination::kMaxDestinations)> modDestValues {};
     bool modDestDirty = true;
 
-    [[nodiscard]] inline float getDestMod(ModDestination dest) const noexcept
-    {
-        return modDestValues[static_cast<size_t>(dest)];
-    }
+    [[nodiscard]] inline float getDestMod(ModDestination dest) const noexcept { return modDestValues[static_cast<size_t>(dest)]; }
 
     VoiceParams params;
 

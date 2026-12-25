@@ -37,108 +37,45 @@ class SynthEngine
 
     void prepare(double sampleRate, int samplesPerBlock);
     void updateParameters(const abd::synth::ParamReadContext &ctx);
-    void updateParameters(const FlatParamStore &store)
-    {
-        updateParameters(store.makeReadContext());
-    }
+    void updateParameters(const FlatParamStore &store) { updateParameters(store.makeReadContext()); }
     void processBlock(abd::synth::AudioBlockView buffer, const abd::synth::MidiEvent *midiEvents, int numMidiEvents);
 
-    ModulationMatrix &getModulationMatrix()
-    {
-        return modMatrix;
-    }
-    const ModulationMatrix &getModulationMatrix() const
-    {
-        return modMatrix;
-    }
-    FXEngine &getFXEngine()
-    {
-        return fxEngine;
-    }
-    const FXEngine &getFXEngine() const
-    {
-        return fxEngine;
-    }
-    Arpeggiator &getArpeggiator()
-    {
-        return arpeggiator;
-    }
-    const Arpeggiator &getArpeggiator() const
-    {
-        return arpeggiator;
-    }
-    ControlSequencer &getControlSequencer()
-    {
-        return controlSequencer;
-    }
-    const ControlSequencer &getControlSequencer() const
-    {
-        return controlSequencer;
-    }
+    ModulationMatrix &getModulationMatrix() { return modMatrix; }
+    const ModulationMatrix &getModulationMatrix() const { return modMatrix; }
+    FXEngine &getFXEngine() { return fxEngine; }
+    const FXEngine &getFXEngine() const { return fxEngine; }
+    Arpeggiator &getArpeggiator() { return arpeggiator; }
+    const Arpeggiator &getArpeggiator() const { return arpeggiator; }
+    ControlSequencer &getControlSequencer() { return controlSequencer; }
+    const ControlSequencer &getControlSequencer() const { return controlSequencer; }
 
-    void setArpGateBase(float gate)
-    {
-        arpGateBase = std::clamp(gate, 0.0f, 1.0f);
-    }
-    const abd::synth::BlockBuffer<float> &getControlSeqBuffer() const
-    {
-        return controlSeqBuffer;
-    }
-    const abd::synth::BlockBuffer<uint8_t> &getControlSeqTriggerBuffer() const
-    {
-        return controlSeqTriggerBuffer;
-    }
+    void setArpGateBase(float gate) { arpGateBase = std::clamp(gate, 0.0f, 1.0f); }
+    const abd::synth::BlockBuffer<float> &getControlSeqBuffer() const { return controlSeqBuffer; }
+    const abd::synth::BlockBuffer<uint8_t> &getControlSeqTriggerBuffer() const { return controlSeqTriggerBuffer; }
 
-    void setAnalogOutputFilterEnabled(bool enabled) noexcept
-    {
-        analogOutputFilterEnabled = enabled;
-    }
-    bool isAnalogOutputFilterEnabled() const noexcept
-    {
-        return analogOutputFilterEnabled;
-    }
+    void setAnalogOutputFilterEnabled(bool enabled) noexcept { analogOutputFilterEnabled = enabled; }
+    bool isAnalogOutputFilterEnabled() const noexcept { return analogOutputFilterEnabled; }
     void setAnalogOutputFilterCutoff(double hz) noexcept
     {
         analogOutputCutoffHz = hz;
         analogOutputFilter[0].setCutoff(hz);
         analogOutputFilter[1].setCutoff(hz);
     }
-    double getAnalogOutputFilterCutoff() const noexcept
-    {
-        return analogOutputCutoffHz;
-    }
+    double getAnalogOutputFilterCutoff() const noexcept { return analogOutputCutoffHz; }
 
-    void setAnalogOutputAcFilterEnabled(bool enabled) noexcept
-    {
-        analogOutputAcFilterEnabled = enabled;
-    }
-    bool isAnalogOutputAcFilterEnabled() const noexcept
-    {
-        return analogOutputAcFilterEnabled;
-    }
+    void setAnalogOutputAcFilterEnabled(bool enabled) noexcept { analogOutputAcFilterEnabled = enabled; }
+    bool isAnalogOutputAcFilterEnabled() const noexcept { return analogOutputAcFilterEnabled; }
     void setAnalogOutputAcFilterCutoff(double hz) noexcept
     {
         analogOutputAcCutoffHz = hz;
         analogOutputAcFilter[0].setCutoff(hz);
         analogOutputAcFilter[1].setCutoff(hz);
     }
-    double getAnalogOutputAcFilterCutoff() const noexcept
-    {
-        return analogOutputAcCutoffHz;
-    }
+    double getAnalogOutputAcFilterCutoff() const noexcept { return analogOutputAcCutoffHz; }
 
-    void setGlobalHpfCutoff(float hz)
-    {
-        globalHpfCutoffHz = hz;
-    }
-    void setGlobalHpfBassBoost(bool on)
-    {
-        globalHpfBassBoost = on;
-    }
-    float getGlobalHpfCutoff() const
-    {
-        return globalHpfCutoffHz;
-    }
+    void setGlobalHpfCutoff(float hz) { globalHpfCutoffHz = hz; }
+    void setGlobalHpfBassBoost(bool on) { globalHpfBassBoost = on; }
+    float getGlobalHpfCutoff() const { return globalHpfCutoffHz; }
 
     // Test/diagnostic hooks
     void setVoiceMode(int mode);
@@ -151,29 +88,14 @@ class SynthEngine
     int loadPatchBytes(const std::uint8_t *patch242, FlatParamStore &store);
     void panic();
     void resetMidiControllers();
-    bool isVoiceActive(int voiceIndex) const
-    {
-        return voiceIndex >= 0 && voiceIndex < kNumVoices ? voices[voiceIndex].isActive() : false;
-    }
+    bool isVoiceActive(int voiceIndex) const { return voiceIndex >= 0 && voiceIndex < kNumVoices ? voices[voiceIndex].isActive() : false; }
     EngineDiagnosticSnapshot getDiagnosticSnapshot() const;
 
-    const CalibrationSpec &getCalibration() const
-    {
-        return calibrationBuffers[activeCalibrationIndex.load(std::memory_order_acquire)];
-    }
-    static CalibrationSpec getFactoryDefaults()
-    {
-        return CalibrationSpec::factoryDefaults();
-    }
+    const CalibrationSpec &getCalibration() const { return calibrationBuffers[activeCalibrationIndex.load(std::memory_order_acquire)]; }
+    static CalibrationSpec getFactoryDefaults() { return CalibrationSpec::factoryDefaults(); }
 
-    void setHostBpm(float bpm) noexcept
-    {
-        hostBpm = bpm;
-    }
-    float getHostBpm() const noexcept
-    {
-        return hostBpm;
-    }
+    void setHostBpm(float bpm) noexcept { hostBpm = bpm; }
+    float getHostBpm() const noexcept { return hostBpm; }
     void setHostTransport(float bpm, bool isPlaying, double ppqPos = 0.0) noexcept
     {
         hostBpm = bpm;
@@ -182,40 +104,16 @@ class SynthEngine
         hostIsPlaying = isPlaying;
         hostPpqPosition = ppqPos;
     }
-    bool isHostPlaying() const noexcept
-    {
-        return hostIsPlaying;
-    }
-    double getHostPpqPosition() const noexcept
-    {
-        return hostPpqPosition;
-    }
+    bool isHostPlaying() const noexcept { return hostIsPlaying; }
+    double getHostPpqPosition() const noexcept { return hostPpqPosition; }
     static float lfoArpSyncHzFromRate(float rateNorm, float bpm);
 
-    abd::scope::ScopeTap &getMasterScopeTap() noexcept
-    {
-        return masterScopeTap;
-    }
-    const abd::scope::ScopeTap &getMasterScopeTap() const noexcept
-    {
-        return masterScopeTap;
-    }
-    abd::scope::ScopeTap &getPreFxScopeTap() noexcept
-    {
-        return preFxScopeTap;
-    }
-    const abd::scope::ScopeTap &getPreFxScopeTap() const noexcept
-    {
-        return preFxScopeTap;
-    }
-    const abd::synth::AudioThreadSnapshot &getSharedSnapshot() const noexcept
-    {
-        return telemetryBuffers[activeTelemetryIndex.load(std::memory_order_acquire)].sharedSnapshot;
-    }
-    const abd::synth::AudioThreadSnapshot &getSnapshot() const noexcept
-    {
-        return getSharedSnapshot();
-    }
+    abd::scope::ScopeTap &getMasterScopeTap() noexcept { return masterScopeTap; }
+    const abd::scope::ScopeTap &getMasterScopeTap() const noexcept { return masterScopeTap; }
+    abd::scope::ScopeTap &getPreFxScopeTap() noexcept { return preFxScopeTap; }
+    const abd::scope::ScopeTap &getPreFxScopeTap() const noexcept { return preFxScopeTap; }
+    const abd::synth::AudioThreadSnapshot &getSharedSnapshot() const noexcept { return telemetryBuffers[activeTelemetryIndex.load(std::memory_order_acquire)].sharedSnapshot; }
+    const abd::synth::AudioThreadSnapshot &getSnapshot() const noexcept { return getSharedSnapshot(); }
 
     void setDiagnosticTone(int point, float freqHz = 440.0f, float level = 0.25f) noexcept
     {
@@ -223,14 +121,8 @@ class SynthEngine
         testToneFrequency_.store(std::clamp(freqHz, 1.0f, 20000.0f), std::memory_order_relaxed);
         testToneLevel_.store(std::clamp(level, 0.0f, 1.0f), std::memory_order_relaxed);
     }
-    int getDiagnosticTonePoint() const noexcept
-    {
-        return static_cast<int>(diagTonePoint_.load(std::memory_order_relaxed));
-    }
-    void setTestToneEnabled(bool enabled) noexcept
-    {
-        setDiagnosticTone(enabled ? static_cast<int>(DiagnosticTonePoint::PostMasterVolume) : 0, 440.0f, 0.25f);
-    }
+    int getDiagnosticTonePoint() const noexcept { return static_cast<int>(diagTonePoint_.load(std::memory_order_relaxed)); }
+    void setTestToneEnabled(bool enabled) noexcept { setDiagnosticTone(enabled ? static_cast<int>(DiagnosticTonePoint::PostMasterVolume) : 0, 440.0f, 0.25f); }
 
   private:
     static constexpr int kNumVoices = ABDEEP_NUM_VOICES;
