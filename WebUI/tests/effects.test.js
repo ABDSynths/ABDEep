@@ -18,7 +18,43 @@
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const JS_DIR = join(here, '..', 'js');
+
+// Modulos de datos del contrato (deben cargarse antes del facade).
+const CONTRACT_DATA_MODULES = [
+  'fx_contract_meta.js',
+  'fx_contract_names.js',
+  'fx_contract_effects_0.js',
+  'fx_contract_effects_1.js',
+  'fx_contract_effects_2.js',
+  'fx_contract_effects_3.js',
+  'fx_contract_byId_0.js',
+  'fx_contract_byId_1.js',
+  'fx_contract_byId_2.js',
+  'fx_contract_byId_3.js',
+  'fx_contract_byId_4.js',
+];
+
+function loadContractContext (withContract = true) {
+  const context = { window: null, self: null };
+  context.window = context;
+  context.self = context;
+  vm.createContext(context);
+
+  if (withContract) {
+    for (const file of CONTRACT_DATA_MODULES) {
+      vm.runInContext(readFileSync(join(JS_DIR, file), 'utf8'), context, { filename: file });
+    }
+    vm.runInContext(readFileSync(join(JS_DIR, 'fx_contract.gen.js'), 'utf8'), context, { filename: 'fx_contract.gen.js' });
+  }
+
+  return context;
+}
 
 // ══════════════════════════════════════════════════════════════════
 // Constants from effects.js
@@ -37,14 +73,7 @@ const FX_CONTRACT = loadFxContract();
  * Lee el contrato entero del mismo `window` falso de antes.
  */
 function loadFxContract() {
-  const context = { window: null, self: null };
-  context.window = context;
-  context.self = context;
-
-  vm.createContext(context);
-  vm.runInContext(readFileSync(new URL('../js/fx_contract.gen.js', import.meta.url), 'utf8'), context, { filename: 'fx_contract.gen.js' });
-
-  return context.FxEffectsContract;
+  return loadContractContext(true).window.FxEffectsContract;
 }
 
 /**
@@ -56,17 +85,9 @@ function loadFxContract() {
  * UMD: el paquete es `"type": "module"` y el .gen no exporta nada.
  */
 function loadFxTypeNames() {
-  const context = { window: null, self: null };
-  context.window = context;
-  context.self = context;
+  const context = loadContractContext(true);
 
-  vm.createContext(context);
-
-  for (const file of ['fx_contract.gen.js', 'effects_data.js']) {
-    const source = readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8');
-
-    vm.runInContext(source, context, { filename: file });
-  }
+  vm.runInContext(readFileSync(new URL('../js/effects_data.js', import.meta.url), 'utf8'), context, { filename: 'effects_data.js' });
 
   return context.FX_TYPE_NAMES;
 }
@@ -322,12 +343,15 @@ describe('FX_TYPE_NAMES', () => {
   });
 
   it('el motor de ABDEep cubre todos los ids que el contrato le atribuye', () => {
-    // Las filas que este producto NO construye son las cuatro del modulo
-    // compartido, y el propio contrato las marca contandolas aparte. Este test
-    // no las prohibe (el contrato es el vocabulario de toda la suite), pero deja
-    // escrito que la web no puede ofrecer lo que el motor no construye.
+    // Las filas que este producto NO construye son las del modulo compartido
+    // (57..60 y las cuatro Akai derivadas), y el propio contrato las marca
+    // contandolas aparte. Este test no las prohibe (el contrato es el vocabulario
+    // de toda la suite), pero deja escrito que la web no puede ofrecer lo que el
+    // motor no construye.
     const delMotorPropio = FX_CONTRACT.effects.filter(e => e.engine !== 'Reverb'
-      && e.engine !== 'Saturation' && e.engine !== 'SchroederReverb' && e.engine !== 'ShelfFilter');
+      && e.engine !== 'Saturation' && e.engine !== 'SchroederReverb' && e.engine !== 'ShelfFilter'
+      && e.engine !== 'DerivedReverb' && e.engine !== 'DerivedChorus'
+      && e.engine !== 'DerivedDelay' && e.engine !== 'DerivedS2000Delay');
     expect(Math.max(...delMotorPropio.map(e => e.id))).toBeLessThanOrEqual(FX_TYPE_COUNT);
   });
 

@@ -58,3 +58,8 @@ _build_tmp.cmd
 .playwright-mcp/
 /scratch/
 __pycache__/
+
+# Build & local tool caches
+build*/
+.codebase-memory/
+*.pyc

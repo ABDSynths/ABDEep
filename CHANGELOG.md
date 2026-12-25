@@ -4,6 +4,75 @@
 
 ---
 
+## 0.2.75 — El navegador de presets ya escribe en el motor: faltaba cargar el módulo, no el puente
+
+> Cargar un patch desde el navegador cambiaba el LCD y dejaba el motor igual. La
+> causa no era el puente compartido (`call`/`post`) ni un fallo nuevo: el módulo
+> que define `window.triggerMidiDump` nunca llegaba a la página.
+
+### Causa
+
+- `js/browser_mapper.js` es solo una fachada de comentarios. La función que aplica
+  el patch vive en `js/browser_mapper_trigger.js`, un módulo ESM que publica
+  `window.triggerMidiDump` al final. El patch de Init está en
+  `js/browser_mapper_init.js`, también ESM.
+- `WebUI/index.html` cargaba la fachada y no los dos módulos: sin
+  `<script type="module">`, el módulo no se ejecuta y la asignación no ocurre.
+- `WebUI/dist` (lo que sirve y embebe el plugin) se generó antes de que los dos
+  módulos estuvieran en `index.html`, así que su bundle tampoco tenía la asignación.
+  Vite toma `index.html` como entrada: solo empaqueta los módulos que la página
+  carga. Un módulo que la página no cita no entra en `assets/index.js`.
+- No lo rompió el cambio del puente: los dos módulos **nunca estuvieron en git**
+  (`git ls-files` no los lista) y `index.html` no los citaba en ningún commit. El
+  fallo ya estaba antes de añadir `call`/`post`; con el shim viejo el resultado era
+  el mismo, porque `navigatePatch` llama `window.triggerMidiDump` solo si existe
+  (`typeof === 'function'`) y si no, se salta la carga sin error.
+
+### Qué arregló de verdad
+
+Probado quitando las etiquetas, reconstruyendo `dist` y mirando el bundle y la
+ventana del plugin:
+
+| Cambio | `assets/index.js` | `window.triggerMidiDump` | Load Patch 8 |
+| --- | --- | --- | --- |
+| Sin etiquetas `type="module"` | sin `window.triggerMidiDump=` | `undefined` | 0 parámetros |
+| Con etiquetas `type="module"` | con `window.triggerMidiDump=` | `function` | 159 parámetros |
+
+Las entradas `js/browser_mapper_trigger.js` y `js/browser_mapper_init.js` en
+`vite.build.config.js` no hacen falta: con las etiquetas y sin esas entradas el
+bundle también define la función y el patch se aplica. Esas dos líneas se quitaron.
+
+### Arreglo
+
+- `WebUI/index.html`: etiquetas `type="module"` para `browser_mapper_init.js` y
+  `browser_mapper_trigger.js`, detrás de la fachada. Es el único cambio de código.
+- `WebUI/dist` reconstruido con `node scripts/build_webui.js`: Vite mete los dos
+  módulos en `assets/index.js` y la página de `dist` carga `./assets/index.js`.
+- `ABDEep_VST3` recompilado para embeber el `dist` nuevo, e instalado en
+  `C:\Program Files\Common Files\VST3\ABD Eep.vst3`.
+- Test `WebUI/tests/abdeepPresetBrowserWiring.test.js` (5 casos): el HTML carga los
+  dos módulos, la fachada no define la función, el módulo publica
+  `window.triggerMidiDump`, el gestor de bancos la llama al cargar y el bundle
+  construido la contiene.
+
+### Comprobado
+
+- En REAPER, sesión nueva: `Load` en Factory Bank A #8 cambia el motor de
+  `Init Patch 1` a `Robbie2 RBr` con **159 parámetros** distintos; `navigatePatch(+1)`
+  pasa del patch 7 al 8 y el motor cambia de nombre; el mando
+  `global_portamento` va de 0.1686 a 0.3686 al subir y a 0.0686 al bajar.
+- En el binario instalado en `C:\Program Files\Common Files\VST3`: mismos
+  resultados (159 parámetros, `navigatePatch` al patch 8).
+- `npx vitest run`: 149 ficheros, 5234 tests en verde.
+
+### Pendiente
+
+- `js/browser_mapper_trigger.js` y `js/browser_mapper_init.js` siguen sin estar en
+  git: hay que añadirlos o el próximo checkout limpio vuelve a dejar la página sin
+  `triggerMidiDump`.
+
+---
+
 ## 0.2.74 — 🔧 Los dos installs de la auditoría: uno reproducido, uno arreglado, y lo que había debajo
 
 > La auditoría de installs (SAG013) dejó dos repos con el install puzzling y un

@@ -91,7 +91,8 @@ beforeEach(async () => {
   deprecationSpy = vi.spyOn(loggerRef, 'deprecation');
 
   // Bridge real
-  _evalSource('WebUI/js/bridge-param-maps.js');
+  vi.resetModules();
+  await import('../js/bridge-param-maps.js');
   _evalSource('WebUI/js/bridge-dual_state.js');
   _evalSource('WebUI/js/bridge-dual.js');
   _evalSource('WebUI/js/bridge-dual_init.js');

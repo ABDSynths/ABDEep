@@ -71,7 +71,7 @@ void SynthEngine::fillLeadVoiceSources(float *sources) const noexcept
     }
 }
 
-void SynthEngine::injectBusTone(juce::AudioBuffer<float> &buffer,
+void SynthEngine::injectBusTone(abd::synth::AudioBlockView &buffer,
                                 int numSamples,
                                 DiagnosticTonePoint diagPoint,
                                 DiagnosticTonePoint targetPoint,
@@ -81,10 +81,14 @@ void SynthEngine::injectBusTone(juce::AudioBuffer<float> &buffer,
     if (diagPoint != targetPoint || sampleRate <= 0.0)
         return;
     const int numCh = buffer.getNumChannels();
-    const double phaseInc = std::clamp(static_cast<double>(diagFreq) / sampleRate, 0.0, 0.49);
+    using PR = abd::synth::PhaseReal;
+    const PR phaseInc = std::clamp(
+        static_cast<PR>(diagFreq) / static_cast<PR>(sampleRate), static_cast<PR>(0.0), static_cast<PR>(0.49));
     for (int s = 0; s < numSamples; ++s)
     {
-        const float tone = std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * testTonePhase_)) * diagLevel;
+        const float tone =
+            std::sin(static_cast<float>(2.0 * 3.14159265358979323846 * static_cast<double>(testTonePhase_)))
+            * diagLevel;
         testTonePhase_ += phaseInc;
         testTonePhase_ -= std::floor(testTonePhase_);
         for (int ch = 0; ch < numCh; ++ch)
@@ -92,7 +96,7 @@ void SynthEngine::injectBusTone(juce::AudioBuffer<float> &buffer,
     }
 }
 
-void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float> &buffer,
+void SynthEngine::processSubBlockPostVoiceBus(abd::synth::AudioBlockView &buffer,
                                               int numSamples,
                                               DiagnosticTonePoint diagPoint,
                                               float diagFreq,
@@ -130,7 +134,7 @@ void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float> &buffer,
         commonSources[(int) ModSource::kLFO1Fade] = globalLfo1.getFadeGain();
         commonSources[(int) ModSource::kLFO2Fade] = globalLfo2.getFadeGain();
 
-        const int numCh = juce::jmin(2, buffer.getNumChannels());
+        const int numCh = std::min(2, buffer.getNumChannels());
         if (numSamples > 0)
         {
             commonSources[(int) ModSource::kLFO1] = globalLfo1Buffer[0];
@@ -230,7 +234,7 @@ void SynthEngine::processSubBlockPostVoiceBus(juce::AudioBuffer<float> &buffer,
     injectBusTone(buffer, numSamples, diagPoint, DiagnosticTonePoint::PreEffects, diagFreq, diagLevel);
 
     {
-        const int numCh = juce::jmin(2, buffer.getNumChannels());
+        const int numCh = std::min(2, buffer.getNumChannels());
         if (numCh >= 2)
             preFxScopeTap.writeStereo(
                 buffer.getReadPointer(0), buffer.getReadPointer(1), static_cast<size_t>(numSamples));

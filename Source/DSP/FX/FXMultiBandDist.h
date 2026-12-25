@@ -45,27 +45,31 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspMultiBandDist.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXMultiBandDist : public FXBase
+class FXMultiBandDist : public FXBase
+{
+  public:
+    FXMultiBandDist();
+    ~FXMultiBandDist() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXMultiBandDist();
-        ~FXMultiBandDist() override = default;
+        return 12;
+    }
+    const char *getEffectName() const override
+    {
+        return "Multi-Band Dist";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 12; }
-        juce::String getEffectName() const override { return "Multi-Band Dist"; }
-
-    private:
-        abd::dsp::DspMultiBandDist dist_;
-    };
-}
+  private:
+    abd::dsp::DspMultiBandDist dist_;
+};
+}  // namespace ABD

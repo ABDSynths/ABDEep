@@ -1,0 +1,22 @@
+/* ===============================================================
+   scope-icons.css — Tamaños de iconos del scope
+   =============================================================== */
+
+/* Icon sizing: icon markup (ABDSharedAssets/icons) ships with a 16px
+   default; per-control sizes are applied here via CSS. */
+.abd-scope-snapshot-btn svg {
+  width: 10px;
+  height: 10px;
+}
+.abd-scope-close-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.abd-scope-lane-freeze-btn svg {
+  width: 8px;
+  height: 8px;
+}
+.abd-scope-lane-snapshot-btn svg {
+  width: 9px;
+  height: 9px;
+}

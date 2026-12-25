@@ -519,7 +519,7 @@ describe('el codec del spec no contradice al del registro', () => {
     // fuentes eran inalcanzables desde la UI. El ida y vuelta seguia funcionando,
     // que es por lo que ningun test de round-trip lo veia: era un defecto de
     // MAPEO, no de perdida de datos.
-    const puente = readFileSync(join(raiz, 'WebUI', 'js', 'bridge-param-maps.js'), 'utf8');
+    const puente = readFileSync(join(raiz, 'WebUI', 'js', 'bridge-param-maps-bytes.js'), 'utf8');
     const bloqueEnum = puente.match(/ENUM_BYTES\s*=\s*\{([\s\S]*?)\};/);
     expect(bloqueEnum, 'el puente tiene que seguir declarando ENUM_BYTES').not.toBeNull();
     const techos = new Map(

@@ -1,145 +1,178 @@
 #pragma once
 
+#ifndef ABDEEP_FX_PROFILE
+#define ABDEEP_FX_PROFILE 2
+#endif
+
 #include "FXBase.h"
+#if ABDEEP_FX_PROFILE >= 1
 #include "FXDelay.h"
-#include "FXChorus.h"
-#include "FXSimpleReverb.h"
-#include "FXFlanger.h"
-#include "FXPhaser.h"
-#include "FXRotarySpeaker.h"
-#include "FXAutoPan.h"
-#include "FXRackAmp.h"
-#include "FXMultiBandDist.h"
-#include "FXEdison.h"
-#include "FXMoodFilter.h"
-#include "FXEnhancer.h"
-#include "FXSimpleComp.h"
-#include "FXNoiseGate.h"
-#include "FXPitchShifter.h"
-#include "FXDecimDelay.h"
-#include "FXTapeDelay.h"
-#include "FXModDelayRev.h"
-#include "FXMidasEQ.h"
-#include "FXHybridReverb.h"
-#include "FXMultiTapDelay.h"
-#include "FXChorusD.h"
-#include "FXFairComp.h"
 #include "FXRolandBBDChorus.h"
-#include "FXSolinaEnsemble.h"
-#include "FXRingModulator.h"
-#include "FXSpaceEchoRE201.h"
+#include "FXSimpleReverb.h"
+#endif
+#if ABDEEP_FX_PROFILE >= 2
 #include "FXAnalogTapeDelay.h"
-#include "FXShimmerDelay.h"
-#include "FXGranularDelay.h"
-#include "FXPatternFreeze.h"
-#include "FXDuckingDelay.h"
-#include "FXSpectralDelay.h"
-#include "FXFrequencyShifter.h"
-#include "FXResonator.h"
-#include "FXCombulator.h"
-#include "FXVocoder.h"
-#include "FXOversamplingDistortion.h"
-#include "FXWaveShaper.h"
-#include "FXFDNReverb.h"
-#include "FXZitaReverb.h"
-#include "FXNimbus.h"
+#include "FXAutoPan.h"
 #include "FXBonsai.h"
+#include "FXChorus.h"
+#include "FXChorusD.h"
+#include "FXCombulator.h"
+#include "FXDecimDelay.h"
+#include "FXDuckingDelay.h"
+#include "FXEdison.h"
+#include "FXEnhancer.h"
+#include "FXFDNReverb.h"
+#include "FXFairComp.h"
+#include "FXFlanger.h"
+#include "FXFrequencyShifter.h"
+#include "FXGranularDelay.h"
+#include "FXHybridReverb.h"
+#include "FXMidasEQ.h"
+#include "FXModDelayRev.h"
+#include "FXMoodFilter.h"
+#include "FXMultiBandDist.h"
+#include "FXMultiTapDelay.h"
+#include "FXNimbus.h"
+#include "FXNoiseGate.h"
+#include "FXOversamplingDistortion.h"
+#include "FXPatternFreeze.h"
+#include "FXPhaser.h"
+#include "FXPitchShifter.h"
+#include "FXRackAmp.h"
+#include "FXResonator.h"
+#include "FXRingModulator.h"
+#include "FXRotarySpeaker.h"
+#include "FXShimmerDelay.h"
+#include "FXSimpleComp.h"
+#include "FXSolinaEnsemble.h"
+#include "FXSpaceEchoRE201.h"
+#include "FXSpectralDelay.h"
+#include "FXTapeDelay.h"
 #include "FXTreemonster.h"
+#include "FXVocoder.h"
+#include "FXWaveShaper.h"
+#include "FXZitaReverb.h"
+#endif
 #include <array>
 #include <memory>
 
 namespace ABD
 {
-    /**
-     * FXSlot: Contenedor para un slot de efecto individual.
-     * 
-     * Administra:
-         *   - El tipo de efecto (0-56, 0=Bypass)
-     *   - 12 parámetros normalizados
-     *   - La ganancia de salida
-     *   - La mezcla wet/dry
-     *   - La instancia del efecto concreto (creada por factory)
-     */
-    class FXSlot
+/**
+ * FXSlot: Contenedor para un slot de efecto individual.
+ *
+ * Administra:
+ *   - El tipo de efecto (0-56, 0=Bypass)
+ *   - 12 parámetros normalizados
+ *   - La ganancia de salida
+ *   - La mezcla wet/dry
+ *   - La instancia del efecto concreto (creada por factory)
+ */
+class FXSlot
+{
+  public:
+    FXSlot();
+    ~FXSlot() = default;
+
+    void prepare(double sampleRate, int samplesPerBlock);
+    void prepareBuffers(int numChannels, int numSamples);
+
+    void setType(int type);
+    int getType() const
     {
-    public:
-        FXSlot();
-        ~FXSlot() = default;
+        return type;
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock);
-        void prepareBuffers(int numChannels, int numSamples);
+    void setParameter(int index, float value);
+    float getParameter(int index) const
+    {
+        return (index >= 0 && index < 12) ? params[index] : 0.0f;
+    }
 
-        void setType(int type);
-        int getType() const { return type; }
+    void setGain(float gain);
+    float getGain() const
+    {
+        return gain;
+    }
 
-        void setParameter(int index, float value);
-        float getParameter(int index) const { return (index >= 0 && index < 12) ? params[index] : 0.0f; }
+    /**
+     * Modulacion de la matriz sobre ESTE hueco, para los dos destinos que
+     * el manual le da: `Fx N Level` y `Fx N Parameters`.
+     *
+     * @param level       Buffer de la modulacion de nivel, UNA muestra por
+     *                    bloque de audio, con la cantidad YA DENTRO
+     *                    (`fuente * profundidad`, bipolar). No se copia: lo
+     *                    consume `process` y el llamante lo rellena en su
+     *                    propio bucle. Con `nullptr` el nivel no se modula.
+     * @param paramAmount Cantidad, en bipolar, con la que se mueven los
+     *                    parametros que el efecto declare modulables
+     *                    (`FXBase::getModulationParams`). Es una CONSTANTE de
+     *                    todo el bloque, no otra serie: el efecto lee sus
+     *                    parametros una vez al procesar. Con 0 no se tocan.
+     * @param numSamples  Longitud de `level`.
+     */
+    void setMatrixModulation(const float *level, float paramAmount, int numSamples);
 
-        void setGain(float gain);
-        float getGain() const { return gain; }
+    void setMix(float mix);
+    float getMix() const
+    {
+        return mix;
+    }
 
-        /**
-         * Modulacion de la matriz sobre ESTE hueco, para los dos destinos que
-         * el manual le da: `Fx N Level` y `Fx N Parameters`.
-         *
-         * @param level       Buffer de la modulacion de nivel, UNA muestra por
-         *                    bloque de audio, con la cantidad YA DENTRO
-         *                    (`fuente * profundidad`, bipolar). No se copia: lo
-         *                    consume `process` y el llamante lo rellena en su
-         *                    propio bucle. Con `nullptr` el nivel no se modula.
-         * @param paramAmount Cantidad, en bipolar, con la que se mueven los
-         *                    parametros que el efecto declare modulables
-         *                    (`FXBase::getModulationParams`). Es una CONSTANTE de
-         *                    todo el bloque, no otra serie: el efecto lee sus
-         *                    parametros una vez al procesar. Con 0 no se tocan.
-         * @param numSamples  Longitud de `level`.
-         */
-        void setMatrixModulation(const float* level, float paramAmount, int numSamples);
+    bool isActive() const
+    {
+        return type != 0 && effect != nullptr;
+    }
 
-        void setMix(float mix);
-        float getMix() const { return mix; }
+    /** Acceso a la instancia interna del efecto (inspección de parámetros). */
+    FXBase *getEffect()
+    {
+        return effect;
+    }
+    const FXBase *getEffect() const
+    {
+        return effect;
+    }
 
-        bool isActive() const { return type != 0 && effect != nullptr; }
+    /** Forward external modulator audio to the effect (used by FXVocoder). */
+    void setModulatorInput(const float *modL, const float *modR, int numSamples);
 
-        /** Acceso a la instancia interna del efecto (inspección de parámetros). */
-        FXBase* getEffect() { return effect; }
-        const FXBase* getEffect() const { return effect; }
+    void process(abd::synth::AudioBlockView buffer, int numSamples);
+    void process(abd::synth::AudioBlockStorage &buffer, int numSamples)
+    {
+        process(buffer.view(numSamples), numSamples);
+    }
 
-        /** Forward external modulator audio to the effect (used by FXVocoder). */
-        void setModulatorInput(const float* modL, const float* modR, int numSamples);
+    void reset();
 
-        void process(juce::AudioBuffer<float>& buffer, int numSamples);
+  private:
+    static constexpr int kMaxEffectType = 56;
+    int type = 0;           // 0=Bypass, 1-56=tipos de efecto
+    float params[12] = {};  // Parámetros normalizados 0-1
+    float gain = 1.0f;      // Ganancia de salida
+    float mix = 0.5f;       // Mezcla wet/dry
 
-        void reset();
+    // Modulación de la matriz. `levelMod` NO se copia: apunta al buffer del
+    // motor, que lo rellena muestra a muestra en el mismo bucle. `paramMod`
+    // es una constante por bloque, y el motivo está en `process`.
+    const float *levelMod = nullptr;
+    int levelModSamples = 0;
+    float paramMod = 0.0f;
 
-    private:
-        static constexpr int kMaxEffectType = 56;
-        int type = 0;                 // 0=Bypass, 1-56=tipos de efecto
-        float params[12] = {};        // Parámetros normalizados 0-1
-        float gain = 1.0f;            // Ganancia de salida
-        float mix = 0.5f;             // Mezcla wet/dry
+    // Pool pre-instanciado de efectos (1..56) para que setType() en el hilo de
+    // audio (vía updateParameters en processBlock) sea 100% zero-allocation
+    // y sin operator new / delete en caliente.
+    std::array<std::unique_ptr<FXBase>, kMaxEffectType + 1> effectPool {};
+    FXBase *effect = nullptr;
 
-        // Modulación de la matriz. `levelMod` NO se copia: apunta al buffer del
-        // motor, que lo rellena muestra a muestra en el mismo bucle. `paramMod`
-        // es una constante por bloque, y el motivo está en `process`.
-        const float* levelMod = nullptr;
-        int levelModSamples = 0;
-        float paramMod = 0.0f;
+    double lastSampleRate = 44100.0;
+    int lastSamplesPerBlock = 256;
 
-        // Pool pre-instanciado de efectos (1..56) para que setType() en el hilo de
-        // audio (vía updateParameters en processBlock) sea 100% zero-allocation
-        // y sin operator new / delete en caliente.
-        std::array<std::unique_ptr<FXBase>, kMaxEffectType + 1> effectPool {};
-        FXBase* effect = nullptr;
+    // Buffers pre-alocados para evitar alocaciones en hot-path
+    abd::synth::AudioBlockStorage wetBuffer;
+    bool buffersPrepared = false;
 
-        double lastSampleRate = 44100.0;
-        int lastSamplesPerBlock = 256;
-
-        // Buffers pre-alocados para evitar alocaciones en hot-path
-        juce::AudioBuffer<float> wetBuffer;
-        bool buffersPrepared = false;
-
-        void syncParameters();
-        static std::unique_ptr<FXBase> createEffect(int type);
-    };
-}
+    void syncParameters();
+    static std::unique_ptr<FXBase> createEffect(int type);
+};
+}  // namespace ABD

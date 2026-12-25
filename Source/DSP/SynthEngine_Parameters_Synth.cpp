@@ -7,12 +7,11 @@
 namespace ABD
 {
 
-void SynthEngine::readCommonSynthParams(juce::AudioProcessorValueTreeState &apvts,
-                                        SynthVoice::VoiceParams &commonParams)
+void SynthEngine::readCommonSynthParams(const abd::synth::ParamReadContext &ctx, SynthVoice::VoiceParams &commonParams)
 {
-    auto getFloat = [&](const char *id) noexcept { return getApvtsFloat(apvts, id); };
-    auto getBool = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
-    auto getInt = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
+    auto getFloat = [&](const char *id) noexcept { return ctx.getFloat(ctx.userData, id, 0.0f); };
+    auto getBool = [&](const char *id) noexcept { return ctx.getBool(ctx.userData, id); };
+    auto getInt = [&](const char *id) noexcept { return ctx.getInt(ctx.userData, id); };
 
     // OSC 1
     commonParams.osc1SawEnable = getBool("osc1_saw_enable");
@@ -99,13 +98,13 @@ void SynthEngine::readCommonSynthParams(juce::AudioProcessorValueTreeState &apvt
     commonParams.portaOscBal = portaOscBal;
 }
 
-void SynthEngine::updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValueTreeState &apvts,
+void SynthEngine::updateVoiceGlobalAndArpSeqParameters(const abd::synth::ParamReadContext &ctx,
                                                        const SynthVoice::VoiceParams &commonParams,
                                                        const LfoBlockSyncState &syncState)
 {
-    auto getFloat = [&](const char *id) noexcept { return getApvtsFloat(apvts, id); };
-    auto getBool = [&](const char *id) noexcept { return getApvtsBool(apvts, id); };
-    auto getInt = [&](const char *id) noexcept { return getApvtsInt(apvts, id); };
+    auto getFloat = [&](const char *id) noexcept { return ctx.getFloat(ctx.userData, id, 0.0f); };
+    auto getBool = [&](const char *id) noexcept { return ctx.getBool(ctx.userData, id); };
+    auto getInt = [&](const char *id) noexcept { return ctx.getInt(ctx.userData, id); };
 
     // Voice Mode y Unison
     voiceMode = std::clamp(getInt("voice_mode"), 0, 12);

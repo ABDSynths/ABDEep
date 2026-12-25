@@ -1,0 +1,27 @@
+/* --- FOOTER PLEGABLE DEL KEYBED COMPARTIDO ---
+   @abdsynths/midi-keyb pliega sus teclas con .kbd-collapsed; este sheet
+   reduce el chasis inferior y retira el chrome que no aporta en ese estado.
+   Se activa desde js/keyboard.js via onCollapseChange (clase kbd-footer-collapsed).
+   0 colores hardcodeados. */
+
+.keyboard-container {
+    transition: height 0.28s cubic-bezier(0.16, 1, 0.3, 1), min-height 0.28s ease;
+}
+
+.keyboard-container.kbd-footer-collapsed {
+    height: 38px;
+    min-height: 38px;
+    align-items: center;
+}
+
+.keyboard-container.kbd-footer-collapsed .performance-left-cheek,
+.keyboard-container.kbd-footer-collapsed .performance-right-cheek,
+.keyboard-container.kbd-footer-collapsed .kbd-wheels-panel,
+.keyboard-container.kbd-footer-collapsed .chord-display-canvas {
+    display: none;
+}
+
+.keyboard-container.kbd-footer-collapsed #piano-keyboard {
+    height: 100%;
+    min-height: 0;
+}

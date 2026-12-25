@@ -63,8 +63,17 @@ describe('Fase 9 — LFO Extended Mode (WebUI)', () => {
         }
     });
 
-    it('formatParamValue formatea los 14 parámetros extendidos de LFO 1 y LFO 2', () => {
-        const { win } = loadScriptsInSandbox(['byte_map_data.js', 'bridge-param-maps.js', 'byte-map.js']);
+    it('formatParamValue formatea los 14 parámetros extendidos de LFO 1 y LFO 2', async () => {
+        const { sandbox, win } = loadScriptsInSandbox(['byte-map.js']);
+        const prevWin = globalThis.window;
+        globalThis.window = win;
+        await import('../js/byte_map_data.js');
+        await import('../js/bridge-param-maps.js');
+        if (prevWin === undefined) delete globalThis.window;
+        else globalThis.window = prevWin;
+        // Re-run byte-map.js after BYTE_MAP & BRIDGE_PARAM_MAPS are on win
+        const bmCode = fs.readFileSync(path.join(JS_DIR, 'byte-map.js'), 'utf8');
+        vm.runInContext(bmCode, sandbox, { filename: 'byte-map.js' });
         const fmt = win.formatParamValue;
 
         expect(fmt('lfo1_ext_mode', 0)).toBe('OFF');

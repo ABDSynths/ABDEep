@@ -1,0 +1,61 @@
+/* ===============================================================
+   scope-header.css — Top header y acciones globales del scope
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+.abd-scope-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--scope-header-bg, color-mix(in srgb, var(--color-bg-base) 60%, transparent));
+  border-bottom: 1px solid var(--scope-border);
+  flex-shrink: 0;
+  min-height: 28px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.abd-scope-drag-handle {
+  cursor: move;
+}
+
+.abd-scope-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--scope-accent);
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.abd-scope-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.abd-scope-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--scope-accent);
+  box-shadow: 0 0 8px var(--scope-accent);
+  flex-shrink: 0;
+}
+
+.abd-scope-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-right: 2px;
+}

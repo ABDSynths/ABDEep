@@ -5,6 +5,7 @@
  * Strictly < 165 lines. Zero emojis. ESLint clean.
  */
 
+import { resolveAbyssMindSpec } from '@abdsynths/shared/components/synth-engines';
 import { SYNTH_SECTION_PROFILES } from './abdeep_live_section_profiles_synth.js';
 
 export const FRONT_SECTION_PROFILES = {
@@ -57,7 +58,7 @@ export const FRONT_SECTION_PROFILES = {
       const specs = [
         { ...map.get('cutoffHz'), label: 'Freq', size: 'md' },
         { ...map.get('resonance'), label: 'Res', size: 'md' },
-        { key: 'vcfEnvDepth', role: 'continuous', label: 'Env', labelEs: 'Prof. Env', min: 0, max: 1, defaultValue: 0.375, size: 'md' },
+        resolveAbyssMindSpec('vcfEnvDepth', { size: 'md' }),
         { ...map.get('lfoDepth'), label: 'LFO', size: 'md' },
         { ...map.get('vcfKeyTrack'), label: 'KYBD', size: 'md' },
       ];
@@ -72,12 +73,14 @@ export const FRONT_SECTION_PROFILES = {
     layoutClass: 'is-fader-row',
     watchApvts: ['unison_detune'],
     adaptBlock(block) {
+      const polyInst = (block.instances || []).find((i) => i.id === 'poly');
+      const detune = (polyInst?.basic || []).find((p) => p.key === 'unisonDetune');
       return {
         ...block,
         id: 'poly',
         title: 'Poly',
         instances: [],
-        basic: [{ key: 'unisonDetune', role: 'continuous', label: 'Detune', min: 0, max: 1, defaultValue: 0, size: 'md' }],
+        basic: [{ ...detune, label: 'Detune', size: 'md' }],
         expanded: [],
         sharedExpanded: [],
       };
@@ -94,8 +97,8 @@ export const FRONT_SECTION_PROFILES = {
         id: 'arp',
         title: 'Arp / Seq',
         basic: [
-          { key: 'arpRate', role: 'continuous', label: 'Rate', min: 0, max: 1, defaultValue: 0.5, size: 'md' },
-          { key: 'arpGateTime', role: 'continuous', label: 'Gate', min: 0, max: 1, defaultValue: 0.5, size: 'md' },
+          resolveAbyssMindSpec('arpRate', { size: 'md' }),
+          resolveAbyssMindSpec('arpGateTime', { size: 'md' }),
         ],
         expanded: [],
         sharedExpanded: [],
@@ -110,6 +113,10 @@ export const FRONT_SECTION_PROFILES = {
     layoutClass: 'is-inst-fader-row',
     watchApvts: ['lfo1_rate', 'lfo1_delay', 'lfo2_rate', 'lfo2_delay'],
     adaptBlock(block) {
+      const i1 = (block.instances || []).find((i) => i.id === 'lfo1');
+      const i2 = (block.instances || []).find((i) => i.id === 'lfo2');
+      const m1 = new Map([...(i1?.basic || []), ...(i1?.expanded || [])].map((p) => [p.key, p]));
+      const m2 = new Map([...(i2?.basic || []), ...(i2?.expanded || [])].map((p) => [p.key, p]));
       return {
         ...block,
         id: 'lfo',
@@ -118,15 +125,15 @@ export const FRONT_SECTION_PROFILES = {
           {
             id: 'lfo1', label: 'LFO 1', fullTitle: 'LFO 1', expanded: [],
             basic: [
-              { key: 'lfoRate', role: 'continuous', label: 'LFO1 Rate', min: 0.05, max: 20, log: true, defaultValue: 2, size: 'md' },
-              { key: 'lfo1Delay', role: 'continuous', label: 'Delay', min: 0, max: 1, defaultValue: 0, size: 'md' },
+              { ...m1.get('lfoRate'), label: 'LFO1 Rate', size: 'md' },
+              { ...m1.get('lfo1Delay'), size: 'md' },
             ],
           },
           {
             id: 'lfo2', label: 'LFO 2', fullTitle: 'LFO 2', expanded: [],
             basic: [
-              { key: 'lfo2Rate', role: 'continuous', label: 'LFO2 Rate', min: 0.05, max: 20, log: true, defaultValue: 1.2, size: 'md' },
-              { key: 'lfo2Delay', role: 'continuous', label: 'Delay', min: 0, max: 1, defaultValue: 0, size: 'md' },
+              { ...m2.get('lfo2Rate'), label: 'LFO2 Rate', size: 'md' },
+              { ...m2.get('lfo2Delay'), size: 'md' },
             ],
           },
         ],

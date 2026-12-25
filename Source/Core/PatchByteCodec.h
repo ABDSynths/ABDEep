@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cstdint>
 
-#include <JuceHeader.h>
-
 #include "ParameterRegistry.gen.h"
 #include "PatchByteCodec_FxMax.h"
 
@@ -58,7 +56,8 @@ inline float rawPatchByteToNormalized(const std::uint8_t *patch242, std::uint16_
         return std::clamp(static_cast<float>(raw) / 13.0f, 0.0f, 1.0f);
 
     // FX1..FX4 slot output gains (bytes 218..221): hardware 0..150 normalizado a 0..1
-    // (al pasar por convertFrom0to1 sobre el rango [0.0, 1.5] produce raw/100.0: 100 = 1.0 unidad, 50 = 0.50 = -6 dB, 150 = 1.5)
+    // (al pasar por convertFrom0to1 sobre el rango [0.0, 1.5] produce raw/100.0: 100 = 1.0 unidad, 50 = 0.50 = -6 dB,
+    // 150 = 1.5)
     if (byteOffset >= 218 && byteOffset <= 221)
         return std::clamp(static_cast<float>(raw) / 150.0f, 0.0f, 1.0f);
 
@@ -88,49 +87,6 @@ inline float rawPatchByteToNormalized(const std::uint8_t *patch242, std::uint16_
     }
 
     return rawToNormalized(byteOffset, raw);
-}
-
-}  // namespace PatchByteCodec
-}  // namespace ABD
-
-namespace ABD
-{
-namespace PatchByteCodec
-{
-
-/**
- * Escribe un patch DM12 completo (242 bytes) en la APVTS: recorre el registro
- * de parámetros, convierte cada byte físico a normalizado con rawPatchByteToNormalized()
- * y lo mete en el parámetro homónimo vía getRawParameterValue().
- *
- * No toca el host (sin setValueNotifyingHost): el caller re-sincroniza el
- * motor con SynthEngine::updateParameters(), que es quien lee los raw values.
- * Devuelve el número de parámetros escritos (0 si el registro no coincide
- * con el árbol, p. ej. layout distinto).
- */
-inline int applyToApvts(const std::uint8_t *patch242, juce::AudioProcessorValueTreeState &apvts)
-{
-    jassert(patch242 != nullptr);
-    if (patch242 == nullptr)
-        return 0;
-
-    int escritos = 0;
-    for (const auto &p : Registry::kParameters)
-    {
-        if (p.byteOffset >= Registry::kByteMapSize)
-            continue;
-
-        const float normalizado = rawPatchByteToNormalized(patch242, p.byteOffset);
-        if (auto *raw = apvts.getRawParameterValue(p.id))
-        {
-            float domainVal = normalizado;
-            if (auto *param = apvts.getParameter(p.id))
-                domainVal = param->convertFrom0to1(normalizado);
-            raw->store(domainVal, std::memory_order_relaxed);
-            ++escritos;
-        }
-    }
-    return escritos;
 }
 
 }  // namespace PatchByteCodec

@@ -1,52 +1,16 @@
 /**
  * @purpose Renderizado de patches y bancos (hardware + local).
  * Swap y navegación de patches en browser_render_nav.js.
- * Extraído de browser.js como parte de la modularización.
+ * Extracted from browser.js como parte de la modularización.
+ * Facade over browser_render_state.js (B9d).
  */
-
-// ── Global State ──
-const loadedBanks = {};
-window.loadedBanks = loadedBanks;
-const _initActiveBank = 'Factory Bank A';
-window.currentActiveBank = _initActiveBank;
-const _initActivePatchIdx = 0;
-window.currentActivePatchIndex = _initActivePatchIdx;
-
-// Note: currentActiveBank and currentActivePatchIndex are modified via window.*
-// by initBankManager() in browser.js. Always read from window.currentActiveBank
-// and window.currentActivePatchIndex instead of local aliases.
-
-const hardwareBanks = {
-    A: window.createEmptyBank(),
-    B: window.createEmptyBank(),
-    C: window.createEmptyBank(),
-    D: window.createEmptyBank(),
-    E: window.createEmptyBank(),
-    F: window.createEmptyBank(),
-    G: window.createEmptyBank(),
-    H: window.createEmptyBank(),
-};
-window.hardwareBanks = hardwareBanks;
-
-window.currentHwBankLetter = 'A';
-window.currentHwPatchIndex = -1;
-
-// Note: currentHwBankLetter and currentHwPatchIndex are modified via window.*
-// by initBankManager() in browser.js. Always read from window.currentHwBankLetter
-// and window.currentHwPatchIndex instead of local aliases.
-
-const FACTORY_BANKS_LIST = [
-    'Factory Bank A', 'Factory Bank B', 'Factory Bank C', 'Factory Bank D',
-    'Factory Bank E', 'Factory Bank F', 'Factory Bank G', 'Factory Bank H',
-];
-window.FACTORY_BANKS_LIST = FACTORY_BANKS_LIST;
 
 // ── Dropdown Update ──
 function updateLocalBanksDropdown() {
     const select = document.getElementById('local-bank-select');
     if (!select) { return; }
     select.innerHTML = '';
-    Object.keys(loadedBanks).forEach((bankName) => {
+    Object.keys(window.loadedBanks).forEach((bankName) => {
         const opt = document.createElement('option');
         opt.value = bankName;
         opt.innerText = bankName;
@@ -62,7 +26,7 @@ function renderPatchesForBank(bankName, searchTerm) {
     if (!grid) { return; }
     grid.innerHTML = '';
 
-    const patches = loadedBanks[bankName] || [];
+    const patches = window.loadedBanks[bankName] || [];
     const searchFilter = searchTerm ? searchTerm.toLowerCase().trim() : '';
     const categoryFilter = (typeof window._currentCategoryFilter !== 'undefined' && window._currentCategoryFilter !== '')
         ? window._currentCategoryFilter : null;
@@ -85,7 +49,7 @@ function renderPatchesForBank(bankName, searchTerm) {
         el.draggable = true;
         if (patchIdx === _currentPatchIdx && bankName === _currentBank) { el.classList.add('active'); }
 
-        const isFactory = FACTORY_BANKS_LIST.includes(bankName);
+        const isFactory = window.FACTORY_BANKS_LIST.includes(bankName);
         // Fase 3 (§4.1): patch.name es dato externo (SysEx/import/rename) → escapar antes de innerHTML
         const labelText = (patchIdx + 1).toString().padStart(3, '0') + ': ' + escapeHtml(patch.name);
 

@@ -51,27 +51,32 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspFairComp.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXFairComp : public FXBase
+class FXFairComp : public FXBase
+{
+  public:
+    FXFairComp();
+    ~FXFairComp() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXFairComp();
-        ~FXFairComp() override = default;
+        return 12;
+    }
+    const char *getEffectName() const override
+    {
+        return "FairComp";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR, int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 12; }
-        juce::String getEffectName() const override { return "FairComp"; }
-
-    private:
-        abd::dsp::DspFairComp comp_;
-        double sampleRate = 44100.0;
-    };
-}
+  private:
+    abd::dsp::DspFairComp comp_;
+    double sampleRate = 44100.0;
+};
+}  // namespace ABD

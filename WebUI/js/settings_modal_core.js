@@ -95,6 +95,7 @@ function initSettingsModals() {
                 const dlg = window.getAboutDialog();
                 if (dlg && typeof dlg.close === 'function') {
                     dlg.close();
+                    return;
                 }
             }
             const modal = document.getElementById('about-modal-backdrop');

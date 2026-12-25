@@ -30,6 +30,8 @@ function runEditActions(options) {
 
     function alert(msg) { alerts.push(msg); }
 
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, ''); }
+
     function doCopy() {
         const bank = activeBank[currentActiveBank];
         if (!bank || currentActivePatchIndex === -1) {
@@ -41,7 +43,7 @@ function runEditActions(options) {
             globalClipboardBytes = new Uint8Array(patch.unpackedBytes);
             globalClipboardName = patch.name;
             const lcdText = getElementById('lcd-text');
-            if (lcdText) {lcdText.innerHTML = '<strong>COPIED</strong><br><span style="font-size:11px;">' + patch.name.toUpperCase() + '</span>';}
+            if (lcdText) {lcdText.innerHTML = '<strong>COPIED</strong><br><span style="font-size:11px;">' + escapeHtml(patch.name.toUpperCase()) + '</span>';}
         }
         return { alerts: alerts, clipboardBytes: globalClipboardBytes, clipboardName: globalClipboardName };
     }

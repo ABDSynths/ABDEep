@@ -4,14 +4,7 @@
  * Strictly < 150 lines. Zero emojis. ESLint clean.
  */
 
-function envSpecs(prefix) {
-  return [
-    { key: prefix ? `${prefix}Attack` : 'attack', role: 'continuous', label: 'A', min: 0, max: 10, defaultValue: 0.01, unit: 's', size: 'md' },
-    { key: prefix ? `${prefix}Decay` : 'decay', role: 'continuous', label: 'D', min: 0, max: 10, defaultValue: 0.3, unit: 's', size: 'md' },
-    { key: prefix ? `${prefix}Sustain` : 'sustain', role: 'continuous', label: 'S', min: 0, max: 1, defaultValue: 0.8, unit: '%', size: 'md' },
-    { key: prefix ? `${prefix}Release` : 'release', role: 'continuous', label: 'R', min: 0, max: 10, defaultValue: 0.4, unit: 's', size: 'md' },
-  ];
-}
+const ENV_FRONT_LABELS = { env1: 'VCA Env', env2: 'VCF Env', env3: 'MOD Env' };
 
 export const SYNTH_SECTION_PROFILES = {
   osc: {
@@ -86,15 +79,18 @@ export const SYNTH_SECTION_PROFILES = {
       'env2_attack', 'env2_decay', 'env2_sustain', 'env2_release',
       'env3_attack', 'env3_decay', 'env3_sustain', 'env3_release',
     ],
-    createBlock() {
+    adaptBlock(block) {
       return {
+        ...block,
         id: 'env',
         title: 'Envelopes',
-        instances: [
-          { id: 'env1', label: 'VCA', fullTitle: 'VCA Env', expanded: [], basic: envSpecs('') },
-          { id: 'env2', label: 'VCF', fullTitle: 'VCF Env', expanded: [], basic: envSpecs('env2') },
-          { id: 'env3', label: 'MOD', fullTitle: 'MOD Env', expanded: [], basic: envSpecs('env3') },
-        ],
+        instances: (block.instances || []).map((inst) => ({
+          id: inst.id,
+          label: inst.label,
+          fullTitle: ENV_FRONT_LABELS[inst.id] || inst.fullTitle,
+          expanded: [],
+          basic: (inst.basic || []).map((p) => ({ ...p, size: 'md' })),
+        })),
         sharedBasic: [],
         expanded: [],
         sharedExpanded: [],

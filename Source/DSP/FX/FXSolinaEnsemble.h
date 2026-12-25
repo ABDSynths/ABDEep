@@ -12,7 +12,8 @@
       - Referencias históricas analógicas:
         * Eminent 310 Unique (órgano holandés que albergó el circuito de ensamble original).
         * ARP / Solina String Ensemble (módulo sintetizador de cuerdas icónico de 1974).
-        * Circuito analógico: tres líneas de retardo BBD integradas (TDA1022 o TCA350) moduladas por tres fases a 0°, 120° y 240°.
+        * Circuito analógico: tres líneas de retardo BBD integradas (TDA1022 o TCA350) moduladas por tres fases a 0°,
+  120° y 240°.
 
     DIAGNÓSTICO Y ARQUITECTURA DSP ACTUAL:
       - 3 Taps de retardo por canal desfasados uniformemente en 120° (2*pi/3).
@@ -56,27 +57,31 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspSolinaEnsemble.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXSolinaEnsemble : public FXBase
+class FXSolinaEnsemble : public FXBase
+{
+  public:
+    FXSolinaEnsemble();
+    ~FXSolinaEnsemble() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXSolinaEnsemble();
-        ~FXSolinaEnsemble() override = default;
+        return 5;
+    }
+    const char *getEffectName() const override
+    {
+        return "Solina Ensemble";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 5; }
-        juce::String getEffectName() const override { return "Solina Ensemble"; }
-
-    private:
-        abd::dsp::DspSolinaEnsemble ensemble_;
-    };
-}
+  private:
+    abd::dsp::DspSolinaEnsemble ensemble_;
+};
+}  // namespace ABD

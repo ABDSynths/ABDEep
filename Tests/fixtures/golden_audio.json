@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "engineId": "abdeep",
+  "rmsL": 0.06544433,
+  "rmsR": 0.04722427,
+  "peakL": 0.57189810,
+  "peakR": 0.35044724,
+  "dcL": -0.00000000,
+  "dcR": -0.00000000,
+  "lowBandRms": 0.03014461,
+  "midBandRms": 0.03542261,
+  "highBandRms": 0.01145034,
+  "zeroCrossRate": 0.01683333,
+  "nanInfCount": 0
+}

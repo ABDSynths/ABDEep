@@ -9,6 +9,8 @@ import '@abdsynths/shared/styles/themes/deepmind.css';
 import '@abdsynths/shared/styles/themes/deepmind-light.css';
 import '@abdsynths/shared/styles/themes/ms2000.css';
 import '@abdsynths/shared/styles/themes/ms2000-light.css';
+import '@abdsynths/shared/styles/themes/microkorg.css';
+import '@abdsynths/shared/styles/themes/microkorg-light.css';
 import '@abdsynths/shared/styles/themes/advanced.css';
 import '@abdsynths/shared/styles/themes/advanced-light.css';
 import '@abdsynths/shared/styles/themes/juno.css';
@@ -36,6 +38,7 @@ import {
   resolveFamilyChange,
   resolvePolarityToggle,
 } from './abdeep_live_navbar_menus.js';
+import { setLocale } from './i18n/index.js';
 
 const SUN_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><line x1="8" y1="1.5" x2="8" y2="3"/><line x1="8" y1="13" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="3" y2="8"/><line x1="13" y1="8" x2="14.5" y2="8"/><line x1="3.4" y1="3.4" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.6" y2="12.6"/><line x1="12.6" y1="3.4" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.4" y2="12.6"/></svg>';
 const MOON_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 9.8A5.5 5.5 0 0 1 6.2 2.5a5.5 5.5 0 1 0 7.3 7.3Z"/></svg>';
@@ -70,6 +73,12 @@ export function applyAbdeepSuiteTheme(themeId) {
     activeNavBar.setActiveValues({ ...(activeNavBar.options.activeValues || {}), setThemeFamily: family });
   }
   return currentTheme;
+}
+
+export function applyAbdeepLocale(locale) {
+  const next = setLocale(locale);
+  activeNavBar?.setMenus?.(buildAbdeepNavMenus());
+  return next;
 }
 
 export function initAbdeepLiveNavBar(headerOverride = null) {
@@ -132,6 +141,11 @@ export function initAbdeepLiveNavBar(headerOverride = null) {
     onAction: (action, value) => {
       if (action === 'togglePolarity') { applyAbdeepSuiteTheme(resolvePolarityToggle(currentTheme)); return; }
       if (action === 'setThemeFamily') { applyAbdeepSuiteTheme(resolveFamilyChange(currentTheme, value)); return; }
+      if (action === 'setLocale') { applyAbdeepLocale(value); return; }
+      if (action === 'settings' && typeof window !== 'undefined' && typeof window.openAbdeepGlobalSettings === 'function') {
+        window.openAbdeepGlobalSettings();
+        return;
+      }
       const key = value !== undefined ? `${action}:${value}` : action;
       const targetId = PROXY_CLICK_MAP[key] || PROXY_CLICK_MAP[action];
       if (targetId) { document.getElementById(targetId)?.click(); }

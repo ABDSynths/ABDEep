@@ -1,0 +1,24 @@
+/* ===============================================================
+   scope-tokens.css — Design tokens del scope (sin #hex literales de uso)
+   Tokens de pantalla derivados de @abdsynths/shared/styles/tokens.css
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+:root {
+  --scope-bg: var(--color-bg-base);
+  --scope-surface: var(--color-panel-bg);
+  --scope-surface-elevated: var(--color-panel-surface-elevated);
+  --scope-border: var(--color-panel-border);
+  --scope-border-strong: var(--color-panel-border-strong);
+  --scope-accent: var(--color-accent);
+  --scope-accent-hover: var(--color-accent-hover);
+  --scope-trace-l: var(--color-accent);
+  --scope-trace-r: var(--color-danger);
+  --scope-spectrum: var(--color-success);
+  --scope-grid: color-mix(in srgb, var(--color-text-main) 7%, transparent);
+  --scope-grid-center: color-mix(in srgb, var(--color-text-main) 12%, transparent);
+  --scope-header-bg: color-mix(in srgb, var(--color-bg-base) 60%, transparent);
+  --scope-text-main: var(--color-text-main);
+  --scope-text-muted: var(--color-text-muted);
+  --scope-font-lcd: var(--font-lcd);
+}

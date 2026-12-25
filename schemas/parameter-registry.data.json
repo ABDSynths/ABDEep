@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T17:20:05.274Z",
+  "generatedAt": "2026-12-23T21:25:57.607Z",
   "sourceHashes": {
     "parametersSpec": "d20176fbca0a5c1ae66ccef41b879b9d7f6302ccc7fcf63bab9563973352223e",
     "bridgeParamMaps": "dec245a2ba48054034dcb46e7e5294ad274d4d7d0e40ed8878f8253c9c2a923b",
-    "byteMapData": "23fe5b620a9f484afab3ab57438985d92959e27f5ec27bcb78fe449f36a15e72",
-    "parametersSpecCpp": "ade2b7c3a3160264ff059bac2746b7bf63a952532dff88bc4454d58e85fc933a"
+    "byteMapData": "b619d60f8efa1d64b31f7e5c0a2b81fcc9402c433be7e65a1cd035a30b7f6e0a",
+    "parametersSpecCpp": "eaa6a1676fa8e0a6ce3838c11345d0c6d59b6af3502e475e0b0fbff92fd8d469"
   },
   "parameters": [
     {
@@ -350,7 +350,9 @@
         "LFO 2",
         "VCA Env",
         "VCF Env",
-        "Mod Env"
+        "Mod Env",
+        "LFO1 Uni",
+        "LFO2 Uni"
       ],
       "cc": null,
       "legacyCC": null,
@@ -403,7 +405,9 @@
         "LFO 2",
         "VCA Env",
         "VCF Env",
-        "Mod Env"
+        "Mod Env",
+        "LFO1 Uni",
+        "LFO2 Uni"
       ],
       "cc": null,
       "legacyCC": null,
@@ -531,7 +535,7 @@
       "legacyCC": null,
       "ccConflict": false,
       "name": "OSC 1 AT > Pitch Mod",
-      "desc": "Aftertouch to pitch mod depth",
+      "desc": "Aftertouch to pitch mod",
       "defaultValue": null,
       "aliases": [],
       "cppName": "Osc1LfoAftertouch",
@@ -550,7 +554,7 @@
       "legacyCC": null,
       "ccConflict": false,
       "name": "OSC 1 MW > Pitch Mod",
-      "desc": "Mod wheel to pitch mod depth",
+      "desc": "Mod wheel to pitch mod",
       "defaultValue": null,
       "aliases": [],
       "cppName": "Osc1LfoModwheel",
@@ -4770,7 +4774,9 @@
         "LFO 2",
         "VCA Env",
         "VCF Env",
-        "Mod Env"
+        "Mod Env",
+        "LFO1 Uni",
+        "LFO2 Uni"
       ],
       "id": "osc1_pwm_source"
     },
@@ -4786,7 +4792,9 @@
         "LFO 2",
         "VCA Env",
         "VCF Env",
-        "Mod Env"
+        "Mod Env",
+        "LFO1 Uni",
+        "LFO2 Uni"
       ],
       "id": "osc2_tpm_source"
     },
@@ -4848,7 +4856,7 @@
       "param": "OSC 1 AT > Pitch Mod",
       "region": "OSC1",
       "type": "value",
-      "desc": "Aftertouch to pitch mod depth",
+      "desc": "Aftertouch to pitch mod",
       "enumLabels": null,
       "id": "osc1_lfo_aftertouch"
     },
@@ -4857,7 +4865,7 @@
       "param": "OSC 1 MW > Pitch Mod",
       "region": "OSC1",
       "type": "value",
-      "desc": "Mod wheel to pitch mod depth",
+      "desc": "Mod wheel to pitch mod",
       "enumLabels": null,
       "id": "osc1_lfo_modwheel"
     },

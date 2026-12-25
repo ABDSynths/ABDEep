@@ -1,0 +1,109 @@
+/* ===============================================================
+   fx-presets.css — FX presets list, dropdown, filter bar, group header
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+/* ── FX PRESETS LIST & DROPDOWN ── */
+.fx-preset-select {
+    background: var(--bg-deepest);
+    color: var(--text-primary);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-2xs);
+    padding: 2px 4px;
+    outline: none;
+}
+
+.fx-preset-select option {
+    background-color: var(--fx-option-bg);
+    color: var(--text-primary);
+    padding: 4px;
+}
+
+.fx-preset-select option:disabled {
+    background-color: var(--fx-option-bg);
+    color: var(--text-dim);
+}
+
+.fx-preset-empty {
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+    padding: 4px;
+    text-align: center;
+}
+
+.fx-preset-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 4px;
+    border-bottom: 1px solid var(--bg-hover);
+    gap: 4px;
+}
+
+.fx-preset-item > div:first-child {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--text-xs);
+    cursor: pointer;
+}
+
+.fx-preset-name {
+    font-weight: bold;
+    color: var(--accent-blue);
+}
+
+.fx-preset-type {
+    color: var(--text-faint);
+    font-size: 8px;
+}
+
+/* ── FX PRESET FILTER BAR ── */
+.fx-preset-filter-bar {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 4px;
+}
+
+.fx-preset-filter-btn {
+    flex: 1;
+    padding: 2px 4px;
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius-xs);
+    background: var(--bg-surface);
+    color: var(--text-dim);
+    font-size: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.1s;
+}
+
+.fx-preset-filter-btn:hover {
+    background: var(--bg-hover);
+}
+
+.fx-preset-filter-btn.active {
+    background: var(--accent-blue);
+    color: var(--text-primary);
+    border-color: var(--accent-blue);
+}
+
+/* ── FX PRESET GROUP HEADER ── */
+.fx-preset-group-header {
+    padding: 2px 4px;
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--text-secondary);
+    background: var(--bg-header);
+    border-radius: var(--radius-xs);
+}
+
+.fx-preset-group-sep {
+    border-top: 1px solid var(--border-dim);
+    margin-top: 4px;
+}
+
+.fx-preset-group-count {
+    color: var(--text-dim);
+    font-weight: normal;
+}

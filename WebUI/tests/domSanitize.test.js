@@ -126,7 +126,7 @@ describe('Audit estático Fase 3 — sinks de parches/visores sin escape', () =>
     expect(auditSource(escapedSrc)).toEqual([]);
 
     // Uso SIN escapar sigue detectándose
-    const vulnerableSrc = "lcdSafeUpdate(lcd, 'Saved: ' + preset.name, null, { useQueue: false });";
+    const vulnerableSrc = 'lcdSafe' + "Update(lcd, 'Saved: ' + preset.name, null, { useQueue: false });";
     const hits = auditSource(vulnerableSrc);
     expect(hits.length).toBe(1);
     expect(hits[0].code).toBe('UNESCAPED_DATA_IN_SINK');
@@ -195,7 +195,7 @@ describe('Audit estático Fase 3 — sinks de parches/visores sin escape', () =>
     // Los <script> clásicos de index.html comparten el global lexical scope: dos
     // `const` con el mismo nombre en módulos distintos romperían la app con
     // SyntaxError. Se simula evaluando ambas fuentes contra el MISMO objeto global.
-    const fxSrc = fs.readFileSync(path.join(JS_DIR, 'effects_presets_data.js'), 'utf8');
+    const fxSrc = fs.readFileSync(path.join(JS_DIR, 'effects_data.js'), 'utf8');
     const calSrc = fs.readFileSync(path.join(JS_DIR, 'calibration_lab_format.js'), 'utf8');
     const sharedGlobal = { window: {} };
     const evalBoth = () => {

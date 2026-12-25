@@ -9,20 +9,23 @@ OSC1::OSC1() {}
 
 void OSC1::prepare(double sampleRate)
 {
-    currentSampleRate = DSP::validateSampleRate(sampleRate);
-    phase = 0.0;
-    phaseInc = 0.0;
+    const double sr = DSP::validateSampleRate(sampleRate);
+    currentSampleRate = static_cast<abd::synth::PhaseReal>(sr);
+    phase = static_cast<abd::synth::PhaseReal>(0.0);
+    phaseInc = static_cast<abd::synth::PhaseReal>(0.0);
     wrappedThisSample = false;
     currentPwmDuty = 0.5f;
-    pwmSlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kPwmSlewTauSec, currentSampleRate);
+    pwmSlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kPwmSlewTauSec, sr);
 }
 
 void OSC1::setFrequency(double hz)
 {
     if (!std::isfinite(hz))
         return;
-    const double maxHz = (currentSampleRate > 0.0) ? (currentSampleRate * 0.49) : 21600.0;
-    baseFrequency = std::clamp(hz, 0.1, maxHz);
+    using PR = abd::synth::PhaseReal;
+    const PR maxHz = (currentSampleRate > static_cast<PR>(0.0)) ? (currentSampleRate * static_cast<PR>(0.49))
+                                                                : static_cast<PR>(21600.0);
+    baseFrequency = std::clamp(static_cast<PR>(hz), static_cast<PR>(0.1), maxHz);
 }
 
 void OSC1::setModulationValue(int destination, float value)
@@ -52,21 +55,22 @@ void OSC1::setSquareActive(bool active)
 
 float OSC1::nextSample()
 {
-    if (currentSampleRate <= 0.0)
+    using PR = abd::synth::PhaseReal;
+    if (currentSampleRate <= static_cast<PR>(0.0))
         return 0.0f;
 
     // --- Phase advance ---
-    double modHz = (pitchModValue == 0.0f)
-        ? baseFrequency
-        : (baseFrequency * static_cast<double>(DSP::fastExp2(pitchModValue * (1.0f / 12.0f))));
+    PR modHz = (pitchModValue == 0.0f)
+                   ? baseFrequency
+                   : (baseFrequency * static_cast<PR>(DSP::fastExp2(pitchModValue * (1.0f / 12.0f))));
     if (!std::isfinite(modHz))
         modHz = baseFrequency;
-    double dt = std::clamp(modHz / currentSampleRate, 0.0, 0.49);
+    PR dt = std::clamp(modHz / currentSampleRate, static_cast<PR>(0.0), static_cast<PR>(0.49));
     phase += dt;
     if (!std::isfinite(phase))
-        phase = 0.0;
-    wrappedThisSample = (phase >= 1.0);
-    if (wrappedThisSample || phase < 0.0)
+        phase = static_cast<PR>(0.0);
+    wrappedThisSample = (phase >= static_cast<PR>(1.0));
+    if (wrappedThisSample || phase < static_cast<PR>(0.0))
         phase -= std::floor(phase);
 
     phaseInc = dt;

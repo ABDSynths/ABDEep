@@ -35,27 +35,31 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspOversamplingDistortion.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXOversamplingDistortion : public FXBase
+class FXOversamplingDistortion : public FXBase
+{
+  public:
+    FXOversamplingDistortion();
+    ~FXOversamplingDistortion() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXOversamplingDistortion();
-        ~FXOversamplingDistortion() override = default;
+        return 5;
+    }
+    const char *getEffectName() const override
+    {
+        return "Oversampling Distortion";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 5; }
-        juce::String getEffectName() const override { return "Oversampling Distortion"; }
-
-    private:
-        abd::dsp::DspOversamplingDistortion dist_;
-    };
-}
+  private:
+    abd::dsp::DspOversamplingDistortion dist_;
+};
+}  // namespace ABD

@@ -48,51 +48,33 @@ function collectFilesRecursive(dir, out = []) {
     return out;
 }
 
-describe('contrato de distribucion WebView2 y BinaryData (Release portable)', () => {
-    it('CMake activa WebView2 con enlace estatico en Standalone, VST3 y CalibrationLab', () => {
+describe('contrato de distribucion Zero-JUCE (PluginWrapper + EmbeddedWebUI)', () => {
+    it('CMake activa ABDShared::PluginWrapper y abd_add_synth_plugin con WebUI/dist', () => {
         const cmake = read('CMakeLists.txt');
-        expect(cmake).toContain('NEEDS_WEBVIEW2 TRUE');
-        expect(cmake).toContain('JUCE_USE_WIN_WEBVIEW2=1');
-        expect(cmake).toContain('JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1');
+        const dryCmake = read('dry/CMakeLists.txt');
+        expect(cmake).toContain('dry/CMakeLists.txt');
+        expect(cmake).toContain('ABDEep_EmbeddedWebUI');
+        expect(cmake).toContain('ABDShared::PluginWrapper');
+        expect(dryCmake).toContain('ABDShared::PluginWrapper');
+        expect(dryCmake).toContain('abd_add_synth_plugin(');
+        expect(dryCmake).toContain('WEBUI_DIST_DIR "${ABDEEP_ROOT}/WebUI/dist"');
+        expect(cmake).not.toContain('NEEDS_WEBVIEW2');
     });
 
-    it('PluginEditor usa userApplicationDataDirectory (no tempDirectory), crea la carpeta y fija fondo/estado', () => {
-        const editor = read('Source/Plugin/PluginEditor.cpp');
-        expect(editor).toContain('userApplicationDataDirectory');
-        expect(editor).not.toContain('tempDirectory');
-        expect(editor).toContain('userDataFolder.createDirectory()');
-        expect(editor).toContain('.withUserDataFolder (userDataFolder)');
-        expect(editor).toContain('.withBackgroundColour (');
-        expect(editor).toContain('.withStatusBarDisabled()');
+    it('ABDEepPluginEngine y ABDEepPluginAdapter implementan IPluginEngine sin JUCE', () => {
+        const header = read('Source/Plugin/ABDEepPluginEngine.h');
+        const adapter = read('Source/Plugin/ABDEepPluginAdapter.cpp');
+        expect(header).toContain('public IPluginEngine');
+        expect(adapter).toContain('createPluginEngine()');
+        expect(adapter).toContain('getPluginDescriptor()');
+        expect(adapter).not.toContain('tempDirectory');
     });
 
-    it('PluginEditor_ResourceProvider restringe __FILE__ a JUCE_DEBUG y resuelve BinaryData por originalFilenames', () => {
-        const provider = read('Source/Plugin/PluginEditor_ResourceProvider.cpp');
-        const body = extractBalancedBraceBlock(provider, 'pluginResourceProvider (');
-        expect(body).toContain('#if JUCE_DEBUG');
-        const debugIf = body.indexOf('#if JUCE_DEBUG');
-        const fileMacro = body.indexOf('__FILE__');
-        const debugEnd = body.indexOf('#endif', debugIf);
-        expect(debugIf).toBeGreaterThan(-1);
-        expect(fileMacro).toBeGreaterThan(debugIf);
-        expect(debugEnd).toBeGreaterThan(fileMacro);
-
-        expect(body).toContain('abd::webview2::resolveEmbeddedAsset');
-        expect(body).toContain('BinaryData::originalFilenames');
-        expect(body).not.toContain('.replace ("-", "_")');
-        expect(provider).toContain('findEmbeddedBinaryResource');
-    });
-
-    it('los bancos de fabrica tienen fallback embebido en BinaryData y __FILE__ solo en Debug', () => {
-        const processor = read('Source/Plugin/PluginProcessor.cpp');
-        const actionsFile = read('Source/Plugin/BridgeActions_File.cpp');
-        const bankReader = read('Source/Core/BankFileReader.cpp');
-
-        expect(processor).toContain('setEmbeddedBankLookup (&findEmbeddedBinaryResource)');
-        expect(actionsFile).toContain('#if JUCE_DEBUG');
-        expect(actionsFile).toContain('findEmbeddedBinaryResource');
-        expect(bankReader).toContain('#if JUCE_DEBUG');
-        expect(bankReader).toContain('getEmbeddedBankLookup()');
+    it('los bancos de fabrica se sirven desde getEmbeddedWebResources() sin depender de __FILE__', () => {
+        const adapterState = read('Source/Plugin/ABDEepPluginAdapter_State.cpp');
+        expect(adapterState).toContain('readFactoryBankFile');
+        expect(adapterState).toContain('getEmbeddedWebResources()');
+        expect(adapterState).not.toContain('__FILE__');
     });
 
     it('WebUI/dist y BinaryData (cuando existen) resuelven 100% de assets y bancos sin basenames duplicados', () => {

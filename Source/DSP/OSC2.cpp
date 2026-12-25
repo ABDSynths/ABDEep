@@ -9,19 +9,22 @@ OSC2::OSC2() {}
 
 void OSC2::prepare(double sampleRate)
 {
-    currentSampleRate = DSP::validateSampleRate(sampleRate);
-    phase = 0.0;
-    phaseInc = 0.0;
+    const double sr = DSP::validateSampleRate(sampleRate);
+    currentSampleRate = static_cast<abd::synth::PhaseReal>(sr);
+    phase = static_cast<abd::synth::PhaseReal>(0.0);
+    phaseInc = static_cast<abd::synth::PhaseReal>(0.0);
     currentDuty = 0.5f;
-    dutySlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kDutySlewTauSec, currentSampleRate);
+    dutySlewCoeff = DSP::slewCoeffFromTimeConstant(DSP::kDutySlewTauSec, sr);
 }
 
 void OSC2::setFrequency(double hz)
 {
     if (!std::isfinite(hz))
         return;
-    const double maxHz = (currentSampleRate > 0.0) ? (currentSampleRate * 0.49) : 21600.0;
-    baseFrequency = std::clamp(hz, 0.1, maxHz);
+    using PR = abd::synth::PhaseReal;
+    const PR maxHz = (currentSampleRate > static_cast<PR>(0.0)) ? (currentSampleRate * static_cast<PR>(0.49))
+                                                                : static_cast<PR>(21600.0);
+    baseFrequency = std::clamp(static_cast<PR>(hz), static_cast<PR>(0.1), maxHz);
 }
 
 void OSC2::setModulationValue(int destination, float value)
@@ -41,20 +44,21 @@ void OSC2::setModulationValue(int destination, float value)
 
 float OSC2::nextSample()
 {
-    if (currentSampleRate <= 0.0)
+    using PR = abd::synth::PhaseReal;
+    if (currentSampleRate <= static_cast<PR>(0.0))
         return 0.0f;
 
     // --- Phase advance ---
-    double modHz = (pitchModValue == 0.0f)
-        ? baseFrequency
-        : (baseFrequency * static_cast<double>(DSP::fastExp2(pitchModValue * (1.0f / 12.0f))));
+    PR modHz = (pitchModValue == 0.0f)
+                   ? baseFrequency
+                   : (baseFrequency * static_cast<PR>(DSP::fastExp2(pitchModValue * (1.0f / 12.0f))));
     if (!std::isfinite(modHz))
         modHz = baseFrequency;
-    double dt = std::clamp(modHz / currentSampleRate, 0.0, 0.49);
+    PR dt = std::clamp(modHz / currentSampleRate, static_cast<PR>(0.0), static_cast<PR>(0.49));
     phase += dt;
     if (!std::isfinite(phase))
-        phase = 0.0;
-    if (phase >= 1.0 || phase < 0.0)
+        phase = static_cast<PR>(0.0);
+    if (phase >= static_cast<PR>(1.0) || phase < static_cast<PR>(0.0))
         phase -= std::floor(phase);
 
     phaseInc = dt;
@@ -103,22 +107,26 @@ float OSC2::nextSample()
         // PolyBLEP band-limiting on interruption edges:
         // Edge 1 (t1): FALLING (+1 -> -1)
         float d1 = p - t1;
-        if (d1 < 0.0f) d1 += 1.0f;
+        if (d1 < 0.0f)
+            d1 += 1.0f;
         outSample -= DSP::polyBlep2(d1, blepDt);
 
         // Edge 2 (t2): RISING (-1 -> +1)
         float d2 = p - t2;
-        if (d2 < 0.0f) d2 += 1.0f;
+        if (d2 < 0.0f)
+            d2 += 1.0f;
         outSample += DSP::polyBlep2(d2, blepDt);
 
         // Edge 3 (t3): RISING (-1 -> +1)
         float d3 = p - t3;
-        if (d3 < 0.0f) d3 += 1.0f;
+        if (d3 < 0.0f)
+            d3 += 1.0f;
         outSample += DSP::polyBlep2(d3, blepDt);
 
         // Edge 4 (t4): FALLING (+1 -> -1)
         float d4 = p - t4;
-        if (d4 < 0.0f) d4 += 1.0f;
+        if (d4 < 0.0f)
+            d4 += 1.0f;
         outSample -= DSP::polyBlep2(d4, blepDt);
     }
 

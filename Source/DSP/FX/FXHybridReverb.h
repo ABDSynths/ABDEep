@@ -9,7 +9,7 @@
 namespace ABD
 {
 /**
- * FXHybridReverb: Combinación de Reverb y Modulación/Delay.
+ * FXHybridReverb: CombinaciÃ³n de Reverb y ModulaciÃ³n/Delay.
  * Soporta:
  *   flangVerb (23)
  *   chorusVerb (24)
@@ -29,7 +29,7 @@ class FXHybridReverb : public FXBase
     {
         return 12;
     }
-    juce::String getEffectName() const override;
+    const char *getEffectName() const override;
     void setHardwareCalibratedMode(bool enabled) noexcept
     {
         if (reverb)
@@ -45,6 +45,6 @@ class FXHybridReverb : public FXBase
     std::unique_ptr<FXChorus> chorus;
     std::unique_ptr<FXDelay> delay;
 
-    juce::AudioBuffer<float> tempBuffer;
+    abd::synth::AudioBlockStorage tempBuffer;
 };
 }  // namespace ABD

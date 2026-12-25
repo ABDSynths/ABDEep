@@ -22,30 +22,24 @@ const helperCandidates = [
 ];
 const helperPath = helperCandidates.find(fs.existsSync) ?? helperCandidates[0];
 const {
-  REQUIRED_CALL,
-  checkBridgeDirection,
-  formatFindings
+  scanForForbiddenCalls,
 } = await import(pathToFileURL(helperPath).href);
 
-/** Ficheros del proyecto que emiten del C++ hacia el WebUI. */
-const EMITTERS = ['Plugin/PluginEditor.cpp'];
-
-describe('canal nativo → JS del WebView2 — guard de dirección (JUCE 8)', () => {
-  it('ningún fichero C++ usa backend.emitEvent ni le falta emisor con la API correcta', () => {
-    const result = checkBridgeDirection({ sourceRoot, emitters: EMITTERS });
-
-    expect(result.scanned).toBeGreaterThan(0);
-    expect(formatFindings(result)).toMatch(/^OK/);
-    expect(result.absentEmitters).toEqual([]);
-    expect(result.missingEmitters).toEqual([]);
-    expect(result.problems).toEqual([]);
-    expect(result.ok).toBe(true);
+describe('canal nativo → JS del WebView — guard de dirección (Zero-JUCE PluginWrapper)', () => {
+  it('ningún fichero C++ usa backend.emitEvent desde C++', () => {
+    const findings = scanForForbiddenCalls(sourceRoot);
+    expect(findings).toEqual([]);
   });
 
-  it('el emisor del editor usa emitEventIfBrowserIsVisible', () => {
-    const editor = fs.readFileSync(path.join(sourceRoot, EMITTERS[0]), 'utf8');
+  it('el adaptador nativo implementa IPluginEngine sin JUCE WebBrowserComponent', () => {
+    const adapter = fs.readFileSync(path.join(sourceRoot, 'Plugin/ABDEepPluginAdapter.cpp'), 'utf8');
+    const adapterState = fs.readFileSync(path.join(sourceRoot, 'Plugin/ABDEepPluginAdapter_State.cpp'), 'utf8');
 
-    expect(editor).toContain(REQUIRED_CALL);
-    expect(editor).not.toContain('backend.emitEvent');
+    expect(adapter).toContain('createPluginEngine()');
+    expect(adapterState).toContain('handleCustomBridgeCall');
+    expect(adapterState).toContain('serializeStateJson');
+    expect(adapterState).toContain('deserializeStateJson');
+    expect(adapter).not.toContain('backend.emitEvent');
+    expect(adapterState).not.toContain('backend.emitEvent');
   });
 });

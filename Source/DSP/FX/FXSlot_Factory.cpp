@@ -4,6 +4,35 @@ namespace ABD
 {
 std::unique_ptr<FXBase> FXSlot::createEffect(int newType)
 {
+#if ABDEEP_FX_PROFILE == 0
+    (void) newType;
+    return nullptr;
+#elif ABDEEP_FX_PROFILE == 1
+    switch (newType)
+    {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 22:
+    case 26:
+    case 27:
+    case 28:
+    {
+        auto rev = std::make_unique<FXSimpleReverb>(newType);
+        rev->setHardwareCalibratedMode(true);
+        return rev;
+    }
+    case 13:
+        return std::make_unique<FXDelay>();
+    case 36:
+        return std::make_unique<FXRolandBBDChorus>();
+    default:
+        return nullptr;
+    }
+#else
     switch (newType)
     {
     // Reverbs (Schroeder-Moorer)
@@ -199,5 +228,6 @@ std::unique_ptr<FXBase> FXSlot::createEffect(int newType)
     default:
         return nullptr;  // Bypass para tipos no implementados
     }
+#endif
 }
 }  // namespace ABD

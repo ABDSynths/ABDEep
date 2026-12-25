@@ -27,6 +27,17 @@ function cargarModulos () {
   const jsDir = path.resolve(__dirname, '../js');
 
   for (const file of [
+    'fx_contract_meta.js',
+    'fx_contract_names.js',
+    'fx_contract_effects_0.js',
+    'fx_contract_effects_1.js',
+    'fx_contract_effects_2.js',
+    'fx_contract_effects_3.js',
+    'fx_contract_byId_0.js',
+    'fx_contract_byId_1.js',
+    'fx_contract_byId_2.js',
+    'fx_contract_byId_3.js',
+    'fx_contract_byId_4.js',
     'fx_contract.gen.js',
     'effects_templates.js',
     'fx_slot_knobs_table.js',

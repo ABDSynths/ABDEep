@@ -1,4 +1,4 @@
-# scripts/verify_release.ps1
+﻿# scripts/verify_release.ps1
 # Script de verificación de distribución para ABD Eep
 # Ejecuta: build → tests C++ → tests WebUI → Pluginval
 #
@@ -154,7 +154,7 @@ if ($vst3Files.Count -eq 0) {
     if ($pluginval) {
         foreach ($vst3 in $vst3Files) {
             Write-Host "Validando: $($vst3.FullName)" -ForegroundColor Gray
-            & $pluginval --strictness-level 5 --seed 42 --validate "$($vst3.FullName)" *>> $logFile
+            & $pluginval --strictness-level 10 --skip-gui-tests --timeout-ms 120000 --seed 42 --validate "$($vst3.FullName)" *>> $logFile
             if ($LASTEXITCODE -eq 0) {
                 Write-Pass "Pluginval: $($vst3.Name) — ALL TESTS PASSED"
             } else {

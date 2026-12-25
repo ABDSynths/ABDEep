@@ -67,6 +67,13 @@ describe('T5.5 Wave 3 (SynthNavBar + Suite Family & Polarity Themes)', () => {
     header.querySelector('#abdeep-theme-polarity-btn').click();
     expect(document.documentElement.getAttribute('data-theme')).toBe('ms2000-light');
 
+    header.querySelector('[data-menu="View"]').click();
+    const familyItems = [...header.querySelectorAll('[data-action="setThemeFamily"]')];
+    expect(familyItems).toHaveLength(20);
+    expect(familyItems.map((el) => el.dataset.value)).toContain('microkorg');
+    header.querySelector('[data-action="setThemeFamily"][data-value="microkorg"]').click();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('microkorg-light');
+
     nav.destroy();
   });
 });

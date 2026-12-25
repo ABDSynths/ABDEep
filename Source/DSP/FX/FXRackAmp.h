@@ -41,27 +41,31 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspRackAmp.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXRackAmp : public FXBase
+class FXRackAmp : public FXBase
+{
+  public:
+    FXRackAmp();
+    ~FXRackAmp() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXRackAmp();
-        ~FXRackAmp() override = default;
+        return 9;
+    }
+    const char *getEffectName() const override
+    {
+        return "Rack Amp";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 9; }
-        juce::String getEffectName() const override { return "Rack Amp"; }
-
-    private:
-        abd::dsp::DspRackAmp amp_;
-    };
-}
+  private:
+    abd::dsp::DspRackAmp amp_;
+};
+}  // namespace ABD

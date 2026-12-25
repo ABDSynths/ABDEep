@@ -18,12 +18,12 @@ namespace ABD
  *     que es el orden del HARDWARE del DeepMind 12 y cambia por variante;
  *   - el wet/dry, que no esta aqui: lo mezcla `FXSlot`.
  *
- * Sirve para múltiples tipos de reverb del DeepMind 12:
+ * Sirve para mÃºltiples tipos de reverb del DeepMind 12:
  *   Hall (1), Plate (2), Rich Plate (3), Ambience (4),
  *   Gated (5), Reverse (6), Chamber (26), Room (27), Vintage (28),
  *   Deep Verb (22)
  *
- * Parámetros (orden hardware por tipo, docs/deepmind_fx.md):
+ * ParÃ¡metros (orden hardware por tipo, docs/deepmind_fx.md):
  *   Hall(1)/Plate(2)/RichPlate(3)/Chamber(26)/Room(27)/Vintage(28): 12 params
  *     [preDelay, decay, size, damping, diffusion, mix, loCut, hiCut,
  *      bassMult, spread, shape, spin]
@@ -36,7 +36,7 @@ namespace ABD
  *   DeepVerb(22): 5 params [preset, decay, tone, preDelay, mix]
  *
  * DSP real para los controles con equivalente interno (preDelay, decay,
- * size→roomSize, damping, diffusion); el resto se almacena/ignora. Cual de
+ * sizeâ†’roomSize, damping, diffusion); el resto se almacena/ignora. Cual de
  * los doce mandos mueve cual de los cinco controles lo dice `ReverbProfile`
  * (`paramIndex*`), no este fichero: por eso el `switch` de abajo se ha
  * quedado en una tabla en vez de en diez casos escritos a mano.
@@ -56,7 +56,7 @@ class FXSimpleReverb : public FXBase
     void setParameter(int index, float value) override;
     void reset() override;
     int getNumParameters() const override;
-    juce::String getEffectName() const override;
+    const char *getEffectName() const override;
     void setHardwareCalibratedMode(bool enabled) noexcept
     {
         engine.setHardwareCalibratedMode(enabled);

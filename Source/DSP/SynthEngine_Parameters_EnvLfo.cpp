@@ -79,22 +79,27 @@ static constexpr EnvParamIds kEnvIds[3] = {{"env1_attack",
                                             "env3_release_curve"}};
 }  // namespace
 
-void SynthEngine::updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState &apvts, LfoBlockSyncState &syncState)
+void SynthEngine::updateEnvAndLfoParameters(const abd::synth::ParamReadContext &ctx, LfoBlockSyncState &syncState)
 {
+    auto getFloat = [&](const char *id) noexcept { return ctx.getFloat(ctx.userData, id, 0.0f); };
+    auto getBool = [&](const char *id) noexcept { return ctx.getBool(ctx.userData, id); };
+    auto getInt = [&](const char *id) noexcept { return ctx.getInt(ctx.userData, id); };
+    auto domainOfFn = [&](const char *id, float norm) noexcept { return ctx.domainOf(ctx.userData, id, norm); };
+
     // Hardware DM12 Decay/Release (D=165, R=165 -> ~1.60 s vs 1.894 s Attack table).
     constexpr float kEnvDecayReleaseScale = 0.845f;
 
     for (int idx = 0; idx < 3; ++idx)
     {
         const auto &ids = kEnvIds[idx];
-        const float rawAtt = getApvtsFloat(apvts, ids.att);
-        const float rawDec = getApvtsFloat(apvts, ids.dec);
-        const float rawSus = getApvtsFloat(apvts, ids.sus);
-        const float rawRel = getApvtsFloat(apvts, ids.rel);
-        const float rawAttC = getApvtsFloat(apvts, ids.attC);
-        const float rawDecC = getApvtsFloat(apvts, ids.decC);
-        const float rawSusC = getApvtsFloat(apvts, ids.susC);
-        const float rawRelC = getApvtsFloat(apvts, ids.relC);
+        const float rawAtt = getFloat(ids.att);
+        const float rawDec = getFloat(ids.dec);
+        const float rawSus = getFloat(ids.sus);
+        const float rawRel = getFloat(ids.rel);
+        const float rawAttC = getFloat(ids.attC);
+        const float rawDecC = getFloat(ids.decC);
+        const float rawSusC = getFloat(ids.susC);
+        const float rawRelC = getFloat(ids.relC);
 
         auto &entry = lastEnvs[static_cast<size_t>(idx)];
         const bool changed = !envCacheInitialized || rawAtt != entry.att || rawDec != entry.dec || rawSus != entry.sus
@@ -112,24 +117,24 @@ void SynthEngine::updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState &
             entry.decC = rawDecC;
             entry.susC = rawSusC;
             entry.relC = rawRelC;
-            entry.attSec = evalHardwareEnvTimeSec(domainOfCached(apvts, ids.att, rawAtt));
-            entry.decSec = evalHardwareEnvTimeSec(domainOfCached(apvts, ids.dec, rawDec)) * kEnvDecayReleaseScale;
+            entry.attSec = evalHardwareEnvTimeSec(domainOfFn(ids.att, rawAtt));
+            entry.decSec = evalHardwareEnvTimeSec(domainOfFn(ids.dec, rawDec)) * kEnvDecayReleaseScale;
             entry.susLvl = rawSus;
-            entry.relSec = evalHardwareEnvTimeSec(domainOfCached(apvts, ids.rel, rawRel)) * kEnvDecayReleaseScale;
-            entry.attCurve = domainOfCached(apvts, ids.attC, rawAttC);
-            entry.decCurve = domainOfCached(apvts, ids.decC, rawDecC);
-            entry.susCurve = domainOfCached(apvts, ids.susC, rawSusC);
-            entry.relCurve = domainOfCached(apvts, ids.relC, rawRelC);
+            entry.relSec = evalHardwareEnvTimeSec(domainOfFn(ids.rel, rawRel)) * kEnvDecayReleaseScale;
+            entry.attCurve = domainOfFn(ids.attC, rawAttC);
+            entry.decCurve = domainOfFn(ids.decC, rawDecC);
+            entry.susCurve = domainOfFn(ids.susC, rawSusC);
+            entry.relCurve = domainOfFn(ids.relC, rawRelC);
         }
     }
     envCacheInitialized = true;
 
     // LFOs: ley física canónica DM12 unificada en spec y Classic: 0.041*e^(7.374747t).
-    syncState.rawRate1 = getApvtsFloat(apvts, "lfo1_rate");
-    syncState.rawRate2 = getApvtsFloat(apvts, "lfo2_rate");
+    syncState.rawRate1 = getFloat("lfo1_rate");
+    syncState.rawRate2 = getFloat("lfo2_rate");
 #if DEEP_TARGET_MODEL >= 2
-    syncState.rateHz1 = domainOfCached(apvts, "lfo1_rate", syncState.rawRate1);
-    syncState.rateHz2 = domainOfCached(apvts, "lfo2_rate", syncState.rawRate2);
+    syncState.rateHz1 = domainOfFn("lfo1_rate", syncState.rawRate1);
+    syncState.rateHz2 = domainOfFn("lfo2_rate", syncState.rawRate2);
 #else
     static constexpr float kDefaultRateScale = 0.041f;
     static constexpr float kDefaultRateExp = 7.374747f;
@@ -139,34 +144,34 @@ void SynthEngine::updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState &
     syncState.rateHz2 =
         std::max(kHardwareRateFloorHz, kDefaultRateScale * std::exp(kDefaultRateExp * syncState.rawRate2));
 #endif
-    syncState.delaySec1 = domainOfCached(apvts, "lfo1_delay", getApvtsFloat(apvts, "lfo1_delay"));
-    syncState.delaySec2 = domainOfCached(apvts, "lfo2_delay", getApvtsFloat(apvts, "lfo2_delay"));
-    syncState.slew1 = getApvtsFloat(apvts, "lfo1_slew");
-    syncState.slew2 = getApvtsFloat(apvts, "lfo2_slew");
-    syncState.shape1 = getApvtsInt(apvts, "lfo1_shape");
-    syncState.shape2 = getApvtsInt(apvts, "lfo2_shape");
-    syncState.keySync1 = getApvtsBool(apvts, "lfo1_key_sync");
-    syncState.keySync2 = getApvtsBool(apvts, "lfo2_key_sync");
+    syncState.delaySec1 = domainOfFn("lfo1_delay", getFloat("lfo1_delay"));
+    syncState.delaySec2 = domainOfFn("lfo2_delay", getFloat("lfo2_delay"));
+    syncState.slew1 = getFloat("lfo1_slew");
+    syncState.slew2 = getFloat("lfo2_slew");
+    syncState.shape1 = getInt("lfo1_shape");
+    syncState.shape2 = getInt("lfo2_shape");
+    syncState.keySync1 = getBool("lfo1_key_sync");
+    syncState.keySync2 = getBool("lfo2_key_sync");
 #if DEEP_TARGET_MODEL >= 2
-    syncState.extMode1 = getApvtsBool(apvts, "lfo1_ext_mode");
-    syncState.extMode2 = getApvtsBool(apvts, "lfo2_ext_mode");
-    syncState.tempoSync1 = getApvtsBool(apvts, "lfo1_tempo_sync");
-    syncState.tempoSync2 = getApvtsBool(apvts, "lfo2_tempo_sync");
-    syncState.syncDiv1 = std::clamp(getApvtsInt(apvts, "lfo1_sync_div"), 0, 19);
-    syncState.syncDiv2 = std::clamp(getApvtsInt(apvts, "lfo2_sync_div"), 0, 19);
-    syncState.keySyncMode1 = std::clamp(getApvtsInt(apvts, "lfo1_keysync_mode"), 0, 2);
-    syncState.keySyncMode2 = std::clamp(getApvtsInt(apvts, "lfo2_keysync_mode"), 0, 2);
-    syncState.pulse25_1 = getApvtsBool(apvts, "lfo1_pulse25");
-    syncState.pulse25_2 = getApvtsBool(apvts, "lfo2_pulse25");
-    syncState.bipolar1 = (getApvtsInt(apvts, "lfo1_polarity") == 0);
-    syncState.bipolar2 = (getApvtsInt(apvts, "lfo2_polarity") == 0);
-    syncState.depth1 = std::clamp(getApvtsFloat(apvts, "lfo1_depth"), 0.0f, 1.0f);
-    syncState.depth2 = std::clamp(getApvtsFloat(apvts, "lfo2_depth"), 0.0f, 1.0f);
+    syncState.extMode1 = getBool("lfo1_ext_mode");
+    syncState.extMode2 = getBool("lfo2_ext_mode");
+    syncState.tempoSync1 = getBool("lfo1_tempo_sync");
+    syncState.tempoSync2 = getBool("lfo2_tempo_sync");
+    syncState.syncDiv1 = std::clamp(getInt("lfo1_sync_div"), 0, 19);
+    syncState.syncDiv2 = std::clamp(getInt("lfo2_sync_div"), 0, 19);
+    syncState.keySyncMode1 = std::clamp(getInt("lfo1_keysync_mode"), 0, 2);
+    syncState.keySyncMode2 = std::clamp(getInt("lfo2_keysync_mode"), 0, 2);
+    syncState.pulse25_1 = getBool("lfo1_pulse25");
+    syncState.pulse25_2 = getBool("lfo2_pulse25");
+    syncState.bipolar1 = (getInt("lfo1_polarity") == 0);
+    syncState.bipolar2 = (getInt("lfo2_polarity") == 0);
+    syncState.depth1 = std::clamp(getFloat("lfo1_depth"), 0.0f, 1.0f);
+    syncState.depth2 = std::clamp(getFloat("lfo2_depth"), 0.0f, 1.0f);
 #endif
 
     // Leer modo Mono/Spread para LFOs globales (se aplica tras calcular masterBpm)
-    lfo1MonoMode = getApvtsFloat(apvts, "lfo1_mono_mode");
-    lfo2MonoMode = getApvtsFloat(apvts, "lfo2_mono_mode");
+    lfo1MonoMode = getFloat("lfo1_mono_mode");
+    lfo2MonoMode = getFloat("lfo2_mono_mode");
 }
 
 void SynthEngine::syncExtendedLfosToTransport(int chunkStart) noexcept
@@ -191,7 +196,7 @@ void SynthEngine::syncExtendedLfosToTransport(int chunkStart) noexcept
             voices[i].lfo2.syncToSongPosition(beatAtChunk);
     }
 #else
-    juce::ignoreUnused(chunkStart);
+    (void) chunkStart;
 #endif
 }
 

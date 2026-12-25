@@ -1,6 +1,5 @@
 #pragma once
 
-#include <JuceHeader.h>
 #include <SynthCore/AudioThreadSnapshot.h>
 #include <cstdint>
 #include "Core/DiagnosticSnapshots.h"

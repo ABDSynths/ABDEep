@@ -1,18 +1,20 @@
 #include <algorithm>
+#include <cassert>
 #include "DSPHelpers.h"
 #include "SynthEngine.h"
 
 namespace ABD
 {
 
-void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
-                                  const juce::MidiBuffer &midiMessages,
+void SynthEngine::processSubBlock(abd::synth::AudioBlockView &buffer,
+                                  const abd::synth::MidiEvent *midiEvents,
+                                  int numMidiEvents,
                                   int chunkStart,
                                   int totalBlockSamples,
                                   bool isLastChunk)
 {
     const int numSamples = buffer.getNumSamples();
-    jassert(numSamples <= globalLfo1Buffer.size());
+    assert(numSamples <= globalLfo1Buffer.size());
     const int chunkEnd = chunkStart + numSamples;
     const DiagnosticTonePoint diagPoint = diagTonePoint_.load(std::memory_order_relaxed);
     const float diagFreq = testToneFrequency_.load(std::memory_order_relaxed);
@@ -78,7 +80,7 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
         fillLeadVoiceSources(arpCommonSources);
 
         const float gateMod = modMatrix.getModulationValue(ModDestination::kArpGate, arpCommonSources);
-        arpeggiator.setGate(juce::jlimit(0.0f, 1.0f, arpGateBase + gateMod));
+        arpeggiator.setGate(std::clamp(arpGateBase + gateMod, 0.0f, 1.0f));
 
         const float slewMod = modMatrix.getModulationValue(ModDestination::kSeqSlew, arpCommonSources);
         controlSequencer.setSlewModulation(slewMod);
@@ -161,15 +163,15 @@ void SynthEngine::processSubBlock(juce::AudioBuffer<float> &buffer,
         renderSegment(endPos);
     };
 
-    for (const auto metadata : midiMessages)
+    for (int e = 0; e < numMidiEvents; ++e)
     {
-        const int rawPos = std::clamp(metadata.samplePosition, 0, totalBlockSamples);
+        const auto &msg = midiEvents[e];
+        const int rawPos = std::clamp(msg.samplePosition, 0, totalBlockSamples);
         if (rawPos < chunkStart)
             continue;
         if (isLastChunk ? (rawPos > chunkEnd) : (rawPos >= chunkEnd))
             continue;
 
-        auto msg = metadata.getMessage();
         int samplePosition = rawPos - chunkStart;
 
         // Renderizar hasta el instante del evento para que tome efecto en su muestra exacta

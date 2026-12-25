@@ -3,76 +3,75 @@
    ===============================================================
    Temas en colors_themes.css / colors_light.css / colors_modules.css;
    tokens de Canvas/Dump en colors_canvas.css y colors_dump.css.
+   Todos los valores derivan de @abdsynths/shared/styles/tokens.css.
    =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
 
 :root {
     /* Fondos (5 niveles de profundidad) */
-    --bg-deepest:  #070709;
-    --bg-surface:  #0f1013;
-    --bg-elevated: #141518;
-    --bg-header:   #1c1d22;
-    --bg-hover:    #23252a;
+    --bg-deepest: var(--color-bg-base);
+    --bg-surface: var(--color-panel-bg);
+    --bg-elevated: var(--color-surface-elevated);
+    --bg-header: color-mix(in srgb, var(--color-bg-base) 70%, var(--color-text-main) 10%);
+    --bg-hover: color-mix(in srgb, var(--color-text-main) 8%, transparent);
 
     /* Bordes (3 niveles) */
-    --border-dim:    #1f2228;
-    --border:        #2e313a;
-    --border-strong: #444854;
+    --border-dim: var(--color-panel-border-dim);
+    --border: var(--color-panel-border);
+    --border-strong: var(--color-panel-border-strong);
 
     /* Texto (4 niveles de énfasis) */
-    --text-primary:   #ffffff;
-    --text-secondary: #c5c6c7;
-    --text-dim:       #888;
-    --text-faint:     #555;
+    --text-primary: var(--color-text-main);
+    --text-secondary: var(--color-text-main);
+    --text-dim: var(--color-text-muted);
+    --text-faint: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
 
     /* Colores de acento (cambiables por tema) */
-    --accent-primary: #ff9900;
-    --accent-blue:    #00ccff;
-    --accent-green:   #00ff66;
-    --accent-teal:    #00ffcc;
-    --accent-pink:    #ff00cc;
-    --accent-red:     #ff0066;
+    --accent-primary: var(--color-accent);
+    --accent-blue: var(--color-accent);
+    --accent-green: var(--color-success);
+    --accent-teal: color-mix(in srgb, var(--color-success) 50%, var(--color-accent) 50%);
+    --accent-pink: var(--color-step-rose);
+    --accent-red: var(--color-danger);
 
     /* Semánticos */
-    --color-danger:      #e74c3c;
-    --color-gold:        #ffcc00;
-    --color-info:        #6ec7ff;
-    --color-success:     #65d36e;
-    --color-warning:     #ff9d42;
-    --color-purple:      #7b5ea7;
-    --color-cyan-bright: #00d2ff;
+    --color-gold: var(--color-warning);
+    --color-info: var(--color-accent);
+    --color-purple: var(--color-step-purple);
+    --color-cyan-bright: var(--color-accent);
 
     /* Superficies sutiles y contraste */
-    --text-on-accent:     #000000;
-    --text-on-dark:       #ffffff;
-    --backdrop-overlay:   rgba(10, 11, 13, 0.94);
-    --backdrop-strong:    rgba(10, 11, 13, 0.97);
-    --surface-subtle:     rgba(255, 255, 255, 0.04);
-    --surface-glass:      rgba(255, 255, 255, 0.08);
-    --border-subtle:      rgba(255, 255, 255, 0.12);
-    --shadow-soft:        rgba(0, 0, 0, 0.45);
-    --shadow-deep:        rgba(0, 0, 0, 0.9);
-    --scanline-tint:      rgba(0, 0, 0, 0.06);
-    --knob-pointer-color: #e5e7eb;
-    --fx-knob-bg:         #24252c;
-    --fx-knob-border:     #434552;
-    --color-badge-dsp-bg: #1b5e20;
-    --color-badge-dsp-fg: #c8e6c9;
-    --color-badge-mod-bg: #0d47a1;
-    --color-badge-mod-fg: #bbdefb;
+    --text-on-accent: var(--color-bg-base);
+    --text-on-dark: var(--color-text-main);
+    --backdrop-overlay: color-mix(in srgb, var(--color-bg-base) 94%, transparent);
+    --backdrop-strong: color-mix(in srgb, var(--color-bg-base) 97%, transparent);
+    --surface-subtle: color-mix(in srgb, var(--color-text-main) 4%, transparent);
+    --surface-glass: color-mix(in srgb, var(--color-text-main) 8%, transparent);
+    --border-subtle: color-mix(in srgb, var(--color-text-main) 12%, transparent);
+    --shadow-soft: color-mix(in srgb, var(--color-bg-base) 45%, transparent);
+    --shadow-deep: color-mix(in srgb, var(--color-bg-base) 90%, transparent);
+    --scanline-tint: color-mix(in srgb, var(--color-bg-base) 6%, transparent);
+    --knob-pointer-color: var(--color-text-main);
+    --fx-knob-bg: var(--color-knob-well);
+    --fx-knob-border: var(--color-metal-edge);
+    --color-badge-dsp-bg: var(--color-success);
+    --color-badge-dsp-fg: var(--color-bg-base);
+    --color-badge-mod-bg: var(--color-accent);
+    --color-badge-mod-fg: var(--color-bg-base);
 
     /* Muestras fijas de selector de tema */
-    --theme-swatch-default:  #ff9900;
-    --theme-swatch-red:      #ff2a2a;
-    --theme-swatch-blue:     #0088ff;
-    --theme-swatch-green:    #00ff66;
-    --theme-swatch-midnight: #7744ff;
-    --theme-swatch-dark-v2:  #9933ff;
-    --theme-swatch-light:    #0284c7;
-    --theme-swatch-juno:     #ea212d;
+    --theme-swatch-default: var(--accent-primary);
+    --theme-swatch-red: var(--color-danger);
+    --theme-swatch-blue: var(--accent-blue);
+    --theme-swatch-green: var(--accent-green);
+    --theme-swatch-midnight: var(--color-purple);
+    --theme-swatch-dark-v2: var(--color-purple);
+    --theme-swatch-light: var(--color-accent);
+    --theme-swatch-juno: var(--accent-red);
 
     /* Variables heredadas */
-    --bg-synth:          #161616;
-    --brand-accent:      var(--accent-primary);
-    --brand-accent-glow: 0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px #ffffff;
-    --text-labels:       var(--text-dim);
+    --bg-synth: var(--color-bg-base);
+    --brand-accent: var(--accent-primary);
+    --brand-accent-glow: 0 0 12px color-mix(in srgb, var(--accent-primary) 80%, transparent), 0 0 4px var(--color-text-main);
+    --text-labels: var(--text-dim);
 }

@@ -26,6 +26,7 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
 | **Fase 8** | Clonación Empírica de Efectos Complejos (In-Situ HIL) | Calibración fina de los 35 efectos (Lotes 1–4), espectro de ruido (`kNoiseRolloffAlpha`) y etapa analógica de salida | 🟢 Nulo | ✅ Completado |
 | **Fase 9** | Modo Extendido / Versión Superior (Capacidades LfoAnalog Ampliadas) | Exposición opcional de sincronía métrica por tempo BPM (20 divisiones), KeySync (Voice/Beat/Free), Pulse25 y polaridad unipolar/bipolar | 🟢 Nulo (conmutador Extended) | ✅ Completado |
 | **Fase 10** | Auditoría Integral, Saneamiento Arquitectónico, Higiene UX y Distribución Portable | Seguridad de hilos/RT, portabilidad Release, Reglas de Oro (líneas, tokens CSS, SVGs, ARIA) y limpieza documental | 🟡 Higiene/Tokens/A11y (sin rediseño) | ✅ Completado |
+| **Fase 11** | Portabilidad Multi-Plataforma y Desacople de JUCE (`T8.1`, `T8.3`–`T8.5`) | `abdeep_core_pure`, `FlatParamStore`, `PhaseReal`, perfiles Full 12v / Embedded Classic 6v, FM-1, Raspberry Pi y WASM puro | 🟢 Nulo | 🟡 `T8.1` hecho; `T8.3`–`T8.5` pendientes |
 
 ---
 
@@ -442,3 +443,15 @@ Las siguientes tareas quedan planificadas para ser ejecutadas en cuanto el sinte
 
 * [x] **P5.1 — Convergencia Fase 6 (CDD v2.0):** Migrados [behringer_deepmind12_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind12_parameter_spec.json) y [behringer_deepmind6_parameter_spec.json](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/behringer_deepmind6_parameter_spec.json) en `ABDShared` a `schemaVersion: "2.0.0"` con los 232 parámetros canónicos, `semanticRole`, `modDestId` y `binaryPacking`.
 * [x] **P5.2 — Limpieza de documentación raíz:** Purgar entradas ajenas de `ABDBankManager` en [CHANGELOG.md](file:///d:/desarrollos/ABDSynths/ABDEep/CHANGELOG.md#L7-L120) y actualizar rutas obsoletas (`ABDEep_Standalone_artefacts`, `WebUI/js/`) en [README.md](file:///d:/desarrollos/ABDSynths/ABDEep/README.md#L131-L180).
+
+---
+
+### 🔹 Fase 11: Portabilidad Multi-Plataforma y Desacoplamiento de JUCE (`ABDShared T8.1`, `T8.3`–`T8.5`)
+
+* **Plan maestro compartido:** [ABDShared/ROADMAP.md § Bloque 8](file:///d:/desarrollos/ABDSynths/ABDShared/ROADMAP.md) · Norma [`GUIA_CREACION_SINTETIZADORES.md §4.9`](file:///d:/desarrollos/ABDSynths/ABDShared/Docs/architecture/GUIA_CREACION_SINTETIZADORES.md).
+* **Principio Técnico:** Preservar 100 % de precisión (`PhaseReal = double`) y compatibilidad JUCE en Desktop/Pi mientras el núcleo puro `abdeep_core_pure` compila en C++20 sin JUCE y soporta perfil embebido `float32` / estático.
+* **Entregables y Seguimiento:**
+  - [x] **`T8.1` — Desacople completo de `ABDEep`:** Creado [`FlatParamStore.h`](file:///d:/desarrollos/ABDSynths/ABDEep/Source/DSP/FlatParamStore.h), target CMake [`abdeep_core_pure`](file:///d:/desarrollos/ABDSynths/ABDEep/CMakeLists.txt) (0 JUCE), `PhaseReal`, `ABDEEP_FX_PROFILE`, `ABDEep_CorePureSmokeTest` (Full 12v `double`: `70 016 B`, `rms=0.168541`) y `ABDEep_CoreEmbeddedClassicTest` (Classic 6v `float32` / `FX_PROFILE=1` / estático: `73 664 B`, `rms=0.168543`).
+  - [ ] **`T8.3` — Prueba de humo M-VAVE FM-1 (`pi32v2-llvm` + `felucca-bsp`):** Compilar perfil Clásico 6v (`float32`, `-fno-exceptions -fno-rtti -Os`) y medir Flash XIP / SRAM / ciclos en `AC7911B`.
+  - [ ] **`T8.4` — Host Linux headless ARM64 (Raspberry Pi 5 / 4 / 400 / Zero 2 W):** Host ALSA/`miniaudio`/JACK + RawMIDI sobre `abdeep_core_pure` sin JUCE GUI ni WebView2.
+  - [ ] **`T8.5` — Migración de `ABDEep/wasm/` a `abdeep_core_pure`:** Enlazar Emscripten al núcleo puro eliminando los 6 módulos JUCE de WebAssembly.

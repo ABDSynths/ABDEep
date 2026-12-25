@@ -14,14 +14,9 @@ function initBankManager() {
         window.loadAllFactoryBanksNatively();
     }
 
-    const browserModal = document.getElementById('browser-modal-backdrop');
-
     const showBrowser = () => {
-        if (browserModal) {
-            browserModal.style.display = 'flex';
-            window.updateLocalBanksDropdown();
-            window.renderPatchesForBank(window.currentActiveBank);
-            window.renderHardwarePatches();
+        if (typeof window.openAbdeepBankManager === 'function') {
+            window.openAbdeepBankManager();
         }
     };
 
@@ -36,7 +31,10 @@ function initBankManager() {
     if (progMngrBtn) {progMngrBtn.addEventListener('click', showBrowser);}
 
     const closeBtn = document.getElementById('browser-close-btn');
-    if (closeBtn) {closeBtn.addEventListener('click', () => browserModal.style.display = 'none');}
+    if (closeBtn) {closeBtn.addEventListener('click', () => {
+        const bm = document.getElementById('browser-modal-backdrop');
+        if (bm) { bm.style.display = 'none'; }
+    });}
 
     const patchUpBtn = document.getElementById('programmer-patch-up-btn');
     if (patchUpBtn) {patchUpBtn.addEventListener('click', () => {
@@ -142,20 +140,15 @@ function initBankManager() {
         window._initExportPatchButton();
     }
 
-    // SysEx drop zone
-    if (typeof window._initSysexDropZone === 'function') {
-        window._initSysexDropZone(browserModal);
-    }
-
     // HW/Local load buttons
     const hwLoadBtn = document.getElementById('hw-load-btn');
     if (hwLoadBtn) {
-        hwLoadBtn.addEventListener('click', function() { window._handleHWLoad(browserModal); });
+        hwLoadBtn.addEventListener('click', function() { window._handleHWLoad(null); });
     }
 
     const localLoadBtn = document.getElementById('local-load-btn');
     if (localLoadBtn) {
-        localLoadBtn.addEventListener('click', function() { window._handleLocalLoad(browserModal); });
+        localLoadBtn.addEventListener('click', function() { window._handleLocalLoad(null); });
     }
 }
 window.initBankManager = initBankManager;

@@ -92,14 +92,14 @@ describe('Parity C++ ↔ JS — buildSingleSysex vs createProgramDumpSysex (291 
 
   it('el golden embebido en el test C++ coincide con el fixture (paridad end-to-end)', () => {
     // Cierra el bucle de paridad: si alguien regenera el fixture (cambio en
-    // buildSingleSysex) pero NO re-embebe el golden en SynthEngineUnitTests_CalSpec.cpp,
+    // buildSingleSysex) pero NO re-embebe el golden en Tests/ABDEep_DrySmoke.cpp,
     // este test falla y evita que C++ y JS queden desincronizados silenciosamente.
     const cppSrc = fs.readFileSync(
-      path.join(ROOT, 'Source', 'Tools', 'UnitTests', 'SynthEngineUnitTests_CalSpec.cpp'),
+      path.join(ROOT, 'Tests', 'ABDEep_DrySmoke.cpp'),
       'utf8'
     );
     const m = cppSrc.match(/goldenHex\s*=\s*"([0-9a-f]+)"/);
-    expect(m, 'no se encontró el golden embebido (goldenHex) en SynthEngineUnitTests_CalSpec.cpp').toBeTruthy();
+    expect(m, 'no se encontró el golden embebido (goldenHex) en Tests/ABDEep_DrySmoke.cpp').toBeTruthy();
     expect(m[1]).toBe(FIXTURE.expected291Hex);
   });
 

@@ -146,8 +146,8 @@ describe('check_wasm_build.js — parser de secciones WASM', () => {
     fs.writeFileSync(path.join(tmpDir, 'abdeep_dsp.js'), FULL_GLUE);
     const brokenSrc = path.join(tmpDir, 'WasmBridge_broken.cpp');
     fs.writeFileSync(brokenSrc,
-      'extern "C" void wasm_init_engine(double sr, int bs) { gAudioBuffer.setSize(2, gBlockSize); }\n' +
-      'extern "C" void wasm_process_audio(float* a, float* b, int n) { gAudioBuffer.setSize(2, n); }\n');
+      'extern "C" void wasm_init_engine(double sr, int bs) { gAudioStorage.setSize(2, gBlockSize); }\n' +
+      'extern "C" void wasm_process_audio(float* a, float* b, int n) { gAudioStorage.setSize(2, n); }\n');
 
     try {
       const { status, stderr } = runScript(['--wasm-dir', tmpDir, '--src-file', brokenSrc]);
@@ -164,13 +164,13 @@ describe('check_wasm_build.js — parser de secciones WASM', () => {
     fs.writeFileSync(path.join(tmpDir, 'abdeep_dsp.js'), FULL_GLUE);
     const brokenSrc = path.join(tmpDir, 'WasmBridge_broken2.cpp');
     fs.writeFileSync(brokenSrc,
-      'extern "C" void wasm_init_engine(double sr, int bs) { gAudioBuffer.setSize(4, gBlockSize); }\n' +
-      'extern "C" void wasm_process_audio(float* a, float* b, int n) { if (gAudioBuffer.getNumSamples() < n) { gAudioBuffer.setSize(2, n); } }\n');
+      'extern "C" void wasm_init_engine(double sr, int bs) { gAudioStorage.setSize(4, gBlockSize); }\n' +
+      'extern "C" void wasm_process_audio(float* a, float* b, int n) { if (gAudioStorage.getNumSamples() < n) { gAudioStorage.setSize(2, n); } }\n');
 
     try {
       const { status, stderr } = runScript(['--wasm-dir', tmpDir, '--src-file', brokenSrc]);
       expect(status).toBe(1);
-      expect(stderr).toContain('preasignación de gAudioBuffer en init rota');
+      expect(stderr).toContain('preasignación de gAudioStorage en init rota');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

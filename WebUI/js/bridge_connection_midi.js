@@ -36,6 +36,24 @@ var Logger = globalThis.Logger || console;
     }
 
     DualMidiBridge.prototype.initWebMidi = async function() {
+        const shared = window.__abdSharedWebMidi;
+        if (shared) {
+            const ok = await shared.init();
+            if (!ok) {
+                Logger.warn('[WebMIDI] WebMidiService compartido no disponible o sin permiso SysEx.');
+                return;
+            }
+            Logger.log('[WebMIDI] Acceso MIDI concedido vía ABDShared WebMidiService.');
+            this.scanMidiDevices();
+            shared.onDeviceChange(() => this.scanMidiDevices());
+            setTimeout(async () => {
+                const connected = await this.isConnected();
+                this._connected = connected;
+                this._updateConnectionUI();
+                if (connected) { await fetchGlobalDump(this, '[Bridge] No se pudo obtener Global Dump inicial:', true); }
+            }, 500);
+            return;
+        }
         if (!navigator.requestMIDIAccess) {
             Logger.error('[WebMIDI] Este navegador no soporta Web MIDI API.');
             return;
@@ -44,26 +62,14 @@ var Logger = globalThis.Logger || console;
             this.midiAccess = await navigator.requestMIDIAccess({ sysex: true });
             Logger.log('[WebMIDI] Acceso MIDI concedido.');
             this.scanMidiDevices();
-
             setTimeout(async () => {
                 const connected = await this.isConnected();
                 this._connected = connected;
                 this._updateConnectionUI();
-                if (connected) {
-                    Logger.log('[Bridge] [OK] DeepMind 12 listo para comunicación');
-                    await fetchGlobalDump(this, '[Bridge] No se pudo obtener Global Dump inicial:', true);
-                } else {
-                    Logger.warn('[Bridge] [WARN] DeepMind 12 no detectado. Solo modo editor local.');
-                }
+                if (connected) { await fetchGlobalDump(this, '[Bridge] No se pudo obtener Global Dump inicial:', true); }
             }, 500);
-
             this.midiAccess.onstatechange = () => this.scanMidiDevices();
         } catch (err) {
-            // Fase 3 (§4.3): se LOGUEA el error tipado MIDI pero NO se relanza —
-            // initWebMidi() se llama desde init() sin try/catch, y el catch envuelve
-            // todo el bloque (requestMIDIAccess + scanMidiDevices + setTimeout), así
-            // que un re-throw aquí causaría un unhandled rejection. El error tipado
-            // queda disponible para diagnóstico vía this._lastMidiError.
             const typed = (typeof globalThis.createTypedError === 'function')
                 ? globalThis.createTypedError('midi', 'MIDI_NO_ACCESS', 'Error al acceder a los dispositivos MIDI: ' + (err && err.message ? err.message : err))
                 : null;
@@ -73,10 +79,17 @@ var Logger = globalThis.Logger || console;
     };
 
     DualMidiBridge.prototype.scanMidiDevices = function() {
+        const shared = window.__abdSharedWebMidi;
+        if (shared && shared.initialized) {
+            shared.scanIntoBridge(this);
+            if (this.midiOutput) { Logger.log(`[WebMIDI] Salida seleccionada: ${this.midiOutput.name}`); }
+            if (this.midiInput) { Logger.log(`[WebMIDI] Entrada seleccionada: ${this.midiInput.name}`); }
+            return;
+        }
         if (this.midiInput) { this.midiInput.onmidimessage = null; }
+        if (!this.midiAccess) { return; }
         this.midiOutput = this._selectMidiPort(this.midiAccess.outputs, 'output');
         this.midiInput = this._selectMidiPort(this.midiAccess.inputs, 'input');
-
         if (this.midiOutput) { Logger.log(`[WebMIDI] Salida seleccionada: ${this.midiOutput.name}`); }
         if (this.midiInput) {
             Logger.log(`[WebMIDI] Entrada seleccionada: ${this.midiInput.name}`);
@@ -86,8 +99,11 @@ var Logger = globalThis.Logger || console;
 
     DualMidiBridge.prototype.resetMidiConnection = async function() {
         if (this.isJuce) { return true; }
-        if (!this.midiAccess) {
-            Logger.warn('[Bridge] No MIDI Access disponible. Inicializando...');
+        const shared = window.__abdSharedWebMidi;
+        if (shared) {
+            const ok = await shared.init();
+            if (!ok) { return false; }
+        } else if (!this.midiAccess) {
             try {
                 this.midiAccess = await navigator.requestMIDIAccess({ sysex: true });
                 this.midiAccess.onstatechange = () => this.scanMidiDevices();
@@ -96,32 +112,20 @@ var Logger = globalThis.Logger || console;
                 return false;
             }
         }
-
         this._resetNrpnCache();
         this._resetNrpnCounters();
-
         const savedCh = localStorage.getItem('abd-eep-midi-channel');
         if (savedCh) {
             const parsed = parseInt(savedCh, 10);
-            if (parsed >= 1 && parsed <= 16) {
-                this.midiChannel = parsed;
-                this._hardwareInfo.midiChannel = parsed;
-                Logger.log('[Bridge] MIDI Channel restaurado desde localStorage: ch ' + parsed);
-            }
+            if (parsed >= 1 && parsed <= 16) { this.midiChannel = parsed; this._hardwareInfo.midiChannel = parsed; }
         }
-
         this.scanMidiDevices();
         const connected = await this.isConnected();
         this._connected = connected;
         this._updateConnectionUI();
         if (connected) {
-            Logger.log('[Bridge] [OK] Reconexión MIDI exitosa — DeepMind 12 detectado');
-            if (this.midiOutput) {
-                this._hardwareInfo.connectionType = this._detectConnectionType(this.midiOutput.name);
-            }
+            if (this.midiOutput) { this._hardwareInfo.connectionType = this._detectConnectionType(this.midiOutput.name); }
             await fetchGlobalDump(this, '[Bridge] No se pudo obtener Global Dump para versiones:', false);
-        } else {
-            Logger.warn('[Bridge] [WARN] Reconexión MIDI: DeepMind 12 no responde');
         }
         return connected;
     };

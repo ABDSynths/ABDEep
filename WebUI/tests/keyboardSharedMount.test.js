@@ -60,8 +60,12 @@ describe('montaje del keybed compartido', () => {
         expect(kbdJs).toContain('b.pianoNoteOff(note)');
         expect(kbdJs).toContain('window._playChordMemory');
         expect(kbdJs).toContain('window._playPolyChordMemory');
-        expect(kbdJs).toContain("setupWheel('wheel-pitch', true)");
-        expect(kbdJs).toContain('keyboardInstance.setOctave(');
+        expect(kbdJs).toContain("wheelPitchId: 'pitch-wheel-container',");
+        expect(kbdJs).toContain("wheelModId: 'mod-wheel-container',");
+        expect(kbdJs).toContain('onPitchBend:');
+        expect(kbdJs).toContain('onModWheel:');
+        expect(kbdJs).toContain('enableWheels: true,');
+        expect(kbdJs).toContain('onOctaveChange: () => { syncOctaveShift(keyboardInstance); },');
         expect(kbdJs).toContain('getLedColor:');
         expect(kbdJs).toContain('getPressureState: readPressureState');
         expect(kbdJs).toContain('window.initKeyboardAndWheels = initKeyboardAndWheels;');

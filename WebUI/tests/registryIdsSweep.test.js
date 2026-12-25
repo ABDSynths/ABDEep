@@ -33,6 +33,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { __soloParaTest as interno } from '../../scripts/registry_generator.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -43,15 +44,9 @@ function registryIds() {
   return new Set(data.parameters.map((p) => p.id));
 }
 
-/** El spec que declara el host (la APVTS), en cinco ficheros de C++. */
+/** El spec que declara el host (C++20: ParameterRegistry.gen.cpp + FlatParamStore.h). */
 function specCppIds() {
-  const dir = path.join(ROOT, 'Source', 'Core');
-  const re = /\{\s*"([a-z0-9_]+)"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[a-z]+"/g;
-  const ids = new Set();
-  for (const f of fs.readdirSync(dir).filter((f) => /^ParametersSpec(_[A-Za-z]+)?\.cpp$/.test(f))) {
-    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(re)) ids.add(m[1]);
-  }
-  return ids;
+  return new Set(interno.parseSpecCppIds(path.join(ROOT, 'Source', 'Core')).ids);
 }
 
 /**
@@ -62,7 +57,7 @@ function specCppIds() {
  */
 const ID_TABLES = [
   {
-    fichero: 'WebUI/js/bridge-param-maps.js',
+    fichero: 'WebUI/js/bridge-param-maps-params.js',
     re: /['"]([a-z][a-z0-9_]*)['"]\s*:\s*\d+/g,
     que: 'PARAM_TO_BYTE_OFFSET / PARAM_TO_CC / BYTE_OFFSET_TO_PARAM_IDS',
   },
@@ -82,7 +77,7 @@ const ID_TABLES = [
     que: 'el mapeo de la caché de edición (FX y Mod Matrix)',
   },
   {
-    fichero: 'WebUI/js/script_randomizer.js',
+    fichero: 'WebUI/js/script_randomizer_ranges.js',
     re: /^\s*['"]([a-z][a-z0-9_]*)['"]\s*:\s*[-0-9.]+/gm,
     que: 'los patches aleatorios',
   },

@@ -1,27 +1,31 @@
 #pragma once
 
-#include <JuceHeader.h>
-#include <atomic>
+#ifndef ABDEEP_NUM_VOICES
+#define ABDEEP_NUM_VOICES 12
+#endif
+
+#include <Core/ScopeTap.h>
+#include <DspCore/DspFilterTpt.h>
+#include <SynthCore/EngineTypes.h>
+#include <SynthCore/VoiceAllocator.h>
 #include <array>
+#include <atomic>
 #include <cstdint>
-#include "SynthVoice.h"
-#include "SynthEngine_Types.h"
-#include "ModulationMatrix.h"
-#include "ApvtsParamCache.h"
 #include "Arpeggiator.h"
 #include "ControlSequencer.h"
-#include "FX/FXEngine.h"
 #include "Core/CalibrationSpec.h"
-#include <DspCore/DspFilterTpt.h>
-#include <SynthCore/VoiceAllocator.h>
-#include <Core/ScopeTap.h>
+#include "FX/FXEngine.h"
+#include "FlatParamStore.h"
+#include "ModulationMatrix.h"
+#include "SynthEngine_Types.h"
+#include "SynthVoice.h"
 
 namespace ABD
 {
 /** SynthEngine coordina la polifonía (12 voces), MIDI, APVTS, matriz de modulación y bus FX. */
 class SynthEngine
 {
-public:
+  public:
     using VoiceSnapshot = SynthEngineVoiceSnapshot;
     using TelemetryBuffer = SynthEngineTelemetryBuffer;
     using LfoBlockSyncState = SynthEngineLfoSyncState;
@@ -32,35 +36,109 @@ public:
     ~SynthEngine() = default;
 
     void prepare(double sampleRate, int samplesPerBlock);
-    void updateParameters(juce::AudioProcessorValueTreeState& apvts);
-    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
+    void updateParameters(const abd::synth::ParamReadContext &ctx);
+    void updateParameters(const FlatParamStore &store)
+    {
+        updateParameters(store.makeReadContext());
+    }
+    void processBlock(abd::synth::AudioBlockView buffer, const abd::synth::MidiEvent *midiEvents, int numMidiEvents);
 
-    ModulationMatrix& getModulationMatrix() { return modMatrix; }
-    const ModulationMatrix& getModulationMatrix() const { return modMatrix; }
-    FXEngine& getFXEngine() { return fxEngine; }
-    const FXEngine& getFXEngine() const { return fxEngine; }
-    Arpeggiator& getArpeggiator() { return arpeggiator; }
-    const Arpeggiator& getArpeggiator() const { return arpeggiator; }
-    ControlSequencer& getControlSequencer() { return controlSequencer; }
-    const ControlSequencer& getControlSequencer() const { return controlSequencer; }
+    ModulationMatrix &getModulationMatrix()
+    {
+        return modMatrix;
+    }
+    const ModulationMatrix &getModulationMatrix() const
+    {
+        return modMatrix;
+    }
+    FXEngine &getFXEngine()
+    {
+        return fxEngine;
+    }
+    const FXEngine &getFXEngine() const
+    {
+        return fxEngine;
+    }
+    Arpeggiator &getArpeggiator()
+    {
+        return arpeggiator;
+    }
+    const Arpeggiator &getArpeggiator() const
+    {
+        return arpeggiator;
+    }
+    ControlSequencer &getControlSequencer()
+    {
+        return controlSequencer;
+    }
+    const ControlSequencer &getControlSequencer() const
+    {
+        return controlSequencer;
+    }
 
-    void setArpGateBase(float gate) { arpGateBase = std::clamp(gate, 0.0f, 1.0f); }
-    const juce::Array<float>& getControlSeqBuffer() const { return controlSeqBuffer; }
-    const juce::Array<uint8_t>& getControlSeqTriggerBuffer() const { return controlSeqTriggerBuffer; }
+    void setArpGateBase(float gate)
+    {
+        arpGateBase = std::clamp(gate, 0.0f, 1.0f);
+    }
+    const abd::synth::BlockBuffer<float> &getControlSeqBuffer() const
+    {
+        return controlSeqBuffer;
+    }
+    const abd::synth::BlockBuffer<uint8_t> &getControlSeqTriggerBuffer() const
+    {
+        return controlSeqTriggerBuffer;
+    }
 
-    void setAnalogOutputFilterEnabled(bool enabled) noexcept { analogOutputFilterEnabled = enabled; }
-    bool isAnalogOutputFilterEnabled() const noexcept { return analogOutputFilterEnabled; }
-    void setAnalogOutputFilterCutoff(double hz) noexcept { analogOutputCutoffHz = hz; analogOutputFilter[0].setCutoff(hz); analogOutputFilter[1].setCutoff(hz); }
-    double getAnalogOutputFilterCutoff() const noexcept { return analogOutputCutoffHz; }
+    void setAnalogOutputFilterEnabled(bool enabled) noexcept
+    {
+        analogOutputFilterEnabled = enabled;
+    }
+    bool isAnalogOutputFilterEnabled() const noexcept
+    {
+        return analogOutputFilterEnabled;
+    }
+    void setAnalogOutputFilterCutoff(double hz) noexcept
+    {
+        analogOutputCutoffHz = hz;
+        analogOutputFilter[0].setCutoff(hz);
+        analogOutputFilter[1].setCutoff(hz);
+    }
+    double getAnalogOutputFilterCutoff() const noexcept
+    {
+        return analogOutputCutoffHz;
+    }
 
-    void setAnalogOutputAcFilterEnabled(bool enabled) noexcept { analogOutputAcFilterEnabled = enabled; }
-    bool isAnalogOutputAcFilterEnabled() const noexcept { return analogOutputAcFilterEnabled; }
-    void setAnalogOutputAcFilterCutoff(double hz) noexcept { analogOutputAcCutoffHz = hz; analogOutputAcFilter[0].setCutoff(hz); analogOutputAcFilter[1].setCutoff(hz); }
-    double getAnalogOutputAcFilterCutoff() const noexcept { return analogOutputAcCutoffHz; }
+    void setAnalogOutputAcFilterEnabled(bool enabled) noexcept
+    {
+        analogOutputAcFilterEnabled = enabled;
+    }
+    bool isAnalogOutputAcFilterEnabled() const noexcept
+    {
+        return analogOutputAcFilterEnabled;
+    }
+    void setAnalogOutputAcFilterCutoff(double hz) noexcept
+    {
+        analogOutputAcCutoffHz = hz;
+        analogOutputAcFilter[0].setCutoff(hz);
+        analogOutputAcFilter[1].setCutoff(hz);
+    }
+    double getAnalogOutputAcFilterCutoff() const noexcept
+    {
+        return analogOutputAcCutoffHz;
+    }
 
-    void setGlobalHpfCutoff(float hz) { globalHpfCutoffHz = hz; }
-    void setGlobalHpfBassBoost(bool on) { globalHpfBassBoost = on; }
-    float getGlobalHpfCutoff() const { return globalHpfCutoffHz; }
+    void setGlobalHpfCutoff(float hz)
+    {
+        globalHpfCutoffHz = hz;
+    }
+    void setGlobalHpfBassBoost(bool on)
+    {
+        globalHpfBassBoost = on;
+    }
+    float getGlobalHpfCutoff() const
+    {
+        return globalHpfCutoffHz;
+    }
 
     // Test/diagnostic hooks
     void setVoiceMode(int mode);
@@ -70,40 +148,74 @@ public:
     void setVcfOversample(int oversample);
     void setVcfCutoff(float cutoff);
     void setEnv1Times(float attack, float decay, float sustain, float release);
-    int loadPatchBytes(const std::uint8_t* patch242, juce::AudioProcessorValueTreeState& apvts);
-
-    juce::var getVoiceState() const;
-    juce::var getAudioWaveform() const;
+    int loadPatchBytes(const std::uint8_t *patch242, FlatParamStore &store);
     void panic();
     void resetMidiControllers();
-    bool isVoiceActive(int voiceIndex) const { return voiceIndex >= 0 && voiceIndex < kNumVoices ? voices[voiceIndex].isActive() : false; }
-    juce::String getActiveNotesJSON() const;
+    bool isVoiceActive(int voiceIndex) const
+    {
+        return voiceIndex >= 0 && voiceIndex < kNumVoices ? voices[voiceIndex].isActive() : false;
+    }
     EngineDiagnosticSnapshot getDiagnosticSnapshot() const;
 
-    bool loadCalibrationFromJson(const juce::String& json);
-    juce::String getCalibrationJson() const;
-    const CalibrationSpec& getCalibration() const { return calibrationBuffers[activeCalibrationIndex.load(std::memory_order_acquire)]; }
-    static CalibrationSpec getFactoryDefaults() { return CalibrationSpec::factoryDefaults(); }
+    const CalibrationSpec &getCalibration() const
+    {
+        return calibrationBuffers[activeCalibrationIndex.load(std::memory_order_acquire)];
+    }
+    static CalibrationSpec getFactoryDefaults()
+    {
+        return CalibrationSpec::factoryDefaults();
+    }
 
-    void setHostBpm(float bpm) noexcept { hostBpm = bpm; }
-    float getHostBpm() const noexcept { return hostBpm; }
+    void setHostBpm(float bpm) noexcept
+    {
+        hostBpm = bpm;
+    }
+    float getHostBpm() const noexcept
+    {
+        return hostBpm;
+    }
     void setHostTransport(float bpm, bool isPlaying, double ppqPos = 0.0) noexcept
     {
         hostBpm = bpm;
-        if (!hostIsPlaying && isPlaying && controlSequencer.isEnabled()) controlSequencer.reset();
+        if (!hostIsPlaying && isPlaying && controlSequencer.isEnabled())
+            controlSequencer.reset();
         hostIsPlaying = isPlaying;
         hostPpqPosition = ppqPos;
     }
-    bool isHostPlaying() const noexcept { return hostIsPlaying; }
-    double getHostPpqPosition() const noexcept { return hostPpqPosition; }
+    bool isHostPlaying() const noexcept
+    {
+        return hostIsPlaying;
+    }
+    double getHostPpqPosition() const noexcept
+    {
+        return hostPpqPosition;
+    }
     static float lfoArpSyncHzFromRate(float rateNorm, float bpm);
 
-    abd::scope::ScopeTap& getMasterScopeTap() noexcept { return masterScopeTap; }
-    const abd::scope::ScopeTap& getMasterScopeTap() const noexcept { return masterScopeTap; }
-    abd::scope::ScopeTap& getPreFxScopeTap() noexcept { return preFxScopeTap; }
-    const abd::scope::ScopeTap& getPreFxScopeTap() const noexcept { return preFxScopeTap; }
-    const abd::synth::AudioThreadSnapshot& getSharedSnapshot() const noexcept { return telemetryBuffers[activeTelemetryIndex.load(std::memory_order_acquire)].sharedSnapshot; }
-    const abd::synth::AudioThreadSnapshot& getSnapshot() const noexcept { return getSharedSnapshot(); }
+    abd::scope::ScopeTap &getMasterScopeTap() noexcept
+    {
+        return masterScopeTap;
+    }
+    const abd::scope::ScopeTap &getMasterScopeTap() const noexcept
+    {
+        return masterScopeTap;
+    }
+    abd::scope::ScopeTap &getPreFxScopeTap() noexcept
+    {
+        return preFxScopeTap;
+    }
+    const abd::scope::ScopeTap &getPreFxScopeTap() const noexcept
+    {
+        return preFxScopeTap;
+    }
+    const abd::synth::AudioThreadSnapshot &getSharedSnapshot() const noexcept
+    {
+        return telemetryBuffers[activeTelemetryIndex.load(std::memory_order_acquire)].sharedSnapshot;
+    }
+    const abd::synth::AudioThreadSnapshot &getSnapshot() const noexcept
+    {
+        return getSharedSnapshot();
+    }
 
     void setDiagnosticTone(int point, float freqHz = 440.0f, float level = 0.25f) noexcept
     {
@@ -111,11 +223,18 @@ public:
         testToneFrequency_.store(std::clamp(freqHz, 1.0f, 20000.0f), std::memory_order_relaxed);
         testToneLevel_.store(std::clamp(level, 0.0f, 1.0f), std::memory_order_relaxed);
     }
-    int getDiagnosticTonePoint() const noexcept { return static_cast<int>(diagTonePoint_.load(std::memory_order_relaxed)); }
-    void setTestToneEnabled(bool enabled) noexcept { setDiagnosticTone(enabled ? static_cast<int>(DiagnosticTonePoint::PostMasterVolume) : 0, 440.0f, 0.25f); }
+    int getDiagnosticTonePoint() const noexcept
+    {
+        return static_cast<int>(diagTonePoint_.load(std::memory_order_relaxed));
+    }
+    void setTestToneEnabled(bool enabled) noexcept
+    {
+        setDiagnosticTone(enabled ? static_cast<int>(DiagnosticTonePoint::PostMasterVolume) : 0, 440.0f, 0.25f);
+    }
 
-private:
-    static constexpr int kNumVoices = 12;
+  private:
+    static constexpr int kNumVoices = ABDEEP_NUM_VOICES;
+    static_assert(kNumVoices >= 1 && kNumVoices <= 12, "ABDEEP_NUM_VOICES must be in [1, 12]");
     SynthVoice voices[kNumVoices];
     abd::synth::VoiceAllocator<static_cast<size_t>(kNumVoices)> voiceAlloc;
     std::array<abd::synth::StealHint, static_cast<size_t>(kNumVoices)> stealHints {};
@@ -123,11 +242,11 @@ private:
     FXEngine fxEngine;
 
     mutable TelemetryBuffer telemetryBuffers[2];
-    mutable std::atomic<int> activeTelemetryIndex { 0 };
-    CalibrationSpec calibrationBuffers[2] { CalibrationSpec::factoryDefaults(), CalibrationSpec::factoryDefaults() };
-    std::atomic<int> activeCalibrationIndex { 0 };
-    CalibrationSpec activeCalibration { CalibrationSpec::factoryDefaults() };
-    mutable juce::CriticalSection calibrationLock;
+    mutable std::atomic<int> activeTelemetryIndex {0};
+    CalibrationSpec calibrationBuffers[2] {CalibrationSpec::factoryDefaults(), CalibrationSpec::factoryDefaults()};
+    std::atomic<int> activeCalibrationIndex {0};
+    CalibrationSpec activeCalibration {CalibrationSpec::factoryDefaults()};
+    mutable abd::synth::SpinLock calibrationLock;
     void updateVoiceSnapshot();
 
     double sampleRate = 44100.0;
@@ -136,11 +255,11 @@ private:
     int voiceMode = 0;  // 0=Poly..12=Poly8
     float unisonDetuneBase = 0.0f, unisonDetune = 0.0f, vcaPanSpread = 0.0f;
     static int getVoicesPerNote(int mode);
-    void getUnisonParams(int voiceInGroup, int totalInGroup, float& detuneSemitones, float& panPosition) const;
+    void getUnisonParams(int voiceInGroup, int totalInGroup, float &detuneSemitones, float &panPosition) const;
 
     bool chordEnable = false, polyChordEnable = false;
     int chordKey = 0, chordType = 0;
-    static const int* getChordIntervals(int type, int& numNotes);
+    static const int *getChordIntervals(int type, int &numNotes);
     static constexpr int kMaxChordNotes = 12;
     int polyChordHeldNotes[kMaxChordNotes] = {}, polyChordNoteCount = 0;
 
@@ -157,7 +276,7 @@ private:
     void commitAllocation(int slotIndex, int midiNote);
     void markSlotReleased(int slotIndex);
     void triggerNote(int midiNoteNumber, float velocity);
-    void triggerChordForRoot(int rootNote, int numChordNotes, const int* intervals, float velocity);
+    void triggerChordForRoot(int rootNote, int numChordNotes, const int *intervals, float velocity);
     void releaseNote(int midiNoteNumber);
 
     int sustainLatchedNotes[128] = {}, sustainLatchCount = 0;
@@ -172,8 +291,8 @@ private:
     int lfo1KeySyncMode = 0, lfo2KeySyncMode = 0;
     bool lfo1Bipolar = true, lfo2Bipolar = true;
 #endif
-    juce::Array<float> globalLfo1Buffer, globalLfo2Buffer;
-    std::array<juce::Array<float>, 4> fxLevelMod;
+    abd::synth::BlockBuffer<float> globalLfo1Buffer, globalLfo2Buffer;
+    std::array<abd::synth::BlockBuffer<float>, 4> fxLevelMod;
     float fxParamMod[4] = {};
     float arpClockHz = 1.0f;
     bool arpSyncActive = false;
@@ -183,8 +302,8 @@ private:
     float arpGateBase = 0.5f;
     Arpeggiator arpeggiator;
     ControlSequencer controlSequencer;
-    juce::Array<float> controlSeqBuffer;
-    juce::Array<uint8_t> controlSeqTriggerBuffer;
+    abd::synth::BlockBuffer<float> controlSeqBuffer;
+    abd::synth::BlockBuffer<uint8_t> controlSeqTriggerBuffer;
     int lastAllocatedVoiceIndex = 0;
     float globalLfo1ArpSyncHz = 1.0f, globalLfo2ArpSyncHz = 1.0f;
 
@@ -214,29 +333,47 @@ private:
 
     static constexpr int kAudioCaptureSize = 512;
     float audioCaptureBuffer[kAudioCaptureSize * 2] = {0.0f};
-    std::atomic<int> audioCaptureWritePos { 0 };
-    abd::scope::ScopeTap masterScopeTap { "Master Out", abd::scope::ScopeTapType::StereoAudio, 4096, "master-out" };
-    abd::scope::ScopeTap preFxScopeTap { "Pre FX", abd::scope::ScopeTapType::StereoAudio, 4096, "pre-fx" };
-    std::atomic<DiagnosticTonePoint> diagTonePoint_ { DiagnosticTonePoint::Disabled };
-    std::atomic<float> testToneFrequency_ { 440.0f };
-    std::atomic<float> testToneLevel_ { 0.25f };
-    double testTonePhase_ { 0.0 };
+    std::atomic<int> audioCaptureWritePos {0};
+    abd::scope::ScopeTap masterScopeTap {"Master Out", abd::scope::ScopeTapType::StereoAudio, 4096, "master-out"};
+    abd::scope::ScopeTap preFxScopeTap {"Pre FX", abd::scope::ScopeTapType::StereoAudio, 4096, "pre-fx"};
+    std::atomic<DiagnosticTonePoint> diagTonePoint_ {DiagnosticTonePoint::Disabled};
+    std::atomic<float> testToneFrequency_ {440.0f};
+    std::atomic<float> testToneLevel_ {0.25f};
+    abd::synth::PhaseReal testTonePhase_ {static_cast<abd::synth::PhaseReal>(0.0)};
 
-    void processSubBlock(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midiMessages, int chunkStart, int totalBlockSamples, bool isLastChunk);
-    void fillLeadVoiceSources(float* sources) const noexcept;
-    void injectBusTone(juce::AudioBuffer<float>& buffer, int numSamples, DiagnosticTonePoint diagPoint, DiagnosticTonePoint targetPoint, float diagFreq, float diagLevel) noexcept;
-    void processSubBlockPostVoiceBus(juce::AudioBuffer<float>& buffer, int numSamples, DiagnosticTonePoint diagPoint, float diagFreq, float diagLevel, int& outActiveCount);
-    void processSubBlockOutputBus(juce::AudioBuffer<float>& buffer, int numSamples, DiagnosticTonePoint diagPoint, float diagFreq, float diagLevel, int activeCount);
+    void processSubBlock(abd::synth::AudioBlockView &buffer,
+                         const abd::synth::MidiEvent *midiEvents,
+                         int numMidiEvents,
+                         int chunkStart,
+                         int totalBlockSamples,
+                         bool isLastChunk);
+    void fillLeadVoiceSources(float *sources) const noexcept;
+    void injectBusTone(abd::synth::AudioBlockView &buffer,
+                       int numSamples,
+                       DiagnosticTonePoint diagPoint,
+                       DiagnosticTonePoint targetPoint,
+                       float diagFreq,
+                       float diagLevel) noexcept;
+    void processSubBlockPostVoiceBus(abd::synth::AudioBlockView &buffer,
+                                     int numSamples,
+                                     DiagnosticTonePoint diagPoint,
+                                     float diagFreq,
+                                     float diagLevel,
+                                     int &outActiveCount);
+    void processSubBlockOutputBus(abd::synth::AudioBlockView &buffer,
+                                  int numSamples,
+                                  DiagnosticTonePoint diagPoint,
+                                  float diagFreq,
+                                  float diagLevel,
+                                  int activeCount);
 
-    float getApvtsFloat(juce::AudioProcessorValueTreeState& apvts, const char* id) noexcept;
-    bool getApvtsBool(juce::AudioProcessorValueTreeState& apvts, const char* id) noexcept;
-    int getApvtsInt(juce::AudioProcessorValueTreeState& apvts, const char* id) noexcept;
-    float domainOfCached(juce::AudioProcessorValueTreeState& apvts, const char* id, float normalizedValue) noexcept;
-    void readCommonSynthParams(juce::AudioProcessorValueTreeState& apvts, SynthVoice::VoiceParams& commonParams);
-    void updateEnvAndLfoParameters(juce::AudioProcessorValueTreeState& apvts, LfoBlockSyncState& syncState);
-    void updateVoiceGlobalAndArpSeqParameters(juce::AudioProcessorValueTreeState& apvts, const SynthVoice::VoiceParams& commonParams, const LfoBlockSyncState& syncState);
+    void readCommonSynthParams(const abd::synth::ParamReadContext &ctx, SynthVoice::VoiceParams &commonParams);
+    void updateEnvAndLfoParameters(const abd::synth::ParamReadContext &ctx, LfoBlockSyncState &syncState);
+    void updateVoiceGlobalAndArpSeqParameters(const abd::synth::ParamReadContext &ctx,
+                                              const SynthVoice::VoiceParams &commonParams,
+                                              const LfoBlockSyncState &syncState);
     void syncExtendedLfosToTransport(int chunkStart) noexcept;
-    void updateModMatrixAndFxParameters(juce::AudioProcessorValueTreeState& apvts);
+    void updateModMatrixAndFxParameters(const abd::synth::ParamReadContext &ctx);
     static ModSource mapHwSourceToModSource(int hwSrc) noexcept;
     static ModDestination mapHwDestToModDestination(int hwDest) noexcept;
 
@@ -244,16 +381,17 @@ private:
     friend class SynthEngineArpSeqUnitTests;
     friend class SynthEngineLfoExtendedTests;
 
-    mutable juce::SpinLock engineProcessSpinLock;
-    std::atomic<bool> pendingPanic { false };
-    std::atomic<bool> pendingResetControllers { false };
+    mutable abd::synth::SpinLock engineProcessSpinLock;
+    std::atomic<bool> pendingPanic {false};
+    std::atomic<bool> pendingResetControllers {false};
 
-    ApvtsParamCache<512> paramCache;
     std::array<CachedModSlot, ModulationMatrix::kNumSlots> lastModSlots {};
     std::array<CachedEnvRaw, 3> lastEnvs {};
     bool envCacheInitialized = false;
-    std::atomic<int> pendingNoteOnNote { -1 };
-    std::atomic<float> pendingNoteOnVel { 0.0f };
-    std::atomic<int> pendingNoteOffNote { -1 };
+    std::atomic<int> pendingNoteOnNote {-1};
+    std::atomic<float> pendingNoteOnVel {0.0f};
+    std::atomic<int> pendingNoteOffNote {-1};
 };
-}
+
+using SynthEngineCore = SynthEngine;
+}  // namespace ABD

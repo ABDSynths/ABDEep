@@ -1,11 +1,7 @@
 /**
- * @deprecated DEAD CODE / CÓDIGO MUERTO
- * Reemplazado por ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
- * Conservado temporalmente para pruebas unitarias de regresión.
- *
- * @purpose Waveform rendering for the real-time audio oscilloscope.
+ * @deprecated Replaced by ABDScope (@abdsynths/shared/scope / OscilloscopeModal).
+ * Waveform rendering for the real-time audio oscilloscope.
  * Extracted from panel_oscilloscope.js.
- * @purpose_en Real-time oscilloscope waveform drawing + helpers.
  */
 
 /* global _getScopeColors, _findTriggerPoint, SCOPE_COLORS */

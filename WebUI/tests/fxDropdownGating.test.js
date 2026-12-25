@@ -32,6 +32,33 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const JS = path.resolve(__dirname, '..', 'js');
 
+// Modulos de datos del contrato (deben cargarse antes del facade).
+const CONTRACT_DATA_MODULES = [
+  'fx_contract_meta.js',
+  'fx_contract_names.js',
+  'fx_contract_effects_0.js',
+  'fx_contract_effects_1.js',
+  'fx_contract_effects_2.js',
+  'fx_contract_effects_3.js',
+  'fx_contract_byId_0.js',
+  'fx_contract_byId_1.js',
+  'fx_contract_byId_2.js',
+  'fx_contract_byId_3.js',
+  'fx_contract_byId_4.js',
+];
+
+function loadContractData (sandbox) {
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.module = undefined;
+  vm.createContext(sandbox);
+  for (const file of CONTRACT_DATA_MODULES) {
+    vm.runInContext(fs.readFileSync(path.join(JS, file), 'utf8'), sandbox, { filename: file });
+  }
+  vm.runInContext(fs.readFileSync(path.join(JS, 'fx_contract.gen.js'), 'utf8'), sandbox, { filename: 'fx_contract.gen.js' });
+  return sandbox;
+}
+
 const RUTAS = {
   contrato: path.join(JS, 'fx_contract.gen.js'),
   capabilities: path.join(JS, 'model_capabilities.js'),
@@ -51,19 +78,12 @@ let modoVigente = 'abyssmind_pro';
 function montar() {
   const sandbox = {
     console: { warn() {}, error() {} },
-    // fx_modal_templates.js consulta los <select> vivos al refrescar; aqui no
-    // hay DOM, y con null/listado vacio el guard comprueba el HTML, no el render.
     document: { querySelectorAll: () => [] },
+    wasmBridge: { getMode: () => modoVigente },
   };
-  sandbox.window = sandbox;
-  sandbox.globalThis = sandbox;
-  sandbox.module = undefined;          // scripts clasicos, no modulos
-  sandbox.wasmBridge = { getMode: () => modoVigente };
-
-  vm.createContext(sandbox);
-  for (const clave of ['contrato', 'capabilities', 'templates']) {
-    vm.runInContext(fs.readFileSync(RUTAS[clave], 'utf8'), sandbox, { filename: RUTAS[clave] });
-  }
+  loadContractData(sandbox);
+  vm.runInContext(fs.readFileSync(RUTAS.capabilities, 'utf8'), sandbox, { filename: RUTAS.capabilities });
+  vm.runInContext(fs.readFileSync(RUTAS.templates, 'utf8'), sandbox, { filename: RUTAS.templates });
   return sandbox;
 }
 
@@ -98,9 +118,10 @@ describe('el desplegable de efectos se recorta por modelo', () => {
     const o = leerOpciones(montar().window.FX_TYPE_OPTIONS);
 
     expect(o.grupos).toEqual(['--- STANDARD DM12 FX ---', '--- ADVANCED PRO FX ---']);
-    expect(o.maxId).toBe(60);
-    // El contrato entero menos el Bypass.
+    // El contrato entero: el tope es su ultimo id, no un numero escrito aqui.
     const contrato = montar().window.FxEffectsContract;
+    expect(o.maxId).toBe(contrato.effects[contrato.effects.length - 1].id);
+    // El contrato entero menos el Bypass.
     expect(o.total).toBe(contrato.effects.length);
   });
 

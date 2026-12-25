@@ -62,17 +62,42 @@ const EFFECTS_DATA = join(repoRoot, 'WebUI', 'js', 'effects_data.js');
 const INDEX_HTML = join(repoRoot, 'WebUI', 'index.html');
 const WORKFLOW = join(repoRoot, '.github', 'workflows', 'fx-contract-generation.yml');
 
-// ── El .gen tal cual lo carga el WebView ────────────────────────────────────
+// Modulos de datos del contrato (deben cargarse antes del facade en vm.runInContext).
+const CONTRACT_DATA_MODULES = [
+  'fx_contract_meta.js',
+  'fx_contract_names.js',
+  'fx_contract_effects_0.js',
+  'fx_contract_effects_1.js',
+  'fx_contract_effects_2.js',
+  'fx_contract_effects_3.js',
+  'fx_contract_byId_0.js',
+  'fx_contract_byId_1.js',
+  'fx_contract_byId_2.js',
+  'fx_contract_byId_3.js',
+  'fx_contract_byId_4.js',
+];
 
-function loadGenerated () {
+/** Carga los modulos de datos y el facade del contrato en un contexto vm. */
+function loadContractContext (withContract = true) {
   const context = { window: null, self: null };
   context.window = context;
   context.self = context;
   vm.createContext(context);
 
-  vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
+  if (withContract) {
+    for (const file of CONTRACT_DATA_MODULES) {
+      vm.runInContext(readFileSync(join(repoRoot, 'WebUI', 'js', file), 'utf8'), context, { filename: file });
+    }
+    vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
+  }
 
-  return context.FxEffectsContract;
+  return context;
+}
+
+// ── El .gen tal cual lo carga el WebView ────────────────────────────────────
+
+function loadGenerated () {
+  return loadContractContext(true).window.FxEffectsContract;
 }
 
 const generated = loadGenerated();
@@ -245,11 +270,7 @@ function detectarListaAMano (source) {
  * cualquiera se pueda comparar con cualquier cosa.
  */
 function nombresExpuestosPor (source) {
-  const context = { window: null, self: null };
-  context.window = context;
-  context.self = context;
-  vm.createContext(context);
-  vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
+  const context = loadContractContext(true);
 
   try {
     vm.runInContext(source, context, { filename: 'effects_data.js' });
@@ -268,11 +289,8 @@ function nombresExpuestosPor (source) {
  * "no monto" de "monte pero no coincide", y por eso se puede usar al reves.
  */
 function opcionesDe (source) {
-  const context = { window: null, self: null, console: { warn () {} } };
-  context.window = context;
-  context.self = context;
-  vm.createContext(context);
-  vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
+  const context = loadContractContext(true);
+  context.console = { warn () {} };
 
   let opciones;
 
@@ -943,12 +961,8 @@ describe('effects_data.js deriva del contrato y no los escribe', () => {
   });
 
   it('fxTypeName devuelve undefined para un id que no existe, y el nombre si', () => {
-    const context = { window: null, self: null };
-    context.window = context;
-    context.self = context;
-    vm.createContext(context);
+    const context = loadContractContext(true);
 
-    vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
     vm.runInContext(source, context, { filename: 'effects_data.js' });
 
     expect(context.fxTypeName(6)).toBe('Reverse');
@@ -994,14 +1008,7 @@ describe('el desplegable del rack deriva del contrato', () => {
 
   /** Monta el componente con el contrato cargado, como hace la pagina. */
   function loadTemplates (withContract = true) {
-    const context = { window: null, self: null, console: { warn () {} } };
-    context.window = context;
-    context.self = context;
-    vm.createContext(context);
-
-    if (withContract) {
-      vm.runInContext(readFileSync(GENERATED, 'utf8'), context, { filename: 'fx_contract.gen.js' });
-    }
+    const context = loadContractContext(withContract);
 
     vm.runInContext(readFileSync(TEMPLATES_HTML, 'utf8'), context, { filename: 'fx_modal_templates_html.js' });
     vm.runInContext(readFileSync(TEMPLATES, 'utf8'), context, { filename: 'fx_modal_templates.js' });

@@ -151,17 +151,21 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     // Hard Sync sub-sample: evaluar el wrap de OSC1 (Master) ANTES de avanzar OSC2 (Slave)
     // para que el esclavo se reinicie en la muestra exacta y conserve el desplazamiento
     // fraccional intra-muestra (frac = osc1Phase / osc1Dt).
+    using PR = abd::synth::PhaseReal;
     if (params.oscSync)
     {
-        const double osc1Phase = osc1.getPhase();
+        const PR osc1Phase = osc1.getPhase();
         if (osc1.didWrap() || osc1Phase < prevOsc1Phase)
         {
-            const double masterDt = osc1.getPhaseInc();
-            const double slaveDt = std::clamp(static_cast<double>(freq2) * invSampleRate, 0.0, 0.49);
-            const double frac = (masterDt > 1.0e-9) ? std::clamp(osc1Phase / masterDt, 0.0, 1.0) : 0.0;
+            const PR masterDt = osc1.getPhaseInc();
+            const PR slaveDt =
+                std::clamp(static_cast<PR>(freq2) * invSampleRate, static_cast<PR>(0.0), static_cast<PR>(0.49));
+            const PR frac = (masterDt > static_cast<PR>(1.0e-9))
+                                ? std::clamp(osc1Phase / masterDt, static_cast<PR>(0.0), static_cast<PR>(1.0))
+                                : static_cast<PR>(0.0);
             // Pre-posicionar la fase de OSC2 en (frac - 1) * slaveDt para que al sumar slaveDt
             // dentro de osc2.nextSample() quede exactamente en frac * slaveDt.
-            osc2.syncPhase((frac - 1.0) * slaveDt);
+            osc2.syncPhase((frac - static_cast<PR>(1.0)) * slaveDt);
         }
         prevOsc1Phase = osc1Phase;
     }
@@ -173,15 +177,16 @@ float SynthVoice::processOscillatorSection(const ModulationMatrix &matrix,
     float osc2Sample = osc2.nextSample() * std::clamp(params.osc2Level + osc2VolMod, 0.0f, 1.0f);
 
     // Sub Oscillator: onda cuadrada 1 octava abajo con PolyBLEP en ambos flancos
-    const double subDt = std::clamp(static_cast<double>(freq1) * 0.5 * invSampleRate, 0.0, 0.49);
+    const PR subDt = std::clamp(
+        static_cast<PR>(freq1) * static_cast<PR>(0.5) * invSampleRate, static_cast<PR>(0.0), static_cast<PR>(0.49));
     subPhase += subDt;
     if (!std::isfinite(subPhase))
-        subPhase = 0.0;
-    if (subPhase >= 1.0 || subPhase < 0.0)
+        subPhase = static_cast<PR>(0.0);
+    if (subPhase >= static_cast<PR>(1.0) || subPhase < static_cast<PR>(0.0))
         subPhase -= std::floor(subPhase);
     const float subPhaseF = static_cast<float>(subPhase);
     const float subBlepDt = static_cast<float>(subDt);
-    float subSample = (subPhase < 0.5) ? 1.0f : -1.0f;
+    float subSample = (subPhase < static_cast<PR>(0.5)) ? 1.0f : -1.0f;
     subSample += DSP::polyBlep2(subPhaseF, subBlepDt);
     float subDistFromHalf = subPhaseF - 0.5f;
     if (subDistFromHalf < 0.0f)

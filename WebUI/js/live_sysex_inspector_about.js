@@ -29,10 +29,10 @@ export function getAboutDialog() {
             if (!info || !_aboutDialogInstance) {return;}
             if (info.version) {
               _aboutDialogInstance.options.version = String(info.version);
-              if (_aboutDialogInstance.versionTextEl) {
-                const v = String(info.version);
-                _aboutDialogInstance.versionTextEl.textContent = v.startsWith('v') ? v : `v${v}`;
-              }
+              const v = String(info.version);
+              const fullVer = v.startsWith('v') ? v : `v${v}`;
+              if (_aboutDialogInstance.versionTextEl) _aboutDialogInstance.versionTextEl.textContent = fullVer;
+              _aboutDialogInstance.shell?.setSubtitle?.(fullVer);
             }
             if (info.buildNumber !== undefined && _aboutDialogInstance.rootEl) {
               _aboutDialogInstance.options.buildNumber = info.buildNumber;
@@ -52,11 +52,6 @@ export function getAboutDialog() {
 export function openAboutDialog(triggerCheck = false) {
   const dlg = getAboutDialog();
   if (!dlg) {return null;}
-  if (dlg.rootEl) {
-    dlg.rootEl.classList.remove('modal-backdrop');
-    dlg.rootEl.classList.add('modal-overlay', 'abd-about-overlay');
-    dlg.rootEl.style.removeProperty('display');
-  }
   dlg.open();
   if (triggerCheck) {
     dlg.checkForUpdates();

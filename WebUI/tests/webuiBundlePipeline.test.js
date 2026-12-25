@@ -36,7 +36,9 @@ const pkg = JSON.parse(read('package.json'));
 const runner = read('scripts/build_webui.js');
 const buildConfig = read('WebUI/vite.build.config.js');
 const devConfig = read('WebUI/vite.config.js');
-const provider = read('Source/Plugin/PluginEditor_ResourceProvider.cpp');
+const dryCmake = read('dry/CMakeLists.txt');
+const adapterState = read('Source/Plugin/ABDEepPluginAdapter_State.cpp');
+const adapter = read('Source/Plugin/ABDEepPluginAdapter.cpp');
 const cmake = read('CMakeLists.txt');
 const bat = read('build.bat');
 
@@ -134,21 +136,14 @@ describe('pipeline de build del WebUI', () => {
         }
     });
 
-    it('el provider nativo sirve WebUI/dist antes que el arbol crudo', () => {
-        expect(provider).toContain('getChildFile ("dist")');
-        expect(provider).toContain('distDir.isDirectory()');
-        const distBranch = provider.indexOf('distDir.isDirectory()');
-        const rawBranch = provider.indexOf('// 1. Try loading from disk');
-        expect(distBranch).toBeGreaterThan(-1);
-        expect(rawBranch).toBeGreaterThan(distBranch);
-    });
-
-    it('CMake embebe dist cuando existe y avisa (no falla) cuando no', () => {
-        expect(cmake).toContain('WebUI/dist/index.html');
-        expect(cmake).toContain('file(GLOB_RECURSE WEBUI_FILES "WebUI/dist/*")');
-        // Sin bundle se cae al arbol crudo con WARNING: el configure de CI no rompe.
-        expect(cmake).toContain('message(WARNING');
-        expect(cmake).not.toContain('WebUI/dist/index.html no existe: se embebe el arbol crudo. Los bare imports " FATAL_ERROR');
+    it('el host Zero-JUCE embebe WebUI/dist via abd_add_synth_plugin y ABDEep_EmbeddedWebUI', () => {
+        expect(cmake).toContain('dry/CMakeLists.txt');
+        expect(cmake).toContain('ABDEep_EmbeddedWebUI');
+        expect(cmake).toContain('ABDShared::PluginWrapper');
+        expect(dryCmake).toContain('ABDShared::PluginWrapper');
+        expect(dryCmake).toContain('abd_add_synth_plugin(');
+        expect(dryCmake).toContain('WEBUI_DIST_DIR "${ABDEEP_ROOT}/WebUI/dist"');
+        expect(adapterState).toContain('getEmbeddedWebResources()');
     });
 
     it('dist es un artefacto: ignorado por git y generado por build.bat antes de CMake', () => {
@@ -162,61 +157,16 @@ describe('pipeline de build del WebUI', () => {
     });
 });
 
-describe('dev server en Debug (recarga en vivo sin rebundlear)', () => {
-    const devServer = read('Source/Plugin/PluginEditor_DevServer.cpp');
-    const editor = read('Source/Plugin/PluginEditor.cpp');
-
-    it('la URL la fija CMake y la define SOLO existe en Debug', () => {
-        expect(cmake).toContain('set(ABDEEP_WEBUI_DEV_SERVER_URL "http://localhost:5311/" CACHE STRING');
-        // Generator expression: la define se compila solo en Debug; en Release el
-        // editor ni siquiera tiene el camino del dev server.
-        expect(cmake).toContain('$<$<CONFIG:Debug>:ABDEEP_WEBUI_DEV_URL=');
-        // Y solo en los targets con editor web (el Calibration Lab no monta el WebUI).
-        expect(cmake).toContain('foreach(WEBUI_DEV_TARGET IN ITEMS ABDEep_Standalone ABDEep_VST3)');
-        // Y sin comillas: el valor de un /D pierde las comillas al pasar por
-        // MSBuild -> cl, asi que la macro llegaria como pedazos de URL. Se
-        // stringifica en C++ (JUCE_STRINGIFY vale para cualquier token).
-        // El valor no puede llevar comillas: el /D las pierde al pasar por MSBuild ->
-        // cl y la macro llegaria como pedazos de URL. Se stringifica en C++
-        // (JUCE_STRINGIFY vale para cualquier secuencia de tokens).
-        const defValue = cmake.match(/ABDEEP_WEBUI_DEV_URL=([^\s]*)/)[1];
-        expect(defValue).not.toContain('"');
-        expect(devServer).toContain('JUCE_STRINGIFY (ABDEEP_WEBUI_DEV_URL)');
-        expect(cmake).toContain('PluginEditor_DevServer.cpp');
-    });
-
-    it('Release no compila el camino del dev server', () => {
-        const guard = devServer.indexOf('#if ! defined (ABDEEP_WEBUI_DEV_URL)');
-        expect(guard).toBeGreaterThan(-1);
-        // La rama sin define (Release) devuelve cadena vacia de inmediato.
-        const releaseBranch = devServer.slice(guard, devServer.indexOf('#else'));
-        expect(releaseBranch).toContain('return {};');
-        expect(releaseBranch).toContain('Release');
-    });
-
-    it('el puerto del dev server es uno solo (CMake y vite.config.js coinciden)', () => {
-        const cmakeLine = cmake.split('\n').find((l) => l.includes('set(ABDEEP_WEBUI_DEV_SERVER_URL'));
-        const port = devConfig.match(/port: [0-9]+/)[0].replace('port: ', '');
-        expect(cmakeLine).toContain(':' + port + '/');
-        // Puerto fijo: con strictPort false Vite se muda al 5312 y el editor
-        // serviria el bundle sin que nada avise de por que no hay recarga.
+describe('contrato Zero-JUCE en dev server y PluginAdapter', () => {
+    it('el dev server fija puerto 5311 con strictPort', () => {
+        expect(devConfig).toContain('port: 5311');
         expect(devConfig).toContain('strictPort: true');
     });
 
-    it('el sondeo es barato y exige un 200 antes de navegar', () => {
-        expect(devServer).toContain('withHttpRequestCmd ("HEAD")');
-        expect(devServer).toContain('withConnectionTimeoutMs (kProbeTimeoutMs)');
-        expect(devServer).toContain('kProbeTimeoutMs = 200');
-        expect(devServer).toContain('getStatusCode() == 200');
-        // Sobrescribible/apagable en runtime sin recompilar.
-        expect(devServer).toContain('"ABDEEP_WEBUI_DEV_URL"');
-        expect(devServer).toContain('isDevServerDisabled');
-    });
-
-    it('el editor usa el dev server cuando esta y cae al resource provider si no', () => {
-        expect(editor).toContain('getWebUiDevServerUrl()');
-        expect(editor).toContain('juce::WebBrowserComponent::getResourceProviderRoot()');
-        // Nunca se navega a localhost a pelo: la URL solo entra por el helper.
-        expect(editor).not.toContain('goToURL ("http');
+    it('ABDEepPluginAdapter expone createPluginEngine y getPluginDescriptor sin JUCE', () => {
+        expect(adapter).toContain('createPluginEngine()');
+        expect(adapter).toContain('getPluginDescriptor()');
+        expect(adapter).not.toContain('juce::WebBrowserComponent');
+        expect(cmake).not.toContain('PluginEditor.cpp');
     });
 });

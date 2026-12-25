@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 // Con un único generador, importar sus funciones puras es seguro: `main()` solo
 // se llama cuando el fichero es el punto de entrada, así que este import no
 // escribe nada.
-import { canonicalizeSource } from '../../scripts/registry_generator.js';
+import { canonicalizeSource, __soloParaTest as interno } from '../../scripts/registry_generator.js';
 
 import registry from '../js/registry.gen.js';
 
@@ -48,17 +48,29 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const SPEC_CPP_DIR = path.join(ROOT, 'Source', 'Core');
 
 // ── Cargar fuentes reales (mismo sandbox que registry_generator.js) ──
+function inlineEsmForSandbox(file, seen = new Set()) {
+  const abs = path.resolve(file);
+  if (seen.has(abs)) return '';
+  seen.add(abs);
+  const dir = path.dirname(abs);
+  let code = fs.readFileSync(abs, 'utf8');
+  code = code.replace(/^\s*import\s+[\s\S]*?from\s+['"](\.[^'"]+)['"];?\s*$/gm, (_m, rel) =>
+    inlineEsmForSandbox(path.resolve(dir, rel), seen)
+  );
+  code = code.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
+  code = code.replace(/^\s*export\s+(?=(const|let|var|function|class)\b)/gm, '');
+  return code;
+}
+
 function loadJsGlobal(relPath) {
-  const code = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const code = inlineEsmForSandbox(path.join(ROOT, relPath));
   const sandbox = { window: {} };
   const fn = new Function('window', code + '\n;return window;');
   return fn(sandbox.window);
 }
 
-const bridgeWin = loadJsGlobal('WebUI/js/bridge-param-maps.js');
-const BRIDGE = bridgeWin.BRIDGE_PARAM_MAPS;
-const byteWin = loadJsGlobal('WebUI/js/byte_map_data.js');
-const BYTE_MAP = byteWin.BYTE_MAP;
+const BRIDGE = loadJsGlobal('WebUI/js/bridge-param-maps.js').BRIDGE_PARAM_MAPS;
+const BYTE_MAP = loadJsGlobal('WebUI/js/byte_map_data.js').BYTE_MAP;
 const SPEC = JSON.parse(fs.readFileSync(path.join(ROOT, 'resources', 'parameters_spec.json'), 'utf8')).parameters;
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas', 'parameter-registry.data.json'), 'utf8'));
 
@@ -300,17 +312,8 @@ describe('registry.gen.js — fusión con parameters_spec.json', () => {
 // cazan a alguien que edite un .gen a mano o que suba artefactos viejos.
 
 describe('los tres guards — el registro no se contradice con el spec del host', () => {
-  // El spec que declara el host: las entradas `{ "id", "Name", "block", "type" }`
-  // de Source/Core/ParametersSpec_*.cpp. El JSON legacy son 15 metadatos, no el
-  // spec, y compararlos daría 220 falsos positivos.
-  const SPEC_CPP_RE = /\{\s*"([a-z0-9_]+)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([a-z]+)"/g;
-  const specCppIds = fs
-    .readdirSync(SPEC_CPP_DIR)
-    .filter((f) => /^ParametersSpec(_[A-Za-z]+)?\.cpp$/.test(f))
-    .flatMap((f) => {
-      const text = fs.readFileSync(path.join(SPEC_CPP_DIR, f), 'utf8');
-      return [...text.matchAll(SPEC_CPP_RE)].map((m) => m[1]);
-    });
+  // El spec que declara el host: ParameterRegistry.gen.cpp + FlatParamStore.h
+  const specCppIds = interno.parseSpecCppIds(SPEC_CPP_DIR).ids;
   const specCppSet = new Set(specCppIds);
 
   it('GUARD 1: todo id del registro lo declara el host (ninguna escritura sin destino)', () => {
@@ -527,7 +530,7 @@ describe('registry_generator.js — regiones reservadas del preset', () => {
     const antes = huellaDeArtefactos();
     const arbol = nuevoArbol();
     try {
-      const puente = path.join(arbol, 'WebUI', 'js', 'bridge-param-maps.js');
+      const puente = path.join(arbol, 'WebUI', 'js', 'bridge-param-maps-params.js');
       const codigo = fs.readFileSync(puente, 'utf8');
       expect(codigo, 'el bridge ya no declara fx_feedback_gain en el byte 304').toContain("'fx_feedback_gain': 304");
       fs.writeFileSync(puente, codigo.replace("'fx_feedback_gain': 304", "'fx_feedback_gain': 223"));

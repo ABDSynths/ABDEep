@@ -107,7 +107,7 @@ class SynthVoice
     bool portaActive = false;
 
     // Hard Sync state
-    double prevOsc1Phase = 0.0;
+    abd::synth::PhaseReal prevOsc1Phase = static_cast<abd::synth::PhaseReal>(0.0);
 
     // LFO trigger mode state (zero-crossing detection for envelope retrigger)
     float prevLfo1Sample = 0.0f;
@@ -145,12 +145,7 @@ class SynthVoice
     void setOsc2Pitch(float pitch);
     void setOsc2Level(float level);
 
-    void setDiagnosticToneConfig(int point, float freqHz, float level) noexcept
-    {
-        diagnosticTonePoint = point;
-        diagnosticToneFreqHz = freqHz;
-        diagnosticToneLevel = level;
-    }
+    void setDiagnosticToneConfig(int point, float freqHz, float level) noexcept;
     float getVcfEnvelopeLevel() const noexcept
     {
         return env2VCF.getCurrentLevel();
@@ -163,28 +158,8 @@ class SynthVoice
     {
         return params;
     }
-    void setEnvelopeParameters(int envIdx, float aSec, float dSec, float s01, float rSec) noexcept
-    {
-        if (envIdx == 0)
-            env1VCA.setParameters(aSec, dSec, s01, rSec);
-        else if (envIdx == 1)
-            env2VCF.setParameters(aSec, dSec, s01, rSec);
-        else if (envIdx == 2)
-            env3MOD.setParameters(aSec, dSec, s01, rSec);
-    }
-    void setLfoParameters(int lfoIdx, float rateHz, int shape) noexcept
-    {
-        if (lfoIdx == 0)
-        {
-            lfo1.setRate(rateHz);
-            lfo1.setShape(shape);
-        }
-        else if (lfoIdx == 1)
-        {
-            lfo2.setRate(rateHz);
-            lfo2.setShape(shape);
-        }
-    }
+    void setEnvelopeParameters(int envIdx, float aSec, float dSec, float s01, float rSec) noexcept;
+    void setLfoParameters(int lfoIdx, float rateHz, int shape) noexcept;
 
   private:
     int diagnosticTonePoint = 0;
@@ -218,7 +193,7 @@ class SynthVoice
     float processVCASection(float finalFiltered, float velocityValue, const ModulationMatrix &matrix);
 
     double sampleRate = 44100.0;
-    double invSampleRate = 0.0;
+    abd::synth::PhaseReal invSampleRate = static_cast<abd::synth::PhaseReal>(0.0);
     float cutoffSmoothCoeff = 0.05f;
     float ampSmoothCoeff = 0.05f;
     static constexpr float kSmoothTauSec = DSP::kCutoffSmoothTauSec;
@@ -268,7 +243,7 @@ class SynthVoice
     float lastEffVoiceDrift = -1.0f;
     float lastEffParamDrift = -1.0f;
     float lastEffDriftRate = -1.0f;
-    double subPhase = 0.0;
+    abd::synth::PhaseReal subPhase = static_cast<abd::synth::PhaseReal>(0.0);
 
     float smoothedCutoffLvl = 1.0f;
     float smoothedAmpLevel = 1.0f;

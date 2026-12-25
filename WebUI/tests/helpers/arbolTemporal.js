@@ -68,13 +68,19 @@ export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const ENTRADAS = [
   'scripts/registry_generator.js',
   'WebUI/js/bridge-param-maps.js',
+  'WebUI/js/bridge-param-maps-bytes.js',
+  'WebUI/js/bridge-param-maps-params.js',
   'WebUI/js/byte_map_data.js',
+  'WebUI/js/byte_map_build.js',
+  'WebUI/js/byte_map_build_part1.js',
+  'WebUI/js/byte_map_enums.js',
   'resources/parameters_spec.json',
   'schemas/parameter-registry.json',
   // La quinta fuente: el spec de la capa de traduccion. Sin esto, el generador
   // de la copia temporal falla con ENOENT al leerla (que es justo el fallo que
   // este helper documenta: la lista de aqui tiene que seguir al generador).
   'schemas/parameter-conversion.json',
+  'Source/DSP/FlatParamStore.h',
 ];
 
 export const DIRECTORIOS = ['Source/Core'];

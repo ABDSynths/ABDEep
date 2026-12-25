@@ -1,0 +1,83 @@
+/**
+ * @purpose Parámetros canónicos de efectos de delay (Mod Delay Verb, Delay, 3-Tap, 4-Tap).
+ * Extracted from fx_canonical_params_delay.js (B9b).
+ */
+
+export const FX_CANONICAL_PARAMS_DELAY_A = {
+  12: {
+    id: 12,
+    name: 'Mod Delay Verb',
+    paramCount: 12,
+    params: [
+      { key: 'time', label: 'Time' },
+      { key: 'factor', label: 'Factor' },
+      { key: 'feedback', label: 'Feedback' },
+      { key: 'feedHC', label: 'FeedHC' },
+      { key: 'depth', label: 'Depth' },
+      { key: 'speed', label: 'Speed' },
+      { key: 'mode', label: 'Mode' },
+      { key: 'rType', label: 'Rtype' },
+      { key: 'decay', label: 'Decay' },
+      { key: 'damping', label: 'Damping' },
+      { key: 'balance', label: 'Balance' },
+      { key: 'mix', label: 'Mix' },
+    ],
+  },
+  13: {
+    id: 13,
+    name: 'Delay',
+    paramCount: 12,
+    params: [
+      { key: 'mix', label: 'Mix' },
+      { key: 'time', label: 'Time' },
+      { key: 'mode', label: 'Mode' },
+      { key: 'factorL', label: 'FactorL' },
+      { key: 'factorR', label: 'FactorR' },
+      { key: 'offset', label: 'Offset' },
+      { key: 'loCut', label: 'LC' },
+      { key: 'hiCut', label: 'HC' },
+      { key: 'feedLc', label: 'FeedLC' },
+      { key: 'feedL', label: 'FeedL' },
+      { key: 'feedR', label: 'FeedR' },
+      { key: 'feedHC', label: 'FeedHC' },
+    ],
+  },
+  14: {
+    id: 14,
+    name: '3-Tap Delay',
+    paramCount: 12,
+    params: [
+      { key: 'time', label: 'Time' },
+      { key: 'gainT', label: 'GainT' },
+      { key: 'panT', label: 'PanT' },
+      { key: 'feedback', label: 'Feedback' },
+      { key: 'factorA', label: 'FactorA' },
+      { key: 'gainA', label: 'GainA' },
+      { key: 'panA', label: 'PanA' },
+      { key: 'factorB', label: 'FactorB' },
+      { key: 'gainB', label: 'GainB' },
+      { key: 'panB', label: 'PanB' },
+      { key: 'x-feed', label: 'X-Feed' },
+      { key: 'mix', label: 'Mix' },
+    ],
+  },
+  15: {
+    id: 15,
+    name: '4-Tap Delay',
+    paramCount: 12,
+    params: [
+      { key: 'time', label: 'Time' },
+      { key: 'gain', label: 'Gain' },
+      { key: 'feedback', label: 'Feedback' },
+      { key: 'spread', label: 'Spread' },
+      { key: 'factorA', label: 'FactorA' },
+      { key: 'gainA', label: 'GainA' },
+      { key: 'factorB', label: 'FactorB' },
+      { key: 'gainB', label: 'GainB' },
+      { key: 'factorC', label: 'FactorC' },
+      { key: 'gainC', label: 'GainC' },
+      { key: 'x-feed', label: 'X-Feed' },
+      { key: 'mix', label: 'Mix' },
+    ],
+  },
+};

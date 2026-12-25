@@ -1,3 +1,4 @@
+#include <cassert>
 #include "FXEngine.h"
 
 namespace ABD
@@ -6,10 +7,10 @@ namespace ABD
 // ============================================================
 // Routing Modes 2 & 6: (1∥2)→(3∥4) — Parallel pairs in series (two stages)
 // ============================================================
-void FXEngine::processParallelPairsSeries(juce::AudioBuffer<float> &buffer, int numSamples)
+void FXEngine::processParallelPairsSeries(abd::synth::AudioBlockView &buffer, int numSamples)
 {
     int numCh = buffer.getNumChannels();
-    jassert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
+    assert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
 
     // Stage 1: FX1 ∥ FX2
     for (int ch = 0; ch < numCh; ++ch)
@@ -65,10 +66,10 @@ void FXEngine::processParallelPairsSeries(juce::AudioBuffer<float> &buffer, int 
 // ============================================================
 // Routing Mode 7: (1→2→3) ∥ 4 — Series chain + parallel effect
 // ============================================================
-void FXEngine::processSeriesChainParallel(juce::AudioBuffer<float> &buffer, int numSamples)
+void FXEngine::processSeriesChainParallel(abd::synth::AudioBlockView &buffer, int numSamples)
 {
     int numCh = buffer.getNumChannels();
-    jassert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
+    assert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
 
     // Copiar dry para FX4
     for (int ch = 0; ch < numCh; ++ch)
@@ -103,17 +104,17 @@ void FXEngine::processSeriesChainParallel(juce::AudioBuffer<float> &buffer, int 
     {
         // Solo FX4 activo, copiar resultado
         for (int ch = 0; ch < numCh; ++ch)
-            buffer.copyFrom(ch, 0, slotBuf1, ch, 0, numSamples);
+            buffer.copyFrom(ch, 0, slotBuf1.viewConst(numSamples), ch, 0, numSamples);
     }
 }
 
 // ============================================================
 // Routing Mode 8: (1∥2)→3→4 — Parallel front, series back
 // ============================================================
-void FXEngine::processParallelFrontSeries(juce::AudioBuffer<float> &buffer, int numSamples)
+void FXEngine::processParallelFrontSeries(abd::synth::AudioBlockView &buffer, int numSamples)
 {
     int numCh = buffer.getNumChannels();
-    jassert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
+    assert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
 
     // FX1 ∥ FX2 en paralelo al inicio
     for (int ch = 0; ch < numCh; ++ch)
@@ -150,13 +151,13 @@ void FXEngine::processParallelFrontSeries(juce::AudioBuffer<float> &buffer, int 
 // ============================================================
 // Routing Mode 9: 1→2→3→4+FB — Series with global feedback
 // ============================================================
-void FXEngine::processSeriesWithFeedback(juce::AudioBuffer<float> &buffer, int numSamples)
+void FXEngine::processSeriesWithFeedback(abd::synth::AudioBlockView &buffer, int numSamples)
 {
     int numCh = buffer.getNumChannels();
-    jassert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
+    assert(lastPreparedChannels >= numCh && lastPreparedSamples >= numSamples);
 
     // Buffer de feedback pre-alocado en prepare()/process() (>= numSamples y >= numCh)
-    jassert(fbBuffer.getNumSamples() >= numSamples && fbBuffer.getNumChannels() >= numCh);
+    assert(fbBuffer.getNumSamples() >= numSamples && fbBuffer.getNumChannels() >= numCh);
     // NOTA: No hacer clear() aquí — el buffer se inicializa vacío al allocarse
     // y conserva la salida del bloque anterior como señal de feedback.
 

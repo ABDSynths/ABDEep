@@ -57,28 +57,32 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspMoodFilter.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXMoodFilter : public FXBase
+class FXMoodFilter : public FXBase
+{
+  public:
+    FXMoodFilter();
+    ~FXMoodFilter() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXMoodFilter();
-        ~FXMoodFilter() override = default;
+        return 12;
+    }
+    const char *getEffectName() const override
+    {
+        return "Mood Filter";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 12; }
-        juce::String getEffectName() const override { return "Mood Filter"; }
-
-    private:
-        abd::dsp::DspMoodFilter filter_;
-        double sampleRate = 44100.0;
-    };
-}
+  private:
+    abd::dsp::DspMoodFilter filter_;
+    double sampleRate = 44100.0;
+};
+}  // namespace ABD

@@ -43,26 +43,31 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspNoiseGate.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXNoiseGate : public FXBase
+class FXNoiseGate : public FXBase
+{
+  public:
+    FXNoiseGate();
+    ~FXNoiseGate() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXNoiseGate();
-        ~FXNoiseGate() override = default;
+        return 8;
+    }
+    const char *getEffectName() const override
+    {
+        return "Noise Gate";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR, int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 8; }
-        juce::String getEffectName() const override { return "Noise Gate"; }
-
-    private:
-        abd::dsp::DspNoiseGate gate_;
-    };
-}
+  private:
+    abd::dsp::DspNoiseGate gate_;
+};
+}  // namespace ABD

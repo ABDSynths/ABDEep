@@ -6,7 +6,7 @@
 namespace ABD
 {
 
-void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float> &buffer,
+void SynthEngine::processSubBlockOutputBus(abd::synth::AudioBlockView &buffer,
                                            int numSamples,
                                            DiagnosticTonePoint diagPoint,
                                            float diagFreq,
@@ -50,7 +50,7 @@ void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float> &buffer,
     // Con sanitización anti-NaN/Inf para proteger los integradores TPT
     if ((analogOutputFilterEnabled || analogOutputAcFilterEnabled) && !outputIsSilent)
     {
-        const int numCh = juce::jmin(2, buffer.getNumChannels());
+        const int numCh = std::min(2, buffer.getNumChannels());
         for (int ch = 0; ch < numCh; ++ch)
         {
             auto *channelData = buffer.getWritePointer(ch);
@@ -105,7 +105,7 @@ void SynthEngine::processSubBlockOutputBus(juce::AudioBuffer<float> &buffer,
 
     // 4. Capturar muestras de audio reales para el osciloscopio en tiempo real y ABDShared::ScopeCore
     {
-        const int numCh = juce::jmin(2, buffer.getNumChannels());
+        const int numCh = std::min(2, buffer.getNumChannels());
         int writePos = audioCaptureWritePos.load(std::memory_order_relaxed);
         for (int s = 0; s < numSamples; ++s)
         {

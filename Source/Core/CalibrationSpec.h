@@ -1,9 +1,5 @@
 #pragma once
 
-#if !defined(ABDEEP_CORE_PURE_CPP)
-#include <JuceHeader.h>
-#endif
-
 /**
  * CalibrationSpec v1 — Reduced calibration contract for ABDEep.
  *
@@ -87,30 +83,6 @@ struct CalibrationSpec
     {
         return {};  // all fields have inline defaults matching current code
     }
-
-#if !defined(ABDEEP_CORE_PURE_CPP)
-    /** Retorna la ruta del archivo de calibración activa guardada por defecto en el sistema */
-    static juce::File getDefaultCalibrationFile();
-
-    //==============================================================================
-    // XML serialization (internal format uses ValueTree ↔ XML)
-    //==============================================================================
-    juce::String toXml() const;
-    static CalibrationSpec fromXml(const juce::String &xml, juce::String &errorOut);
-    static CalibrationSpec fromXmlWithFallback(const juce::String &xml, CalibrationSpec fallback);
-
-    //==============================================================================
-    // Diff — returns field-by-field difference between two calibrations
-    //==============================================================================
-    struct FieldDiff
-    {
-        juce::String path;  // e.g. "transfer.vcfCutoff.minHz"
-        float oldValue = 0.0f;
-        float newValue = 0.0f;
-    };
-
-    static juce::Array<FieldDiff> diff(const CalibrationSpec &a, const CalibrationSpec &b);
-#endif
 
     //==============================================================================
     // Validation — clamp all fields to safe ranges

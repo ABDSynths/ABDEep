@@ -76,7 +76,4 @@ struct EngineDiagnosticSnapshot
 
     uint64_t timestamp = 0;
     uint64_t blockCounter = 0;
-#if !defined(ABDEEP_CORE_PURE_CPP)
-    juce::String activeCalibrationJson;
-#endif
 };

@@ -1,0 +1,91 @@
+/* ===============================================================
+   scope-layout-buttons.css — Botones de layout, freeze, snapshot, close
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+/* Layout buttons group (1 / 2 / 3 / 4 lanes) */
+.abd-scope-layout-group {
+  display: inline-flex;
+  border: 1px solid var(--scope-border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.abd-scope-layout-btn {
+  background: var(--scope-surface);
+  border: none;
+  border-right: 1px solid var(--scope-border);
+  color: var(--scope-text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-height: 19px;
+}
+
+.abd-scope-layout-btn:last-child {
+  border-right: none;
+}
+
+.abd-scope-layout-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.abd-scope-layout-btn.active,
+.abd-scope-layout-btn:not(:disabled):hover {
+  background: var(--scope-accent);
+  color: var(--color-text-main);
+}
+
+.abd-scope-freeze-btn,
+.abd-scope-snapshot-btn {
+  background: var(--scope-surface);
+  border: 1px solid var(--scope-border);
+  color: var(--scope-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 19px;
+}
+
+.abd-scope-freeze-btn.active,
+.abd-scope-freeze-btn:hover,
+.abd-scope-snapshot-btn:hover {
+  background: var(--scope-accent);
+  color: var(--color-text-main);
+  border-color: var(--scope-accent);
+}
+
+.abd-scope-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--scope-text-muted);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  margin-left: 2px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+}
+
+.abd-scope-close-btn:hover {
+  color: var(--color-text-main);
+  background: color-mix(in srgb, var(--color-text-main) 15%, transparent);
+}

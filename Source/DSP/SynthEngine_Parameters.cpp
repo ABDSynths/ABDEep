@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include "SynthEngine.h"
 
@@ -49,12 +50,12 @@ void SynthEngine::setEnv1Times(float attack, float decay, float sustain, float r
 
 void SynthEngine::setUnisonDetune(float detune)
 {
-    unisonDetune = juce::jlimit(0.0f, 1.0f, detune);
+    unisonDetune = std::clamp(detune, 0.0f, 1.0f);
 }
 
 void SynthEngine::setVcaPanSpread(float spread)
 {
-    vcaPanSpread = juce::jlimit(0.0f, 1.0f, spread);
+    vcaPanSpread = std::clamp(spread, 0.0f, 1.0f);
     for (int i = 0; i < kNumVoices; ++i)
         voices[i].voicePanSpread = vcaPanSpread;
 }
@@ -69,7 +70,7 @@ void SynthEngine::setVcfModel(int model)
         voices[i].cachedVcfModel = m;
     }
 #else
-    juce::ignoreUnused(model);
+    (void) model;
 #endif
 }
 
@@ -82,7 +83,7 @@ void SynthEngine::setVcfOversample(int oversample)
 
 void SynthEngine::setVcfCutoff(float cutoff)
 {
-    const float c = juce::jlimit(0.0f, 1.0f, cutoff);
+    const float c = std::clamp(cutoff, 0.0f, 1.0f);
     for (int i = 0; i < kNumVoices; ++i)
     {
         voices[i].params.vcfCutoff = c;
@@ -90,71 +91,18 @@ void SynthEngine::setVcfCutoff(float cutoff)
     }
 }
 
-int SynthEngine::loadPatchBytes(const std::uint8_t *patch242, juce::AudioProcessorValueTreeState &apvts)
+int SynthEngine::loadPatchBytes(const std::uint8_t *patch242, FlatParamStore &store)
 {
-    jassert(patch242 != nullptr);
+    assert(patch242 != nullptr);
     if (patch242 == nullptr)
         return 0;
 
-    const int escritos = PatchByteCodec::applyToApvts(patch242, apvts);
-    updateParameters(apvts);
-    return escritos;
+    const int written = store.applyPatchBytes(patch242);
+    updateParameters(store);
+    return written;
 }
 
-float SynthEngine::domainOfCached(juce::AudioProcessorValueTreeState &apvts,
-                                    const char *id,
-                                    float normalizedValue) noexcept
-{
-    if (auto *slot = paramCache.findOrInsert(apvts, id))
-    {
-        if (!slot->convLookedUp)
-        {
-            slot->convEntry = Registry::Conversion::findConversionById(id);
-            slot->convLookedUp = true;
-        }
-        if (slot->convEntry != nullptr)
-            return Registry::Conversion::normalizedToDomain(*slot->convEntry, normalizedValue);
-        return normalizedValue;
-    }
-    return domainOf(id, normalizedValue);
-}
-
-float SynthEngine::getApvtsFloat(juce::AudioProcessorValueTreeState &apvts, const char *id) noexcept
-{
-    if (auto *slot = paramCache.findOrInsert(apvts, id))
-    {
-        if (slot->rawPtr != nullptr)
-            return slot->rawPtr->load(std::memory_order_relaxed);
-    }
-    jassertfalse;
-    return 0.0f;
-}
-
-bool SynthEngine::getApvtsBool(juce::AudioProcessorValueTreeState &apvts, const char *id) noexcept
-{
-    if (auto *slot = paramCache.findOrInsert(apvts, id))
-    {
-        if (slot->rawPtr != nullptr)
-            return slot->rawPtr->load(std::memory_order_relaxed) > 0.5f;
-    }
-    jassertfalse;
-    return false;
-}
-
-int SynthEngine::getApvtsInt(juce::AudioProcessorValueTreeState &apvts, const char *id) noexcept
-{
-    if (auto *slot = paramCache.findOrInsert(apvts, id))
-    {
-        if (slot->rawPtr != nullptr)
-            return static_cast<int>(std::round(slot->rawPtr->load(std::memory_order_relaxed)));
-    }
-    if (auto *param = apvts.getParameter(id))
-        if (auto *choice = dynamic_cast<juce::AudioParameterChoice *>(param))
-            return choice->getIndex();
-    return 0;
-}
-
-void SynthEngine::updateModMatrixAndFxParameters(juce::AudioProcessorValueTreeState &apvts)
+void SynthEngine::updateModMatrixAndFxParameters(const abd::synth::ParamReadContext &ctx)
 {
     static constexpr const char *kSlotSrcIds[32] = {
         "mod_matrix_slot1_src",  "mod_matrix_slot2_src",  "mod_matrix_slot3_src",  "mod_matrix_slot4_src",
@@ -186,11 +134,11 @@ void SynthEngine::updateModMatrixAndFxParameters(juce::AudioProcessorValueTreeSt
 
     for (int slot = 0; slot < ModulationMatrix::kNumSlots; ++slot)
     {
-        int srcVal = getApvtsInt(apvts, kSlotSrcIds[slot]);
-        int destVal = getApvtsInt(apvts, kSlotDestIds[slot]);
-        float amount = getApvtsFloat(apvts, kSlotDepthIds[slot]);
+        int srcVal = ctx.getInt(ctx.userData, kSlotSrcIds[slot]);
+        int destVal = ctx.getInt(ctx.userData, kSlotDestIds[slot]);
+        float amount = ctx.getFloat(ctx.userData, kSlotDepthIds[slot], 0.0f);
 
-        auto& cached = lastModSlots[static_cast<size_t>(slot)];
+        auto &cached = lastModSlots[static_cast<size_t>(slot)];
         if (srcVal == cached.src && destVal == cached.dest && amount == cached.amount)
             continue;
 
@@ -201,35 +149,18 @@ void SynthEngine::updateModMatrixAndFxParameters(juce::AudioProcessorValueTreeSt
         modMatrix.setRoute(slot, mapHwSourceToModSource(srcVal), mapHwDestToModDestination(destVal), amount);
     }
 
-    fxEngine.updateParameters(apvts);
+    fxEngine.updateParameters(ctx);
 }
 
-void SynthEngine::updateParameters(juce::AudioProcessorValueTreeState &apvts)
+void SynthEngine::updateParameters(const abd::synth::ParamReadContext &ctx)
 {
-#if JUCE_DEBUG
-    {
-        static bool logged = false;
-        if (!logged)
-        {
-            logged = true;
-            auto *cutoffP = apvts.getRawParameterValue("vcf_cutoff");
-            auto *vcaP = apvts.getRawParameterValue("vca_level");
-            auto *volP = apvts.getRawParameterValue("global_volume");
-            DBG("[DSP] updateParameters FIRST CALL:"
-                + juce::String(" vcf_cutoff raw=" + juce::String(cutoffP ? cutoffP->load() : -1.0f))
-                + " vca_level raw=" + juce::String(vcaP ? vcaP->load() : -1.0f)
-                + " global_volume raw=" + juce::String(volP ? volP->load() : -1.0f));
-        }
-    }
-#endif
-
     SynthVoice::VoiceParams commonParams;
-    readCommonSynthParams(apvts, commonParams);
+    readCommonSynthParams(ctx, commonParams);
 
     LfoBlockSyncState syncState;
-    updateEnvAndLfoParameters(apvts, syncState);
-    updateVoiceGlobalAndArpSeqParameters(apvts, commonParams, syncState);
-    updateModMatrixAndFxParameters(apvts);
+    updateEnvAndLfoParameters(ctx, syncState);
+    updateVoiceGlobalAndArpSeqParameters(ctx, commonParams, syncState);
+    updateModMatrixAndFxParameters(ctx);
 }
 
 }  // namespace ABD

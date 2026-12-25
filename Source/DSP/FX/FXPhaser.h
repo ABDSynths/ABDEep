@@ -53,29 +53,33 @@
 
 #pragma once
 
-#include "FXBase.h"
 #include <DspEffects/DspPhaser.h>
+#include "FXBase.h"
 
 namespace ABD
 {
-    class FXPhaser : public FXBase
+class FXPhaser : public FXBase
+{
+  public:
+    FXPhaser();
+    ~FXPhaser() override = default;
+
+    void prepare(double sampleRate, int samplesPerBlock) override;
+    void process(const float *inL, const float *inR, float *outL, float *outR, int numSamples) override;
+    void setParameter(int index, float value) override;
+    void reset() override;
+    int getNumParameters() const override
     {
-    public:
-        FXPhaser();
-        ~FXPhaser() override = default;
+        return 12;
+    }
+    const char *getEffectName() const override
+    {
+        return "Phaser";
+    }
 
-        void prepare(double sampleRate, int samplesPerBlock) override;
-        void process(const float* inL, const float* inR,
-                      float* outL, float* outR,
-                      int numSamples) override;
-        void setParameter(int index, float value) override;
-        void reset() override;
-        int getNumParameters() const override { return 12; }
-        juce::String getEffectName() const override { return "Phaser"; }
-
-    private:
-        abd::dsp::DspPhaser phaser_;
-        double sampleRate = 44100.0;
-        float hold = 0.5f; // Parámetro almacenado por compatibilidad de contrato
-    };
-}
+  private:
+    abd::dsp::DspPhaser phaser_;
+    double sampleRate = 44100.0;
+    float hold = 0.5f;  // Parámetro almacenado por compatibilidad de contrato
+};
+}  // namespace ABD

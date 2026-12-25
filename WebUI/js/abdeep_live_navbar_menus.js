@@ -1,21 +1,20 @@
 /**
  * ABDEep -- js/abdeep_live_navbar_menus.js
  * Canonical SynthNavBar menu tree & ABDShared theme families with separate Light/Dark polarity.
- * Strictly < 135 lines. Zero emojis. Zero hardcoded colors.
+ * Strictly < 200 lines. Zero emojis. Zero hardcoded colors.
  */
 
-export const ABDEEP_THEME_FAMILIES = Object.freeze([
-  { family: 'deepmind', label: 'DeepMind 12 (Default)' },
-  { family: 'ms2000', label: 'MS2000 Teal' },
-  { family: 'advanced', label: 'Advanced Amber' },
-  { family: 'juno', label: 'Juno-106' },
-  { family: 'virus-snow', label: 'Virus Snow' },
-  { family: 'audiolab', label: 'AudioLab Pro' },
-  { family: 'cz101', label: 'CZ-101 Heritage' },
-  { family: 'mc303', label: 'MC-303 Groovebox' },
-  { family: 'dr5', label: 'Boss DR-5' },
-  { family: 'neuron', label: 'Axionik / Neuron' },
-]);
+import { THEME_FAMILIES } from '@abdsynths/shared/components';
+import { t } from './i18n/index.js';
+
+const tr = (key, fallback) => {
+  const value = t(key);
+  return value === key ? fallback : value;
+};
+
+export const ABDEEP_THEME_FAMILIES = Object.freeze(
+  THEME_FAMILIES.map(({ family, label }) => Object.freeze({ family, label })),
+);
 
 const LEGACY_MAP = {
   default: 'deepmind-dark',
@@ -88,42 +87,44 @@ export const PROXY_CLICK_MAP = {
 export function buildAbdeepNavMenus() {
   return [
     {
-      name: 'File',
+      name: tr('navbar.file', 'File'),
       items: [
-        { label: 'New Patch', action: 'newPatch', shortcut: 'Ctrl+N' },
+        { label: tr('navbar.newPatch', 'New Patch'), action: 'newPatch', shortcut: 'Ctrl+N' },
         { separator: true },
-        { label: 'Bank Manager...', action: 'bankManager' },
+        { label: tr('navbar.bankManager', 'Bank Manager...'), action: 'bankManager' },
         { separator: true },
-        { label: 'MIDI Dump...', action: 'dumpMidi' },
-        { label: 'Save Patch', action: 'save' },
-        { label: 'Save Patch As...', action: 'saveAs' },
+        { label: tr('navbar.dumpMidi', 'MIDI Dump...'), action: 'dumpMidi' },
+        { label: tr('navbar.save', 'Save Patch'), action: 'save' },
+        { label: tr('navbar.saveAs', 'Save Patch As...'), action: 'saveAs' },
       ],
     },
     {
-      name: 'Edit',
+      name: tr('navbar.edit', 'Edit'),
       items: [
-        { label: 'Copy Preset', action: 'copyPreset', shortcut: 'Ctrl+C' },
-        { label: 'Paste Preset', action: 'pastePreset', shortcut: 'Ctrl+V' },
+        { label: tr('navbar.copyPreset', 'Copy Preset'), action: 'copyPreset', shortcut: 'Ctrl+C' },
+        { label: tr('navbar.pastePreset', 'Paste Preset'), action: 'pastePreset', shortcut: 'Ctrl+V' },
         { separator: true },
-        { label: 'Undo', action: 'undo', shortcut: 'Ctrl+Z' },
-        { label: 'Redo', action: 'redo', shortcut: 'Ctrl+Y' },
+        { label: tr('navbar.undo', 'Undo'), action: 'undo', shortcut: 'Ctrl+Z' },
+        { label: tr('navbar.redo', 'Redo'), action: 'redo', shortcut: 'Ctrl+Y' },
         { separator: true },
-        { label: 'MIDI Learn', action: 'midiLearn', shortcut: 'Ctrl+L' },
+        { label: tr('navbar.midiLearn', 'MIDI Learn'), action: 'midiLearn', shortcut: 'Ctrl+L' },
         { separator: true },
-        { label: 'Settings...', action: 'settings' },
+        { label: tr('navbar.settings', 'Settings...'), action: 'settings' },
       ],
     },
     {
-      name: 'Mode',
+      name: tr('navbar.mode', 'Mode'),
       items: [
-        { label: 'AbyssMind Pro (Web & HW)', action: 'setMode', value: 'abyssmind_pro' },
-        { label: 'DM12 Web Standalone (WASM)', action: 'setMode', value: 'deepmind_web_standalone' },
-        { label: 'DM12 HW Controller', action: 'setMode', value: 'deepmind_hw_controller' },
+        { label: tr('navbar.modePro', 'AbyssMind Pro (Web & HW)'), action: 'setMode', value: 'abyssmind_pro' },
+        { label: tr('navbar.modeStandalone', 'DM12 Web Standalone (WASM)'), action: 'setMode', value: 'deepmind_web_standalone' },
+        { label: tr('navbar.modeController', 'DM12 HW Controller'), action: 'setMode', value: 'deepmind_hw_controller' },
         { separator: true },
         {
-          label: 'Polyphony Mode',
+          label: tr('navbar.polyphony', 'Polyphony Mode'),
           submenu: ['poly', 'mono', 'unison2', 'unison3', 'unison4', 'unison6', 'unison12'].map((v) => ({
-            label: v === 'poly' ? 'Poly' : (v === 'mono' ? 'Mono' : `Unison-${v.slice(6)}`),
+            label: v === 'poly'
+              ? tr('navbar.poly', 'Poly')
+              : (v === 'mono' ? tr('navbar.mono', 'Mono') : t('navbar.unison', { n: v.slice(6) })),
             action: 'setPoly',
             value: v,
           })),
@@ -131,32 +132,39 @@ export function buildAbdeepNavMenus() {
       ],
     },
     {
-      name: 'View',
+      name: tr('navbar.view', 'View'),
       items: [
         {
-          label: 'Theme',
+          label: tr('navbar.theme', 'Theme'),
           submenu: [
-            { label: 'Toggle Light / Dark', action: 'togglePolarity' },
+            { label: tr('navbar.togglePolarity', 'Toggle Light / Dark'), action: 'togglePolarity' },
             { separator: true },
             ...ABDEEP_THEME_FAMILIES.map((f) => ({ label: f.label, action: 'setThemeFamily', value: f.family })),
           ],
         },
+        {
+          label: tr('navbar.language', 'Language'),
+          submenu: [
+            { label: tr('navbar.spanish', 'Espanol (ES)'), action: 'setLocale', value: 'es' },
+            { label: tr('navbar.english', 'English (EN)'), action: 'setLocale', value: 'en' },
+          ],
+        },
         { separator: true },
-        { label: 'Debug: Unison Stacking...', action: 'debugUnison' },
-        { label: 'Calibration Lab Diagnostics...', action: 'calibrationLab' },
-        { label: 'Live SysEx Inspector...', action: 'sysexInspector', shortcut: 'Ctrl+I' },
-        { label: 'Oscilloscope & Spectrum...', action: 'oscilloscope', shortcut: 'Ctrl+O' },
+        { label: tr('navbar.debugUnison', 'Debug: Unison Stacking...'), action: 'debugUnison' },
+        { label: tr('navbar.calibrationLab', 'Calibration Lab Diagnostics...'), action: 'calibrationLab' },
+        { label: tr('navbar.sysexInspector', 'Live SysEx Inspector...'), action: 'sysexInspector', shortcut: 'Ctrl+I' },
+        { label: tr('navbar.oscilloscope', 'Oscilloscope & Spectrum...'), action: 'oscilloscope', shortcut: 'Ctrl+O' },
         { separator: true },
-        { label: 'Keyboard Shortcuts', action: 'shortcuts', shortcut: '?' },
+        { label: tr('navbar.shortcuts', 'Keyboard Shortcuts'), action: 'shortcuts', shortcut: '?' },
       ],
     },
     {
-      name: 'Help',
+      name: tr('navbar.help', 'Help'),
       items: [
-        { label: 'Documentation / User Guide', action: 'manual', shortcut: 'F1' },
-        { label: 'Check for Updates...', action: 'checkUpdates' },
+        { label: tr('navbar.documentation', 'Documentation / User Guide'), action: 'manual', shortcut: 'F1' },
+        { label: tr('navbar.checkUpdates', 'Check for Updates...'), action: 'checkUpdates' },
         { separator: true },
-        { label: 'About ABD Eep...', action: 'about' },
+        { label: tr('navbar.about', 'About ABD Eep...'), action: 'about' },
       ],
     },
   ];

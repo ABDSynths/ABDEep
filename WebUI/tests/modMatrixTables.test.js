@@ -17,6 +17,38 @@ const DUMPS = path.join(ROOT, 'resources', 'hardware_dumps', '2026-08-10');
 const FIDELITY_DOC = path.join(ROOT, 'docs', 'mod_matrix_hardware_fidelity.md');
 const FX_CONTRACT = path.join(ROOT, 'WebUI', 'js', 'fx_contract.gen.js');
 const MODEL_CAPABILITIES = path.join(ROOT, 'WebUI', 'js', 'model_capabilities.js');
+const JS_DIR = path.join(ROOT, 'WebUI', 'js');
+
+// Modulos de datos del contrato (deben cargarse antes del facade).
+const CONTRACT_DATA_MODULES = [
+  'fx_contract_meta.js',
+  'fx_contract_names.js',
+  'fx_contract_effects_0.js',
+  'fx_contract_effects_1.js',
+  'fx_contract_effects_2.js',
+  'fx_contract_effects_3.js',
+  'fx_contract_byId_0.js',
+  'fx_contract_byId_1.js',
+  'fx_contract_byId_2.js',
+  'fx_contract_byId_3.js',
+  'fx_contract_byId_4.js',
+];
+
+function loadContractContext (sandbox, withContract = true) {
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.module = undefined;
+  vm.createContext(sandbox);
+
+  if (withContract) {
+    for (const file of CONTRACT_DATA_MODULES) {
+      vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), sandbox, { filename: file });
+    }
+    vm.runInContext(fs.readFileSync(FX_CONTRACT, 'utf8'), sandbox, { filename: 'fx_contract.gen.js' });
+  }
+
+  return sandbox;
+}
 
 const MOD_MATRIX_FIRST_BYTE = 93;
 const MOD_MATRIX_SLOTS = 8;
@@ -182,11 +214,7 @@ function canvasHasLiteralTables() {
  */
 function loadModelCapabilities() {
   const sandbox = { window: {}, console: { warn() {} } };
-  sandbox.globalThis = sandbox;
-  sandbox.window = sandbox;
-  sandbox.module = undefined;   // se carga como script clasico, no como modulo
-  vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(FX_CONTRACT, 'utf8'), sandbox);
+  loadContractContext(sandbox, true);
   vm.runInContext(fs.readFileSync(MODEL_CAPABILITIES, 'utf8'), sandbox);
   return sandbox.window.ModelCapabilities;
 }

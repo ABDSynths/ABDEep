@@ -1,0 +1,103 @@
+/* ===============================================================
+   scope-lane-header.css — Cabecera, badge, modo y telemetría de lane
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+.abd-scope-lane-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 6px;
+  background: var(--scope-surface, color-mix(in srgb, var(--color-panel-bg) 94%, transparent));
+  border-bottom: 1px solid var(--scope-border);
+  font-size: 9px;
+  flex-shrink: 0;
+  gap: 4px;
+  min-height: 22px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.abd-scope-lane-group-left,
+.abd-scope-lane-group-right {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.abd-scope-lane-badge {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--scope-surface-elevated);
+  border: 1px solid var(--scope-border);
+  color: var(--scope-accent);
+}
+
+/* Mode Buttons in Lane Header */
+.abd-scope-lane-mode-group {
+  display: inline-flex;
+  border: 1px solid var(--scope-border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.abd-scope-lane-mode-btn {
+  background: var(--scope-surface);
+  border: none;
+  border-right: 1px solid var(--scope-border);
+  color: var(--scope-text-muted);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-height: 16px;
+}
+
+.abd-scope-lane-mode-btn:last-child {
+  border-right: none;
+}
+
+.abd-scope-lane-mode-btn.active,
+.abd-scope-lane-mode-btn:hover {
+  background: var(--scope-accent);
+  color: var(--color-text-main);
+}
+
+/* Probe / Tap Selector Dropdown in Lane Header */
+.abd-scope-lane-select {
+  background: var(--scope-surface);
+  border: 1px solid var(--scope-border);
+  color: var(--scope-accent);
+  font-size: 8.5px;
+  font-weight: 600;
+  padding: 1px 3px;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  max-width: 90px;
+}
+
+.abd-scope-lane-select:focus,
+.abd-scope-lane-select:hover {
+  border-color: var(--scope-accent);
+}
+
+.abd-scope-lane-select option {
+  background: var(--scope-surface-elevated);
+  color: var(--scope-text-main);
+}
+
+/* Note / Hz / dB Telemetry Badge inside Lane Header */
+.abd-scope-lane-info {
+  font-family: var(--scope-font-lcd, monospace);
+  font-size: 8.5px;
+  font-weight: bold;
+  color: var(--scope-accent);
+  white-space: nowrap;
+  padding: 0 2px;
+}

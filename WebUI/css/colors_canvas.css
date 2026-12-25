@@ -1,144 +1,145 @@
 /* ===============================================================
    colors_canvas.css — Tokens de color para Canvas 2D, Scope, Matrix y LEDs
    =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
 
 :root {
     /* Categorías de matriz de modulación */
-    --mod-cat-blue:  #5b9bd5;
-    --mod-cat-teal:  #4ecdc4;
-    --mod-cat-green: #6abf69;
-    --mod-cat-gold:  #d4a843;
-    --mod-cat-pink:  #e68a8a;
-    --mod-cat-fx:    #ff5f5f;
-    --mod-cat-other: #888888;
+    --mod-cat-blue: var(--color-accent);
+    --mod-cat-teal: color-mix(in srgb, var(--color-success) 50%, var(--color-accent) 50%);
+    --mod-cat-green: var(--color-success);
+    --mod-cat-gold: var(--color-warning);
+    --mod-cat-pink: var(--color-step-rose);
+    --mod-cat-fx: var(--color-danger);
+    --mod-cat-other: var(--color-text-muted);
 
     /* Canvas Mod Matrix */
-    --canvas-mod-muted:       #666666;
-    --canvas-mod-ghost:       #444444;
-    --canvas-mod-badge-hover: #ffffff;
-    --canvas-mod-badge:       #aaaaaa;
-    --canvas-mod-pos:         #6abf69;
-    --canvas-mod-neg:         #e68a8a;
+    --canvas-mod-muted: var(--color-text-muted);
+    --canvas-mod-ghost: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+    --canvas-mod-badge-hover: var(--color-text-main);
+    --canvas-mod-badge: var(--color-text-muted);
+    --canvas-mod-pos: var(--color-success);
+    --canvas-mod-neg: var(--color-step-rose);
 
     /* Osciloscopio y analizador FFT (4 esquemas) */
-    --scope-mode0-wave:    #ff9900;
-    --scope-mode0-grid:    rgba(255, 153, 0, 0.03);
-    --scope-mode0-center:  rgba(255, 153, 0, 0.08);
-    --scope-mode0-text:    rgba(255, 153, 0, 0.4);
-    --scope-mode0-glow:    #ff9900;
-    --scope-mode0-trigger: rgba(255, 153, 0, 0.15);
+    --scope-mode0-wave: var(--color-warning);
+    --scope-mode0-grid: color-mix(in srgb, var(--color-warning) 3%, transparent);
+    --scope-mode0-center: color-mix(in srgb, var(--color-warning) 8%, transparent);
+    --scope-mode0-text: color-mix(in srgb, var(--color-warning) 40%, transparent);
+    --scope-mode0-glow: var(--color-warning);
+    --scope-mode0-trigger: color-mix(in srgb, var(--color-warning) 15%, transparent);
 
-    --scope-mode1-wave:    #00ff66;
-    --scope-mode1-grid:    rgba(0, 255, 102, 0.03);
-    --scope-mode1-center:  rgba(0, 255, 102, 0.08);
-    --scope-mode1-text:    rgba(0, 255, 102, 0.4);
-    --scope-mode1-glow:    #00ff66;
-    --scope-mode1-trigger: rgba(0, 255, 102, 0.15);
+    --scope-mode1-wave: var(--color-success);
+    --scope-mode1-grid: color-mix(in srgb, var(--color-success) 3%, transparent);
+    --scope-mode1-center: color-mix(in srgb, var(--color-success) 8%, transparent);
+    --scope-mode1-text: color-mix(in srgb, var(--color-success) 40%, transparent);
+    --scope-mode1-glow: var(--color-success);
+    --scope-mode1-trigger: color-mix(in srgb, var(--color-success) 15%, transparent);
 
-    --scope-mode2-wave:    #00ccff;
-    --scope-mode2-grid:    rgba(0, 204, 255, 0.03);
-    --scope-mode2-center:  rgba(0, 204, 255, 0.08);
-    --scope-mode2-text:    rgba(0, 204, 255, 0.4);
-    --scope-mode2-glow:    #00ccff;
-    --scope-mode2-trigger: rgba(0, 204, 255, 0.15);
+    --scope-mode2-wave: var(--color-accent);
+    --scope-mode2-grid: color-mix(in srgb, var(--color-accent) 3%, transparent);
+    --scope-mode2-center: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    --scope-mode2-text: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    --scope-mode2-glow: var(--color-accent);
+    --scope-mode2-trigger: color-mix(in srgb, var(--color-accent) 15%, transparent);
 
-    --scope-mode3-wave:    #ffb000;
-    --scope-mode3-grid:    rgba(255, 176, 0, 0.03);
-    --scope-mode3-center:  rgba(255, 176, 0, 0.08);
-    --scope-mode3-text:    rgba(255, 176, 0, 0.4);
-    --scope-mode3-glow:    #ffb000;
-    --scope-mode3-trigger: rgba(255, 176, 0, 0.15);
+    --scope-mode3-wave: var(--color-warning);
+    --scope-mode3-grid: color-mix(in srgb, var(--color-warning) 3%, transparent);
+    --scope-mode3-center: color-mix(in srgb, var(--color-warning) 8%, transparent);
+    --scope-mode3-text: color-mix(in srgb, var(--color-warning) 40%, transparent);
+    --scope-mode3-glow: var(--color-warning);
+    --scope-mode3-trigger: color-mix(in srgb, var(--color-warning) 15%, transparent);
 
-    --scope-default-grid:    rgba(51, 51, 51, 0.2);
-    --scope-default-center:  rgba(102, 102, 102, 0.3);
-    --scope-default-trigger: rgba(255, 200, 0, 0.5);
-    --scope-default-wave:    #00ffcc;
-    --scope-default-text:    rgba(200, 200, 200, 0.7);
-    --scope-placeholder-text: rgba(102, 102, 102, 0.5);
+    --scope-default-grid: color-mix(in srgb, var(--color-text-muted) 20%, transparent);
+    --scope-default-center: color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+    --scope-default-trigger: color-mix(in srgb, var(--color-warning) 50%, transparent);
+    --scope-default-wave: var(--color-accent);
+    --scope-default-text: color-mix(in srgb, var(--color-text-main) 70%, transparent);
+    --scope-placeholder-text: color-mix(in srgb, var(--color-text-muted) 50%, transparent);
 
-    --scope-spec-peak:     rgba(255, 255, 255, 0.45);
-    --scope-flt-line:      rgba(0, 255, 200, 0.5);
-    --scope-flt-curve:     rgba(0, 255, 200, 0.35);
-    --scope-flt-fill:      rgba(0, 100, 180, 0.12);
-    --scope-flt-res:       #ffc832;
-    --scope-flt-label:     rgba(0, 255, 200, 0.6);
-    --scope-flt-freq:      rgba(0, 255, 200, 0.45);
-    --scope-meter-bg:      rgba(102, 102, 102, 0.15);
-    --scope-meter-mid:     rgba(255, 200, 0, 0.8);
-    --scope-meter-warn:    rgba(255, 120, 0, 0.8);
-    --scope-meter-hot:     rgba(255, 30, 30, 0.85);
-    --scope-meter-tick:    rgba(102, 102, 102, 0.25);
-    --scope-meter-clip-on: rgba(255, 0, 0, 0.9);
-    --scope-meter-clip-off: rgba(255, 0, 0, 0.3);
+    --scope-spec-peak: color-mix(in srgb, var(--color-text-main) 45%, transparent);
+    --scope-flt-line: color-mix(in srgb, var(--color-accent) 50%, transparent);
+    --scope-flt-curve: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    --scope-flt-fill: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    --scope-flt-res: var(--color-warning);
+    --scope-flt-label: color-mix(in srgb, var(--color-accent) 60%, transparent);
+    --scope-flt-freq: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    --scope-meter-bg: color-mix(in srgb, var(--color-text-muted) 15%, transparent);
+    --scope-meter-mid: color-mix(in srgb, var(--color-warning) 80%, transparent);
+    --scope-meter-warn: color-mix(in srgb, var(--color-warning) 80%, transparent);
+    --scope-meter-hot: color-mix(in srgb, var(--color-danger) 85%, transparent);
+    --scope-meter-tick: color-mix(in srgb, var(--color-text-muted) 25%, transparent);
+    --scope-meter-clip-on: color-mix(in srgb, var(--color-danger) 90%, transparent);
+    --scope-meter-clip-off: color-mix(in srgb, var(--color-danger) 30%, transparent);
 
     /* LEDs del keybed por modo */
-    --kbd-led-arp:       #ff3366;
-    --kbd-led-seq:       #9933ff;
-    --kbd-led-polychord: #00ffcc;
-    --kbd-led-chord:     #ffcc00;
-    --kbd-led-alert:     #ff0000;
+    --kbd-led-arp: var(--color-danger);
+    --kbd-led-seq: var(--color-purple);
+    --kbd-led-polychord: var(--color-accent);
+    --kbd-led-chord: var(--color-warning);
+    --kbd-led-alert: var(--color-danger);
 
     /* Gráficas de curvas / velocidad / grids */
-    --canvas-grid-subtle:    rgba(255, 255, 255, 0.06);
-    --canvas-grid-line:      rgba(255, 255, 255, 0.12);
-    --canvas-axis-center:    rgba(255, 255, 255, 0.15);
-    --canvas-axis-label:     rgba(255, 255, 255, 0.3);
-    --canvas-velocity-label: rgba(255, 255, 255, 0.25);
-    --canvas-node-muted:     rgba(255, 255, 255, 0.5);
-    --canvas-node-border:    rgba(255, 255, 255, 0.4);
+    --canvas-grid-subtle: color-mix(in srgb, var(--color-text-main) 6%, transparent);
+    --canvas-grid-line: color-mix(in srgb, var(--color-text-main) 12%, transparent);
+    --canvas-axis-center: color-mix(in srgb, var(--color-text-main) 15%, transparent);
+    --canvas-axis-label: color-mix(in srgb, var(--color-text-main) 30%, transparent);
+    --canvas-velocity-label: color-mix(in srgb, var(--color-text-main) 25%, transparent);
+    --canvas-node-muted: color-mix(in srgb, var(--color-text-main) 50%, transparent);
+    --canvas-node-border: color-mix(in srgb, var(--color-text-main) 40%, transparent);
 
     /* Chord Display Canvas */
-    --canvas-chord-white-active: #6abf69;
-    --canvas-chord-white-hover:  #444444;
-    --canvas-chord-white:        #333333;
-    --canvas-chord-white-stroke: #555555;
-    --canvas-chord-white-label:  #888888;
-    --canvas-chord-black-active: #e68a8a;
-    --canvas-chord-black-hover:  #555555;
-    --canvas-chord-black:        #1a1a1a;
-    --canvas-chord-black-stroke: #333333;
-    --canvas-chord-black-label:  #666666;
-    --canvas-chord-label-bg:     rgba(0, 0, 0, 0.7);
-    --canvas-chord-label-fg:     #4ecdc4;
+    --canvas-chord-white-active: var(--color-success);
+    --canvas-chord-white-hover: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+    --canvas-chord-white: var(--color-text-muted);
+    --canvas-chord-white-stroke: var(--color-text-muted);
+    --canvas-chord-white-label: var(--color-text-muted);
+    --canvas-chord-black-active: var(--color-step-rose);
+    --canvas-chord-black-hover: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+    --canvas-chord-black: var(--color-bg-base);
+    --canvas-chord-black-stroke: var(--color-text-muted);
+    --canvas-chord-black-label: var(--color-text-muted);
+    --canvas-chord-label-bg: color-mix(in srgb, var(--color-bg-base) 70%, transparent);
+    --canvas-chord-label-fg: var(--color-step-teal);
 
     /* Sequencer Steps Canvas & Editor */
-    --canvas-seq-dim-bg:        rgba(30, 30, 30, 0.4);
-    --canvas-seq-active-bg:     rgba(232, 138, 138, 0.08);
-    --canvas-seq-hover-bg:      rgba(255, 255, 255, 0.04);
-    --canvas-seq-active-fg:     #e68a8a;
-    --canvas-seq-num:           #555555;
-    --canvas-seq-num-dim:       #333333;
-    --canvas-seq-val:           #888888;
-    --canvas-seq-skip:          #e74c3c;
-    --canvas-seq-active-border: rgba(232, 138, 138, 0.5);
-    --canvas-seq-skip-cross:    rgba(231, 76, 60, 0.4);
-    --canvas-seq-badge-bg:      rgba(0, 0, 0, 0.6);
-    --seq-skip-bg:              rgba(255, 0, 0, 0.05);
-    --seq-skip-glow:            rgba(255, 0, 0, 0.3);
+    --canvas-seq-dim-bg: color-mix(in srgb, var(--color-bg-base) 40%, transparent);
+    --canvas-seq-active-bg: color-mix(in srgb, var(--color-step-rose) 8%, transparent);
+    --canvas-seq-hover-bg: color-mix(in srgb, var(--color-text-main) 4%, transparent);
+    --canvas-seq-active-fg: var(--color-step-rose);
+    --canvas-seq-num: var(--color-text-muted);
+    --canvas-seq-num-dim: var(--color-text-muted);
+    --canvas-seq-val: var(--color-text-muted);
+    --canvas-seq-skip: var(--color-danger);
+    --canvas-seq-active-border: color-mix(in srgb, var(--color-step-rose) 50%, transparent);
+    --canvas-seq-skip-cross: color-mix(in srgb, var(--color-danger) 40%, transparent);
+    --canvas-seq-badge-bg: color-mix(in srgb, var(--color-bg-base) 60%, transparent);
+    --seq-skip-bg: color-mix(in srgb, var(--color-danger) 5%, transparent);
+    --seq-skip-glow: color-mix(in srgb, var(--color-danger) 30%, transparent);
 }
 
 /* Contraste adaptado en tema claro Snow */
 body[data-theme="light"] {
-    --canvas-grid-subtle:    rgba(15, 23, 42, 0.08);
-    --canvas-grid-line:      rgba(15, 23, 42, 0.16);
-    --canvas-axis-center:    rgba(15, 23, 42, 0.22);
-    --canvas-axis-label:     rgba(15, 23, 42, 0.55);
-    --canvas-velocity-label: rgba(15, 23, 42, 0.5);
-    --canvas-node-muted:     rgba(15, 23, 42, 0.45);
-    --canvas-node-border:    rgba(15, 23, 42, 0.5);
-    --canvas-mod-badge-hover: #0f172a;
-    --canvas-mod-badge:       #475569;
-    --canvas-mod-ghost:       #94a3b8;
-    --canvas-seq-dim-bg:      rgba(148, 163, 184, 0.25);
-    --canvas-seq-hover-bg:    rgba(15, 23, 42, 0.05);
-    --canvas-seq-num:         #475569;
-    --canvas-seq-num-dim:     #94a3b8;
-    --canvas-chord-white:        #e2e8f0;
-    --canvas-chord-white-hover:  #cbd5e1;
-    --canvas-chord-white-stroke: #94a3b8;
-    --canvas-chord-white-label:  #334155;
-    --scope-default-wave:     #0284c7;
-    --scope-default-text:     rgba(15, 23, 42, 0.7);
-    --scope-spec-peak:        rgba(15, 23, 42, 0.45);
-    --kbd-led-alert:          #dc2626;
+    --canvas-grid-subtle: color-mix(in srgb, var(--color-bg-base) 8%, transparent);
+    --canvas-grid-line: color-mix(in srgb, var(--color-bg-base) 16%, transparent);
+    --canvas-axis-center: color-mix(in srgb, var(--color-bg-base) 22%, transparent);
+    --canvas-axis-label: color-mix(in srgb, var(--color-bg-base) 55%, transparent);
+    --canvas-velocity-label: color-mix(in srgb, var(--color-bg-base) 50%, transparent);
+    --canvas-node-muted: color-mix(in srgb, var(--color-bg-base) 45%, transparent);
+    --canvas-node-border: color-mix(in srgb, var(--color-bg-base) 50%, transparent);
+    --canvas-mod-badge-hover: var(--color-bg-base);
+    --canvas-mod-badge: var(--color-text-muted);
+    --canvas-mod-ghost: var(--color-text-muted);
+    --canvas-seq-dim-bg: color-mix(in srgb, var(--color-text-muted) 25%, transparent);
+    --canvas-seq-hover-bg: color-mix(in srgb, var(--color-bg-base) 5%, transparent);
+    --canvas-seq-num: var(--color-text-muted);
+    --canvas-seq-num-dim: var(--color-text-muted);
+    --canvas-chord-white: var(--color-text-main);
+    --canvas-chord-white-hover: color-mix(in srgb, var(--color-text-main) 90%, transparent);
+    --canvas-chord-white-stroke: var(--color-text-muted);
+    --canvas-chord-white-label: var(--color-text-muted);
+    --scope-default-wave: var(--color-accent);
+    --scope-default-text: color-mix(in srgb, var(--color-bg-base) 70%, transparent);
+    --scope-spec-peak: color-mix(in srgb, var(--color-bg-base) 45%, transparent);
+    --kbd-led-alert: var(--color-danger);
 }

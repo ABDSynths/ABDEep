@@ -75,30 +75,12 @@ int getSlotDelegatedMixParamIndex(int fxType) noexcept
 }
 }  // namespace
 
-void FXEngine::updateParameters(juce::AudioProcessorValueTreeState &apvts)
+void FXEngine::updateParameters(const abd::synth::ParamReadContext &ctx)
 {
-    auto getInt = [&](const char *id) -> int
-    {
-        if (auto *slot = paramCache.findOrInsert(apvts, id))
-        {
-            if (slot->rawPtr != nullptr)
-                return static_cast<int>(std::round(slot->rawPtr->load(std::memory_order_relaxed)));
-        }
-        if (auto *param = apvts.getParameter(id))
-            if (auto *choice = dynamic_cast<juce::AudioParameterChoice *>(param))
-                return choice->getIndex();
-        return 0;
-    };
+    auto getInt = [&](const char *id) -> int { return (ctx.getInt != nullptr) ? ctx.getInt(ctx.userData, id) : 0; };
 
     auto getFloat = [&](const char *id, float fallback = 0.0f) -> float
-    {
-        if (auto *slot = paramCache.findOrInsert(apvts, id))
-        {
-            if (slot->rawPtr != nullptr)
-                return slot->rawPtr->load(std::memory_order_relaxed);
-        }
-        return fallback;
-    };
+    { return (ctx.getFloat != nullptr) ? ctx.getFloat(ctx.userData, id, fallback) : fallback; };
 
     static constexpr const char *kSlotTypeIds[kNumSlots] = {"fx1_type", "fx2_type", "fx3_type", "fx4_type"};
     static constexpr const char *kSlotGainIds[kNumSlots] = {"fx1_gain", "fx2_gain", "fx3_gain", "fx4_gain"};
@@ -208,10 +190,10 @@ void FXEngine::updateParameters(juce::AudioProcessorValueTreeState &apvts)
 
 void FXEngine::copyExternalModulatorData(const float *modL, const float *modR, int numSamples)
 {
-    const int count = juce::jlimit(0, kMaxExternalModSamples, numSamples);
+    const int count = std::clamp(numSamples, 0, kMaxExternalModSamples);
     if (count > 0 && modL != nullptr)
     {
-        const juce::SpinLock::ScopedLockType sl(modLock);
+        const abd::synth::SpinLock::ScopedLockType sl(modLock);
         std::memcpy(internalModL.data(), modL, static_cast<size_t>(count) * sizeof(float));
         if (modR != nullptr)
             std::memcpy(internalModR.data(), modR, static_cast<size_t>(count) * sizeof(float));

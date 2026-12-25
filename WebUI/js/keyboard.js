@@ -15,10 +15,18 @@ import {
 
 let keyboardInstance = null;
 
+const KBD_COLLAPSE_KEY = 'abd-eep-kbd-collapsed';
+
+function applyFooterCollapse(footer, collapsed) {
+    if (!footer) { return; }
+    footer.classList.toggle('kbd-footer-collapsed', collapsed);
+}
+
 function initKeyboardAndWheels() {
     if (keyboardInstance) { return; }
     const container = document.getElementById('piano-keyboard');
     if (!container) { return; }
+    const footer = container.closest('.keyboard-container') || container.parentElement;
 
     keyboardInstance = createKeyboard({
         containerId: 'piano-keyboard',
@@ -113,6 +121,7 @@ function initKeyboardAndWheels() {
             enableIvoryTexture: true,
             enableQwerty: true,
             enableTouch: true,
+            enableCollapse: true,
             enableResizeObserver: true,
             enableWheels: true,
             enableChordMemory: false,
@@ -121,11 +130,18 @@ function initKeyboardAndWheels() {
                 ? window._resolveKeyLedColor(bridge())
                 : 'var(--brand-accent)'),
             getPressureState: readPressureState,
+            onCollapseChange: (collapsed) => {
+                applyFooterCollapse(footer, collapsed);
+                try { localStorage.setItem(KBD_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* ignore storage errors */ }
+            },
         },
     });
 
     window.__kbd = keyboardInstance;
     window.__abdKeyboard = keyboardInstance;
+    try {
+        if (localStorage.getItem(KBD_COLLAPSE_KEY) === '1') { keyboardInstance.collapse(); }
+    } catch { /* ignore storage errors */ }
     syncOctaveShift(keyboardInstance);
 }
 

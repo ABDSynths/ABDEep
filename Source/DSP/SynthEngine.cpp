@@ -19,7 +19,11 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
 {
     sampleRate = DSP::validateSampleRate(newSampleRate);
     samplesPerBlock = std::max(1, newSamplesPerBlock);
+#if defined(ABD_EMBEDDED_STATIC)
+    const int preallocSamples = std::clamp(samplesPerBlock, 1, ABD_EMBEDDED_MAX_BLOCK_SIZE);
+#else
     const int preallocSamples = std::max(samplesPerBlock, 4096);
+#endif
 
     for (int i = 0; i < kNumVoices; ++i)
     {
@@ -70,7 +74,7 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
     // Preparar filtro analógico global de salida (ZDF/TPT 2º orden Butterworth)
     analogOutputFilter[0].prepare(sampleRate);
     analogOutputFilter[0].setMode(abd::dsp::FilterMode::LowPass);
-    analogOutputFilter[0].setResonance(0.0); // Q = filterMinQ ≈ 0.7071
+    analogOutputFilter[0].setResonance(0.0);  // Q = filterMinQ ≈ 0.7071
     analogOutputFilter[0].setCutoff(analogOutputCutoffHz);
 
     analogOutputFilter[1].prepare(sampleRate);
@@ -102,7 +106,7 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
     analogOutputFilter[1].reset();
     analogOutputAcFilter[0].reset();
     analogOutputAcFilter[1].reset();
-    testTonePhase_ = 0.0;
+    testTonePhase_ = static_cast<abd::synth::PhaseReal>(0.0);
     std::memset(audioCaptureBuffer, 0, sizeof(audioCaptureBuffer));
     audioCaptureWritePos.store(0, std::memory_order_relaxed);
     pendingPanic.store(false, std::memory_order_relaxed);
@@ -112,10 +116,11 @@ void SynthEngine::prepare(double newSampleRate, int newSamplesPerBlock)
     globalVolumeInitialized = false;
 }
 
-void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+void SynthEngine::processBlock(abd::synth::AudioBlockView buffer,
+                               const abd::synth::MidiEvent *midiEvents,
+                               int numMidiEvents)
 {
-    juce::ScopedNoDenormals noDenormals;
-    const juce::SpinLock::ScopedLockType processLock(engineProcessSpinLock);
+    const abd::synth::SpinLock::ScopedLockType processLock(engineProcessSpinLock);
 
     if (pendingPanic.exchange(false, std::memory_order_acq_rel))
     {
@@ -159,10 +164,15 @@ void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
         }
     }
 
-    // 0. Pre-calcular buffers de LFO global y ControlSequencer por sub-bloque (<= preallocSamples, zero-alloc en audio thread)
+    // 0. Pre-calcular buffers de LFO global y ControlSequencer por sub-bloque (<= preallocSamples, zero-alloc en audio
+    // thread)
     const int totalSamples = buffer.getNumSamples();
     if (globalLfo1Buffer.isEmpty())
+#if defined(ABD_EMBEDDED_STATIC)
+        prepare(sampleRate, std::clamp(totalSamples, 1, ABD_EMBEDDED_MAX_BLOCK_SIZE));
+#else
         prepare(sampleRate, std::max(totalSamples, 4096));
+#endif
 
 #if DEEP_TARGET_MODEL >= 2
     {
@@ -184,13 +194,13 @@ void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
     const int maxChunk = std::max(1, globalLfo1Buffer.size());
     if (totalSamples <= maxChunk)
     {
-        processSubBlock(buffer, midiMessages, 0, totalSamples, true);
+        processSubBlock(buffer, midiEvents, numMidiEvents, 0, totalSamples, true);
     }
     else
     {
-        constexpr int kMaxSubBlockChannels = 16;
+        constexpr int kMaxSubBlockChannels = abd::synth::AudioBlockView::kMaxChannels;
         const int numCh = std::min(buffer.getNumChannels(), kMaxSubBlockChannels);
-        float* channelPtrs[kMaxSubBlockChannels] = {};
+        float *channelPtrs[kMaxSubBlockChannels] = {};
 
         for (int chunkStart = 0; chunkStart < totalSamples; chunkStart += maxChunk)
         {
@@ -199,8 +209,8 @@ void SynthEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
             for (int ch = 0; ch < numCh; ++ch)
                 channelPtrs[ch] = buffer.getWritePointer(ch, chunkStart);
 
-            juce::AudioBuffer<float> subBuffer(channelPtrs, numCh, chunkLen);
-            processSubBlock(subBuffer, midiMessages, chunkStart, totalSamples, isLastChunk);
+            abd::synth::AudioBlockView subBuffer(channelPtrs, numCh, chunkLen);
+            processSubBlock(subBuffer, midiEvents, numMidiEvents, chunkStart, totalSamples, isLastChunk);
         }
     }
 

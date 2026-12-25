@@ -1,0 +1,106 @@
+/* ===============================================================
+   programmer-controls.css — Controles del programador (LEDs, compare, archetype)
+   =============================================================== */
+@import '@abdsynths/shared/styles/tokens.css';
+
+/* --- VOICE LED MONITOR --- */
+.voice-led {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 7px;
+    line-height: 11px;
+    text-align: center;
+    background: var(--bg-deepest);
+    border: 1px solid var(--border);
+    color: var(--text-faint);
+    font-weight: bold;
+    transition: all 0.05s ease-out;
+    cursor: default;
+}
+.voice-led.active {
+    background: var(--accent-green);
+    border-color: color-mix(in srgb, var(--accent-green) 70%, var(--text-primary));
+    color: var(--text-on-accent);
+    box-shadow: 0 0 5px var(--accent-green), inset 0 0 2px var(--text-primary);
+}
+
+/* --- SETTINGS: Global Dump refresh button (replaces inline cssText) --- */
+.settings-global-dump-btn {
+    font-size: 9px;
+    padding: 2px 8px;
+    margin-top: 6px;
+    margin-left: auto;
+    display: block;
+}
+
+/* --- COMPARE MODE button states (replaces inline styles in settings.js) --- */
+#programmer-compare-btn.compare-mode-btn {
+    background: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
+}
+#programmer-compare-btn.compare-mode-btn.active {
+    background: var(--brand-accent);
+    border-color: var(--brand-accent);
+    color: var(--text-on-accent);
+}
+
+/* --- LCD compare helper text --- */
+.lcd-compare-original {
+    font-size: 9px;
+    color: var(--text-dim);
+}
+
+/* --- PROGRAMMER RANDOM ARCHETYPE SELECTOR --- */
+.programmer-archetype-wrapper {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    background-color: var(--bg-deepest);
+    border: 1px solid color-mix(in srgb, var(--accent-blue, var(--color-accent)) 35%, var(--border, var(--color-panel-border)));
+    border-radius: var(--radius-xs, 3px);
+    padding: 0 4px;
+    gap: 3px;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.programmer-archetype-wrapper:hover,
+.programmer-archetype-wrapper:focus-within {
+    border-color: var(--accent-blue, var(--color-accent));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent-blue, var(--color-accent)) 30%, transparent);
+}
+
+.programmer-archetype-select {
+    height: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: transparent;
+    color: var(--accent-blue, var(--color-accent));
+    border: none;
+    padding: 0 2px;
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: menulist;
+}
+
+/* Opciones del menú desplegable: fondo sólido oscuro y texto blanco nítido para máximo contraste */
+.programmer-archetype-select option {
+    background-color: var(--color-bg-base) !important;
+    color: var(--color-text-main) !important;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 8px;
+}
+
+.programmer-archetype-select option:hover,
+.programmer-archetype-select option:focus,
+.programmer-archetype-select option:checked {
+    background-color: color-mix(in srgb, var(--color-bg-base) 90%, var(--color-accent) 10%) !important;
+    color: var(--accent-blue, var(--color-accent)) !important;
+}

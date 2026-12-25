@@ -141,7 +141,8 @@ beforeEach(async () => {
   });
 
   // 1) Load bridge-param-maps.js (sets window.BRIDGE_PARAM_MAPS)
-  _evalSource('WebUI/js/bridge-param-maps.js');
+  vi.resetModules();
+  await import('../js/bridge-param-maps.js');
   expect(win.BRIDGE_PARAM_MAPS).toBeDefined();
 
   // 2) Load bridge-dual.js (defines class DualMidiBridge & creates window.dualMidiBridge instance)

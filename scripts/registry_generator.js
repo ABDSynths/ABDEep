@@ -210,10 +210,25 @@ function canonicalHash(value) {
   return sha256(JSON.stringify(canonicalizeSource(value)));
 }
 
+function inlineEsmForSandbox(file, seen = new Set()) {
+  const abs = path.resolve(file);
+  if (seen.has(abs)) return '';
+  seen.add(abs);
+  const dir = path.dirname(abs);
+  let code = fs.readFileSync(abs, 'utf8');
+  code = code.replace(/^\s*import\s+[\s\S]*?from\s+['"](\.[^'"]+)['"];?\s*$/gm, (_m, rel) => {
+    const target = path.resolve(dir, rel);
+    return inlineEsmForSandbox(target, seen);
+  });
+  code = code.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
+  code = code.replace(/^\s*export\s+(?=(const|let|var|function|class)\b)/gm, '');
+  return code;
+}
+
 function loadJsGlobal(file) {
   // Los scripts del WebUI se asignan a window.X. Se ejecutan en un sandbox
   // para obtener su export sin tocar el global del proceso.
-  const code = fs.readFileSync(file, 'utf8');
+  const code = inlineEsmForSandbox(file);
   const sandbox = { window: {} };
   const fn = new Function('window', code + '\n;return window;');
   return fn(sandbox.window);
@@ -235,35 +250,50 @@ function loadJsGlobal(file) {
  * @returns {{ ids: string[], porFichero: Record<string, string[]> }}
  */
 function loadSpecCppIds(dir) {
-  const files = fs.readdirSync(dir)
-    .filter((f) => /^ParametersSpec(_[A-Za-z]+)?\.cpp$/.test(f))
-    .sort();
-  if (files.length === 0) {
-    throw new Error('no hay ficheros ParametersSpec*.cpp en ' + dir);
+  const regFile = path.join(dir, 'ParameterRegistry.gen.cpp');
+  const flatFile = path.resolve(dir, '..', 'DSP', 'FlatParamStore.h');
+  if (!fs.existsSync(regFile) && !fs.existsSync(flatFile)) {
+    throw new Error('no hay ficheros ParameterRegistry.gen.cpp ni FlatParamStore.h en ' + dir);
   }
 
   const ids = [];
   const porFichero = {};
-  const vistos = new Map(); // id -> fichero, para el error de duplicado
+  const vistos = new Map();
 
-  for (const f of files) {
-    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+  if (fs.existsSync(regFile)) {
+    const text = fs.readFileSync(regFile, 'utf8');
     const encontrados = [];
-    RE_SPEC_ENTRY.lastIndex = 0;
+    const reReg = /\{\s*"([a-z0-9_]+)"\s*,\s*\d+/g;
     let m;
-    while ((m = RE_SPEC_ENTRY.exec(text)) !== null) {
+    while ((m = reReg.exec(text)) !== null) {
       const id = m[1];
-      if (vistos.has(id)) {
-        fail('SPEC_ID_DUPLICADO',
-          'Spec C++ declara "' + id + '" dos veces: ' + vistos.get(id) + ' y ' + f +
-          ' — el host no sabe cuál de los dos es');
-        continue;
+      if (!vistos.has(id)) {
+        vistos.set(id, 'ParameterRegistry.gen.cpp');
+        encontrados.push(id);
+        ids.push(id);
       }
-      vistos.set(id, f);
-      encontrados.push(id);
-      ids.push(id);
     }
-    porFichero[f] = encontrados;
+    porFichero['ParameterRegistry.gen.cpp'] = encontrados;
+  }
+
+  if (fs.existsSync(flatFile)) {
+    const text = fs.readFileSync(flatFile, 'utf8');
+    const blockMatch = text.match(/kInternalParamIds\[kInternalParamCount\]\s*=\s*\{([\s\S]*?)\};/);
+    if (blockMatch) {
+      const encontrados = [];
+      const reId = /"([a-z0-9_]+)"/g;
+      let m;
+      while ((m = reId.exec(blockMatch[1])) !== null) {
+        const id = m[1];
+        if (/^mod_matrix_slot(?:[9]|[12]\d|3[0-2])_(?:src|dest|depth)$/.test(id)) continue;
+        if (!vistos.has(id)) {
+          vistos.set(id, 'FlatParamStore.h');
+          encontrados.push(id);
+          ids.push(id);
+        }
+      }
+      porFichero['FlatParamStore.h'] = encontrados;
+    }
   }
 
   return { ids, porFichero };

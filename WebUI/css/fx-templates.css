@@ -1,0 +1,67 @@
+/* ===============================================================
+   fx-templates.css — Effect templates utilities (layout classes)
+   =============================================================== */
+
+/* Container base for effect templates */
+.fx-module {
+    width: 95%;
+    border-radius: var(--radius);
+    padding: 8px;
+    font-family: sans-serif;
+    color: var(--text-on-dark);
+    box-sizing: border-box;
+}
+
+.fx-row {
+    display: flex;
+    align-items: center;
+}
+
+.fx-row-around {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+}
+
+.fx-row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.fx-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.fx-grid {
+    display: grid;
+    text-align: center;
+}
+
+.fx-param {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+/* Badges used in effect headers */
+.fx-badge {
+    border-radius: var(--radius-xs);
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.badge-blue {
+    background: var(--fx-rack-blue);
+    color: var(--text-on-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--fx-rack-blue) 60%, transparent);
+}
+
+.badge-green {
+    background: var(--accent-green);
+    color: var(--text-on-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent-green) 60%, transparent);
+}

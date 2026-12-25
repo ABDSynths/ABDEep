@@ -15,7 +15,7 @@ SynthVoice::SynthVoice()
 void SynthVoice::prepare(double newSampleRate)
 {
     sampleRate = DSP::validateSampleRate(newSampleRate);
-    invSampleRate = 1.0 / sampleRate;
+    invSampleRate = static_cast<abd::synth::PhaseReal>(1.0 / sampleRate);
     cutoffSmoothCoeff = DSP::slewCoeffFromTimeConstant(DSP::kCutoffSmoothTauSec, sampleRate);
     ampSmoothCoeff = DSP::slewCoeffFromTimeConstant(DSP::kAmpSmoothTauSec, sampleRate);
     osc1.prepare(sampleRate);
@@ -41,9 +41,10 @@ void SynthVoice::prepare(double newSampleRate)
     drift.setSampleRate(sampleRate);
 
     // Free-running DCO initial phase per voice (incoherent unison summing when oscKeyReset == false)
-    const double p1 = static_cast<double>(noiseSeed & 0xFFFFu) / 65536.0;
-    const double p2 = static_cast<double>((noiseSeed >> 16) & 0xFFFFu) / 65536.0;
-    const double ps = static_cast<double>(((noiseSeed * 1664525u + 1013904223u) >> 16) & 0xFFFFu) / 65536.0;
+    using PR = abd::synth::PhaseReal;
+    const PR p1 = static_cast<PR>(noiseSeed & 0xFFFFu) / static_cast<PR>(65536.0);
+    const PR p2 = static_cast<PR>((noiseSeed >> 16) & 0xFFFFu) / static_cast<PR>(65536.0);
+    const PR ps = static_cast<PR>(((noiseSeed * 1664525u + 1013904223u) >> 16) & 0xFFFFu) / static_cast<PR>(65536.0);
     osc1.setPhase(p1);
     osc2.setPhase(p2);
     subPhase = ps;
@@ -73,6 +74,37 @@ void SynthVoice::setExternalModulation(ModSource source, float value)
     if (idx >= 0 && idx < (int) ModSource::kMaxSources)
     {
         modSources[idx] = value;
+    }
+}
+
+void SynthVoice::setDiagnosticToneConfig(int point, float freqHz, float level) noexcept
+{
+    diagnosticTonePoint = point;
+    diagnosticToneFreqHz = freqHz;
+    diagnosticToneLevel = level;
+}
+
+void SynthVoice::setEnvelopeParameters(int envIdx, float aSec, float dSec, float s01, float rSec) noexcept
+{
+    if (envIdx == 0)
+        env1VCA.setParameters(aSec, dSec, s01, rSec);
+    else if (envIdx == 1)
+        env2VCF.setParameters(aSec, dSec, s01, rSec);
+    else if (envIdx == 2)
+        env3MOD.setParameters(aSec, dSec, s01, rSec);
+}
+
+void SynthVoice::setLfoParameters(int lfoIdx, float rateHz, int shape) noexcept
+{
+    if (lfoIdx == 0)
+    {
+        lfo1.setRate(rateHz);
+        lfo1.setShape(shape);
+    }
+    else if (lfoIdx == 1)
+    {
+        lfo2.setRate(rateHz);
+        lfo2.setShape(shape);
     }
 }
 }  // namespace ABD

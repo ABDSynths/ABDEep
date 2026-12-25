@@ -30,6 +30,17 @@
     <script src="js/components/arp-modal.js"></script>
     <script src="js/components/seq-modal.js"></script>
     <!-- Contrato de efectos compartido y módulos de mandos del rack FX -->
+    <script src="js/fx_contract_meta.js"></script>
+    <script src="js/fx_contract_names.js"></script>
+    <script src="js/fx_contract_effects_0.js"></script>
+    <script src="js/fx_contract_effects_1.js"></script>
+    <script src="js/fx_contract_effects_2.js"></script>
+    <script src="js/fx_contract_effects_3.js"></script>
+    <script src="js/fx_contract_byId_0.js"></script>
+    <script src="js/fx_contract_byId_1.js"></script>
+    <script src="js/fx_contract_byId_2.js"></script>
+    <script src="js/fx_contract_byId_3.js"></script>
+    <script src="js/fx_contract_byId_4.js"></script>
     <script src="js/fx_contract.gen.js"></script>
     <script src="js/effects_data.js"></script>
     <script src="js/fx_slot_knobs_table.js"></script>
@@ -94,7 +105,7 @@
 
     <!-- Scripts de Comunicación y Lógica Modular -->
     <!-- 1) Datos estáticos de parámetros (debe ir antes que bridge-dual.js) -->
-    <script src="js/bridge-param-maps.js"></script>
+    <script type="module" src="js/bridge-param-maps.js"></script>
     <!-- 2) Bridge principal: clase DualMidiBridge + instancia global -->
     <script src="js/bridge-dual_state.js"></script>
     <script src="js/bridge-dual.js"></script>
@@ -142,7 +153,7 @@
     <script src="js/bridge-engines-seq.js"></script>
     <script src="js/bridge-engines.js"></script>
     <script src="js/arp_pattern_patch.js"></script>
-    <script src="js/byte_map_data.js"></script>
+    <script type="module" src="js/byte_map_data.js"></script>
     <script src="js/byte-map.js"></script>
     <script src="js/sysex_monitor_render.js"></script>
     <script src="js/sysex_monitor_parse.js"></script>
@@ -158,6 +169,7 @@
     <script type="module" src="js/abdeep_live_sidepanel_bridge.js"></script>
     <script type="module" src="js/oscilloscope_modal.js"></script>
     <script type="module" src="js/fx_faceplate_modal.js"></script>
+    <script type="module" src="js/abdeep_bank_manager_bridge.js"></script>
     <script src="js/programmer_display_toggle.js"></script>
     <script src="js/script_bar_generators.js"></script>
     <script src="js/script_shortcuts.js"></script>
@@ -168,7 +180,7 @@
     <script src="js/script_controllers_lcd_seq.js"></script>
     <script src="js/script_controllers_lcd.js"></script>
     <script src="js/script_controllers.js"></script>
-    <script src="js/script_randomizer.js"></script>
+    <script type="module" src="js/script_randomizer.js"></script>
     <script src="js/script_midi_mappings.js"></script>
     <script src="js/script_ui_sliders.js"></script>
     <script src="js/script_ui_selectors.js"></script>
@@ -177,7 +189,7 @@
     <script src="js/script_ui_controls.js"></script>
     <script src="js/script_panic.js"></script>
     <script src="js/script_blink.js"></script>
-    <script src="js/script.js"></script>
+    <script type="module" src="js/script.js"></script>
     <script src="js/keyboard_chord_memory.js"></script>
     <script src="js/keyboard_poly_chord.js"></script>
     <script src="js/keyboard_active_notes.js"></script>
@@ -268,6 +280,10 @@
     <script src="js/browser_persistence.js"></script>
     <script src="js/browser_mapper_fx.js"></script>
     <script src="js/browser_mapper.js"></script>
+    <!-- ESM: browser_mapper.js is a facade; the patch apply that writes the engine
+         (window.triggerMidiDump) and the init patch live in these two modules. -->
+    <script type="module" src="js/browser_mapper_init.js"></script>
+    <script type="module" src="js/browser_mapper_trigger.js"></script>
     <script src="js/browser_io_parse.js"></script>
     <script src="js/browser_io_parse_import.js"></script>
     <script src="js/browser_io_parse_export.js"></script>
@@ -278,6 +294,7 @@
     <script src="js/browser_io_paste.js"></script>
     <script src="js/browser_io.js"></script>
     <script src="js/browser_render_hw.js"></script>
+    <script type="module" src="js/browser_render_state.js"></script>
     <script src="js/browser_render.js"></script>
     <script src="js/browser_render_nav.js"></script>
     <script src="js/browser_modals_templates.js"></script>
@@ -356,7 +373,7 @@
     <script src="js/sequencer.js"></script>
     <script src="js/seq-sim.js"></script>
     <script src="js/factory_fx_presets.js"></script>
-    <script src="js/effects_presets_data.js"></script>
+    <script type="module" src="js/effects_presets_data.js"></script>
     <script src="js/effects_presets_filter.js"></script>
     <script src="js/effects_presets_storage.js"></script>
     <script src="js/effects_presets_apply.js"></script>
@@ -366,13 +383,19 @@
     <script src="js/effects_render_params.js"></script>
     <script src="js/effects_templates.js"></script>
     <script src="js/effects_modal_sync.js"></script>
-    <script src="js/effects_controls.js"></script>
+    <script type="module" src="js/effects_controls.js"></script>
     <script src="js/effects_sliders.js"></script>
     <script src="js/effects.js"></script>
     <!-- Vocoder Mic Input: audio → UI → facade (debe ir después de effects.js) -->
     <script src="js/vocoder_mic_audio.js"></script>
     <script src="js/vocoder_mic_ui.js"></script>
     <script src="js/vocoder_mic_input.js"></script>
+
+    <!-- Fase 2 (B3/B5/B6): i18n viva, historial compartido, sync de hardware y ajustes globales. -->
+    <script type="module" src="js/i18n/index.js"></script>
+    <script type="module" src="js/abdeep_history.js"></script>
+    <script type="module" src="js/abdeep_hardware_sync.js"></script>
+    <script type="module" src="js/abdeep_settings_modal.js"></script>
 
     <!-- fitStage compartido (ABDSharedAssets, copia gestionada): el ajuste al
          viewport del chasis. Modulo ESM (el WebView2 los sirve); va al final:

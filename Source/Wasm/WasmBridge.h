@@ -1,6 +1,5 @@
 #pragma once
 
-#include <JuceHeader.h>
 #include "../DSP/SynthEngine.h"
 
 #ifdef __EMSCRIPTEN__
@@ -10,15 +9,16 @@
 #define WASM_EXPORT
 #endif
 
-extern "C" {
+extern "C"
+{
     /** Initialize the C++ SynthEngine for WASM audio processing. */
     WASM_EXPORT void wasm_init_engine(double sampleRate, int blockSize);
 
     /** Process a block of audio (interleaved or dual buffer outL, outR). */
-    WASM_EXPORT void wasm_process_audio(float* outL, float* outR, int numSamples);
+    WASM_EXPORT void wasm_process_audio(float *outL, float *outR, int numSamples);
 
     /** Set a parameter by ID (0.0 to 1.0 normalized value). */
-    WASM_EXPORT void wasm_set_parameter(const char* paramId, float value);
+    WASM_EXPORT void wasm_set_parameter(const char *paramId, float value);
 
     /** Set a parameter by registry index — O(1) hot path (Fase 5 §3.2). */
     WASM_EXPORT void wasm_set_parameter_index(int paramIndex, float value);

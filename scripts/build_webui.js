@@ -109,6 +109,21 @@ for (const rel of ['js/dsp-processor.js', 'wasm/abdeep_dsp.js']) {
   if (!fs.existsSync(path.join(distDir, rel))) {problems.push(`falta dist/${rel} (lo carga el runtime por ruta)`);}
 }
 
+// 4. El patch del navegador escribe en el motor con window.triggerMidiDump. Si el
+//    bundle no la asigna (modulo browser_mapper_trigger.js fuera de index.html),
+//    Load cambia el nombre del patch y deja el motor igual, sin aviso.
+//    Se mira el bundle que carga la pagina (dist/assets/*.js); si no hay ninguno,
+//    se miran todos los .js de dist/.
+const triggerAssign = /window\.triggerMidiDump\s*=(?!=)/;
+const entryBundles = jsFiles.filter((abs) => abs.includes(`${path.sep}assets${path.sep}`));
+const entryText = (entryBundles.length > 0 ? entryBundles : jsFiles)
+  .map((abs) => fs.readFileSync(abs, 'utf8')).join('\n');
+if (!triggerAssign.test(entryText)) {
+  problems.push(
+    'el bundle no asigna window.triggerMidiDump (el patch del navegador no llegaria al motor): ¿falta js/browser_mapper_trigger.js en WebUI/index.html y en los estaticos de la build?',
+  );
+}
+
 // El .wasm suelto NO es obligatorio: con -s SINGLE_FILE=1 (wasm/CMakeLists.txt)
 // va dentro del propio .js, y el .js es lo unico que importa el AudioWorklet
 // (js/dsp-processor.js hace `import '../wasm/abdeep_dsp.js'`, nunca pide el .wasm).

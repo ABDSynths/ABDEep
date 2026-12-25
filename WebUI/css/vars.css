@@ -1,38 +1,12 @@
-/* Fuentes locales offline (Inter + Share Tech Mono en WOFF2) */
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 400 900;
-    font-display: swap;
-    src: url('../assets/fonts/inter-latin-ext.woff2') format('woff2');
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 400 900;
-    font-display: swap;
-    src: url('../assets/fonts/inter-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: 'Share Tech Mono';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../assets/fonts/share-tech-mono-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
 /* =============================================================
    vars.css — Backward compatibility layer
    =============================================================
    Los colores han migrado a colors.css.
    Este archivo mantiene compatibilidad con código que referencie
    las variables antiguas y define variables base no-cromáticas.
+   Todos los valores cromáticos derivan de @abdsynths/shared/styles/tokens.css.
    ============================================================= */
+@import '@abdsynths/shared/styles/tokens.css';
 
 :root {
     /* ── Border-radius tokens ── */
@@ -43,13 +17,13 @@
     --radius-lg: 8px;    /* chasis, modales */
 
     /* ── Box-shadow tokens ── */
-    --shadow-chassis: 0 30px 60px rgba(0,0,0,0.8);
-    --shadow-modal:   0 15px 50px rgba(0,0,0,0.8);
-    --shadow-dropdown: 0 10px 25px rgba(0,0,0,0.6);
-    --shadow-panel:   8px 0 20px rgba(0,0,0,0.4);
-    --shadow-inset:   inset 0 0 10px rgba(0,0,0,0.8);
-    --shadow-float:   0 10px 30px rgba(0,0,0,0.9);
-    --shadow-zoomed:  0 20px 45px rgba(0,0,0,0.9);
+    --shadow-chassis: 0 30px 60px color-mix(in srgb, var(--color-bg-base) 80%, transparent);
+    --shadow-modal:   0 15px 50px color-mix(in srgb, var(--color-bg-base) 80%, transparent);
+    --shadow-dropdown: 0 10px 25px color-mix(in srgb, var(--color-bg-base) 60%, transparent);
+    --shadow-panel:   8px 0 20px color-mix(in srgb, var(--color-bg-base) 40%, transparent);
+    --shadow-inset:   inset 0 0 10px color-mix(in srgb, var(--color-bg-base) 80%, transparent);
+    --shadow-float:   0 10px 30px color-mix(in srgb, var(--color-bg-base) 90%, transparent);
+    --shadow-zoomed:  0 20px 45px color-mix(in srgb, var(--color-bg-base) 90%, transparent);
 
     /* Dimensiones Base y Capas (layout y z-index) */
     --slider-height: 125px;
@@ -71,8 +45,8 @@
     --color-oct-3:   var(--accent-blue);
 
     /* Aliases de compatibilidad */
-    --white: #ffffff;
-    --black: #000000;
+    --white: var(--color-text-main);
+    --black: var(--color-bg-base);
     --metal-dark: var(--bg-deepest);
     --metal-highlight: var(--bg-hover);
 }

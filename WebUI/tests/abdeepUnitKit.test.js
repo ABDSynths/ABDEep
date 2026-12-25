@@ -36,10 +36,11 @@ describe('ABDEep UnitKit integration', () => {
 
     expect(mounted.cell.dataset.paramId).toBe('vcf_freq');
     expect(mounted.cell.classList.contains('abd-kit-cell--fader')).toBe(true);
-    expect(mounted.valEl?.textContent).toBe('128');
+    expect(mounted.valEl).toBeNull();
+    expect(mounted.control.value).toBeCloseTo(128 / 255, 4);
 
     scope.setParamVisual('vcf_freq', 200);
-    expect(mounted.valEl?.textContent).toBe('200');
+    expect(mounted.control.value).toBeCloseTo(200 / 255, 4);
 
     mounted.control.options.onChange?.(1);
     expect(setParameter).toHaveBeenCalledWith('vcf_freq', 255);

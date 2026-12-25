@@ -63,8 +63,8 @@ const PAGE_SIZE = 65536;
 // bloque si la capacidad ya alcanza (reserva fija §3.4).
 const SOURCE_INVARIANT = {
   file: 'Source/Wasm/WasmBridge.cpp',
-  initPattern: /gAudioBuffer\.setSize\(\s*2\s*,\s*gBlockSize\s*\)/,
-  noReallocGuard: /gAudioBuffer\.getNumSamples\(\)\s*<\s*numSamples/,
+  initPattern: /(?:gAudioStorage|gAudioBuffer)\.setSize\(\s*2\s*,\s*gBlockSize\s*\)/,
+  noReallocGuard: /(?:gAudioStorage|gAudioBuffer)\.getNumSamples\(\)\s*<\s*numSamples/,
 };
 
 // Ruta por defecto del fuente del invariante — relativa al REPO (resuelta contra
@@ -245,10 +245,10 @@ function checkSourceInvariant(srcFile) {
     problems.push('wasm_init_engine no encontrado en ' + srcFile);
   }
   if (!SOURCE_INVARIANT.initPattern.test(src)) {
-    problems.push('preasignación de gAudioBuffer en init rota (esperaba gAudioBuffer.setSize(2, gBlockSize))');
+    problems.push('preasignación de gAudioStorage en init rota (esperaba gAudioStorage.setSize(2, gBlockSize))');
   }
   if (!SOURCE_INVARIANT.noReallocGuard.test(src)) {
-    problems.push('reserva fija rota: wasm_process_audio debe guardar con gAudioBuffer.getNumSamples() < numSamples (no reasignar si cabe)');
+    problems.push('reserva fija rota: wasm_process_audio debe guardar con gAudioStorage.getNumSamples() < numSamples (no reasignar si cabe)');
   }
   return { problems };
 }

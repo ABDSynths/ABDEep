@@ -43,8 +43,10 @@ describe('.github/workflows/pluginval.yml — job pluginval (Fase 7)', () => {
     expect(yml).toMatch(/PINNEA.*v1\.0\.4/);
   });
 
-  it('invocación canónica: strictness 5, seed 42, --validate (verify_release.ps1)', () => {
-    expect(yml).toContain('--strictness-level 5');
+  it('invocación canónica: strictness 10, seed 42, --validate (verify_release.ps1)', () => {
+    expect(yml).toContain('--strictness-level 10');
+    expect(yml).toContain('--skip-gui-tests');
+    expect(yml).toContain('--timeout-ms 120000');
     expect(yml).toContain('--seed 42');
     expect(yml).toContain('--validate $vst3.FullName');
   });
@@ -56,7 +58,7 @@ describe('.github/workflows/pluginval.yml — job pluginval (Fase 7)', () => {
   it('la validación corre en pwsh (mismo shell que la descarga y verify_release.ps1)', () => {
     expect(yml).toContain('shell: pwsh');
     expect(yml).toContain('$env:RUNNER_TEMP\\pluginval');
-    expect(yml).toContain('& $pv.FullName --strictness-level 5 --seed 42 --validate $vst3.FullName *> pluginval.log');
+    expect(yml).toContain('& $pv.FullName --strictness-level 10 --skip-gui-tests --timeout-ms 120000 --seed 42 --validate $vst3.FullName *> pluginval.log');
   });
 
   it('falla con ::error::pluginval si la validación no pasa', () => {

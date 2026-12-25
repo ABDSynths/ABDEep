@@ -187,9 +187,6 @@ class Arpeggiator
         core_.generate(numSamples, consumeEvent);
     }
 
-    /** Escribe en out los note-on y note-off de este bloque (adaptador JUCE). */
-    void generate(juce::MidiBuffer &out, int numSamples);
-
   private:
     static constexpr std::array<std::uint16_t, 32> kFactoryMasks = {
         0xFFFFu, 0x5555u, 0x7777u, 0xEEEEu, 0x9249u, 0xB6B6u, 0xD5D5u, 0xA492u, 0x8888u, 0x4924u, 0x6DB6u,
