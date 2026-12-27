@@ -107,7 +107,7 @@ Este documento define el roadmap técnico y de seguimiento para la consolidació
 ## 🧪 Matriz de Calidad y Verificación
 
 Antes de dar por concluida cualquier fase:
-1. **Tests C++:** Compilar y ejecutar pruebas de motor de síntesis (`199` suites, `1,119,885` aserciones en verde).
+1. **Tests C++:** Compilar y ejecutar pruebas activas de motor de síntesis via `ctest` (ver cifras reproducibles en `STATUS.md`; la antigua suite JUCE de `199` suites fue retirada en la migración Zero-JUCE).
 2. **Tests WebUI:** Ejecutar `npm run test` en ABDEep (`131` suites, `5,145` pruebas en verde).
 3. **Verificación de Registro:** Ejecutar `npm run check:registry` asegurando paridad total.
 4. **Verificación Visual:** Inspección del frontend comprobando que la interfaz visual permanece 100% inalterada.

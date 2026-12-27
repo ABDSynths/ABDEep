@@ -144,7 +144,7 @@ El proyecto dispone de un sistema de doble verificación (C++ y WebUI) que debe 
 ```powershell
 .\build\ABDEep_UnitTests_artefacts\Release\ABDEep_UnitTests.exe
 ```
-* **199 suites y 1,119,885 aserciones** verificando cálculo de fast math, curvas de envolvente, matriz de modulación, paridad de efectos, mapeo de parámetros y estabilidad de filtros ZDF.
+* **Nota histórica (pre-migración ADR-010):** la antigua suite JUCE (`199 suites`) fue retirada durante la migración Zero-JUCE. El estado real de los tests activos (`CTest` / `Vitest` / `wasm:stamp`) vive en `STATUS.md` generado automáticamente.
 
 ### 2. Batería de Tests de la WebUI (Vitest)
 ```powershell
