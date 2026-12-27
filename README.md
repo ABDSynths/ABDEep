@@ -1,11 +1,10 @@
 # 🎛️ ABDEep — Behringer DeepMind 12 Hybrid Emulation & Calibration Lab
 
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
-[![JUCE 8](https://img.shields.io/badge/JUCE-8.0.4-orange.svg)](https://juce.com/)
-[![WebUI Tests](https://img.shields.io/badge/Vitest-5145%20passed-brightgreen.svg)]()
+[![Zero-JUCE](https://img.shields.io/badge/Wrapper-0%25%20JUCE-green.svg)](https://abdsynths.dev/)
 [![Hardware Parity](https://img.shields.io/badge/Hardware%20Parity-99.9%25%20Cosine%20Sim-success.svg)]()
 
-**ABDEep** es una emulación híbrida de grado forense y entorno de calibración acústica para el sintetizador analógico polifónico **Behringer DeepMind 12**. Combina un motor DSP de tiempo real en **C++20 / JUCE 8** (filtros ZDF Zero-Delay Feedback, osciladores PolyBLEP antialiasing, matriz de modulación de 8 rutas, generador de drift analógico por voz y motor FX de 4 slots con 35 efectos) con una interfaz de usuario desacoplada basada en estándares web (**HTML5 / Vanilla CSS / ES Modules / WebAudio / WebMIDI**), validada empíricamente contra el hardware físico mediante un pipeline automatizado de análisis acústico A/B.
+**ABDEep** es una emulación híbrida de grado forense y entorno de calibración acústica para el sintetizador analógico polifónico **Behringer DeepMind 12**. Combina un motor DSP de tiempo real en **C++20 (`0 % JUCE` vía `ABDShared::PluginWrapper`)** (filtros ZDF Zero-Delay Feedback, osciladores PolyBLEP antialiasing, matriz de modulación de 8 rutas, generador de drift analógico por voz y motor FX de 4 slots con 35 efectos) con una interfaz de usuario desacoplada basada en estándares web (**HTML5 / Vanilla CSS / ES Modules / WebAudio / WebMIDI**), validada empíricamente contra el hardware físico mediante un pipeline automatizado de análisis acústico A/B.
 
 ---
 
