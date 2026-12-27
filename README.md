@@ -113,7 +113,7 @@ El proyecto sigue estrictamente el estándar **CMake** (no se utiliza ni soporta
 
 * **Compilador C++20**: MSVC 2022 (Windows), Clang 16+ (macOS/Linux) o GCC 12+.
 * **CMake 3.22+**.
-* **JUCE 8** (incluido como submódulo o en árbol de dependencias).
+* **`ABDShared` y SDKs de plugin** (arquitectura `0 % JUCE` vía `ABDShared::PluginWrapper`; SDKs instalados con `node ABDShared/Scripts/ci/bootstrap_ci_workspace.mjs --skip-workspace`).
 * **Node.js 18+** (para tests y herramientas WebUI).
 * **Python 3.10+** (con `mido`, `sounddevice`, `soundfile`, `numpy`, `scipy` para herramientas de calibración).
 
