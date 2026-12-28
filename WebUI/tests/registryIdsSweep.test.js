@@ -46,7 +46,11 @@ function registryIds() {
 
 /** El spec que declara el host (C++20: ParameterRegistry.gen.cpp + FlatParamStore.h). */
 function specCppIds() {
-  return new Set(interno.parseSpecCppIds(path.join(ROOT, 'Source', 'Core')).ids);
+  const localCore = path.join(ROOT, 'Source', 'Core');
+  const dir = fs.existsSync(path.join(localCore, 'ParameterRegistry.gen.cpp'))
+    ? localCore
+    : path.resolve(ROOT, '..', 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind', 'Core');
+  return new Set(interno.parseSpecCppIds(dir).ids);
 }
 
 /**

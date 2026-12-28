@@ -1,6 +1,7 @@
 {
   "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
   "schemaVersion": "1.0.0",
+  "version": "1.0.0",
   "productId": "abdeep",
   "archetype": "dedicated_synth",
   "brand": {
@@ -18,7 +19,12 @@
     "contractId": "behringer_deepmind12",
     "parameterSpecId": "behringer_deepmind12_parameter_spec",
     "modulationMatrixId": null,
-    "surfaceMode": "unitkit_blocks"
+    "surfaceMode": "unitkit_blocks",
+    "options": {
+      "model": "abyssmind_pro",
+      "fxProfile": "full",
+      "maxVoices": 12
+    }
   },
   "banks": {
     "mode": "abdbank",

@@ -80,10 +80,10 @@ export const ENTRADAS = [
   // de la copia temporal falla con ENOENT al leerla (que es justo el fallo que
   // este helper documenta: la lista de aqui tiene que seguir al generador).
   'schemas/parameter-conversion.json',
-  'Source/DSP/FlatParamStore.h',
 ];
 
 export const DIRECTORIOS = ['Source/Core'];
+const SHARED_ABYSSMIND = path.resolve(RAIZ, '..', 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind');
 
 /**
  * Los cuatro artefactos canónicos que declara el generador en su manifiesto:
@@ -116,6 +116,14 @@ export function nuevoArbol() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'abdeep-registry-'));
   for (const rel of ENTRADAS) {copiaEn(path.join(RAIZ, rel), path.join(tmp, rel));}
   for (const rel of DIRECTORIOS) {copiaEn(path.join(RAIZ, rel), path.join(tmp, rel));}
+  const sharedCore = path.join(SHARED_ABYSSMIND, 'Core');
+  const sharedDsp = path.join(SHARED_ABYSSMIND, 'DSP');
+  for (const f of ['ParameterRegistry.gen.h', 'ParameterRegistry.gen.cpp']) {
+    const src = path.join(sharedCore, f);
+    if (fs.existsSync(src)) copiaEn(src, path.join(tmp, 'Source', 'Core', f));
+  }
+  const flatSrc = path.join(sharedDsp, 'DmFlatParamStore.h');
+  if (fs.existsSync(flatSrc)) copiaEn(flatSrc, path.join(tmp, 'Source', 'DSP', 'DmFlatParamStore.h'));
   return tmp;
 }
 
@@ -152,5 +160,11 @@ export function digest(texto) {
  * prueba y no un adorno.
  */
 export function huellaDeArtefactos() {
-  return new Map(ARTEFACTOS.map((rel) => [rel, digest(fs.readFileSync(path.join(RAIZ, rel), 'utf8'))]));
+  return new Map(ARTEFACTOS.map((rel) => {
+    const local = path.join(RAIZ, rel);
+    const fp = fs.existsSync(local)
+      ? local
+      : path.join(SHARED_ABYSSMIND, 'Core', path.basename(rel));
+    return [rel, digest(fs.readFileSync(fp, 'utf8'))];
+  }));
 }

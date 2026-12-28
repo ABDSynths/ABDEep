@@ -20,34 +20,21 @@ include("${ABDSHARED_CODE_DIR}/PluginWrapper/SynthFactory.cmake")
 
 set(ABDEEP_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 set(SRC_ROOT "${ABDEEP_ROOT}/Source")
-include("${ABDEEP_ROOT}/DspSources.cmake")
 
 add_library(abdeep_engine STATIC
-    ${ABDEEP_PURE_CORE_SOURCES}
-    ${ABDEEP_PURE_ENHANCED_SOURCES}
-    ${ABDEEP_PURE_FX_FULL_SOURCES}
     "${SRC_ROOT}/Plugin/ABDEepPluginAdapter.cpp"
     "${SRC_ROOT}/Plugin/ABDEepPluginAdapter_State.cpp"
 )
 
-target_compile_definitions(abdeep_engine PUBLIC
-    ABDEEP_CORE_PURE_CPP=1
-    DEEP_TARGET_MODEL=2
-    EEP_MODE_ENHANCED=1
-    ABDEEP_FX_PROFILE=2
-    ABDEEP_NUM_VOICES=12
-)
-
 target_include_directories(abdeep_engine PUBLIC
     "${SRC_ROOT}"
-    "${SRC_ROOT}/DSP"
-    "${SRC_ROOT}/DSP/FX"
     "${SRC_ROOT}/Core"
     "${ABDSHARED_CODE_DIR}"
     "${ABDSHARED_CODE_DIR}/../SDKs/choc"
 )
 
 target_link_libraries(abdeep_engine PUBLIC
+    ABDShared::AbyssMindSynth
     ABDShared::SynthCore
     ABDShared::DspCore
     ABDShared::DspEffects

@@ -23,27 +23,22 @@ set(ABDSHARED_BUILD_BANKMANAGER OFF CACHE BOOL "" FORCE)
 set(ABDSHARED_BUILD_AUDIOCOMPARATOR OFF CACHE BOOL "" FORCE)
 set(ABDSHARED_BUILD_PLUGINWRAPPER OFF CACHE BOOL "" FORCE)
 
-add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code" "${CMAKE_BINARY_DIR}/ABDShared_build")
-
-# --- Lista compartida single-source (anti-drift) con el build nativo ---
-include("${CMAKE_CURRENT_LIST_DIR}/../DspSources.cmake")
+set(ABDSHARED_CODE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code")
+add_subdirectory("${ABDSHARED_CODE_DIR}" "${CMAKE_BINARY_DIR}/ABDShared_build")
 
 add_executable(abdeep_dsp
-    ${ABDEEP_PURE_CORE_SOURCES}
-    ${ABDEEP_PURE_ENHANCED_SOURCES}
-    ${ABDEEP_PURE_FX_FULL_SOURCES}
     "${SRC_ROOT}/Wasm/WasmBridge.cpp"
 )
 
 target_include_directories(abdeep_dsp PRIVATE
     "${SRC_ROOT}"
     "${SRC_ROOT}/Core"
-    "${SRC_ROOT}/DSP"
-    "${SRC_ROOT}/DSP/FX"
     "${SRC_ROOT}/Wasm"
+    "${ABDSHARED_CODE_DIR}"
 )
 
 target_link_libraries(abdeep_dsp PRIVATE
+    ABDShared::AbyssMindSynth
     ABDShared::SynthCore
     ABDShared::DspCore
     ABDShared::DspEffects
@@ -51,10 +46,6 @@ target_link_libraries(abdeep_dsp PRIVATE
 )
 
 target_compile_definitions(abdeep_dsp PRIVATE
-    EEP_MODE_ENHANCED=1
-    DEEP_TARGET_MODEL=2
-    ABDEEP_FX_PROFILE=2
-    ABDEEP_NUM_VOICES=12
     NDEBUG
 )
 

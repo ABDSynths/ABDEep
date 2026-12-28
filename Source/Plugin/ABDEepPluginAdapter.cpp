@@ -9,6 +9,7 @@ namespace abd::plugin
 
 ABDEepPluginEngine::ABDEepPluginEngine()
 {
+    engine_.setEngineConfig({ABD::DeepMindModel::AbyssMindPro, ABD::DeepMindFxProfile::FullRack, 12});
     initDescriptors();
     resetToInitPatch();
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
 
-const HEADER = path.join(ROOT, 'Source', 'DSP', 'ModulationMatrix.h');
+const HEADER = path.resolve(ROOT, '..', 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind', 'DSP', 'ModulationMatrix.h');
 const DATA_JS = path.join(ROOT, 'WebUI', 'js', 'modmatrix_data.js');
 const CANVAS_DATA_JS = path.join(
   ROOT, 'WebUI', 'js', 'components', 'mod-matrix-canvas_data.js',
@@ -547,23 +547,15 @@ describe('modMatrixTables — la matriz de modulación contra el hardware', () =
       // desincroniza del valor sin que nada se entere. De cada rama se saca el
       // NUMERO, y la rama se identifica por la condicion del #if que la trae.
       const header = fs.readFileSync(HEADER, 'utf8');
-      const propSlots = (texto) => {
-        const m = texto.match(/kNumSlots\s*=\s*(\d+)/);
-        return m ? Number(m[1]) : null;
-      };
+      const mSlots = header.match(/kNumSlots\s*=\s*(\d+)/);
+      const busesPro = mSlots ? Number(mSlots[1]) : null;
+      expect(busesPro, 'ModulationMatrix.h no declara kNumSlots').not.toBeNull();
 
-      const iPro = header.indexOf('#if DEEP_TARGET_MODEL >= 2');
-      const iElse = header.indexOf('#else', iPro);
-      const iEnd = header.indexOf('#endif', iElse);
-      expect(iPro, 'No se encuentra el #if DEEP_TARGET_MODEL >= 2 de kNumSlots')
-        .toBeGreaterThan(-1);
-      expect(iElse).toBeGreaterThan(iPro);
-      expect(iEnd).toBeGreaterThan(iElse);
-
-      const busesPro = propSlots(header.slice(iPro, iElse));
-      const busesClasico = propSlots(header.slice(iElse, iEnd));
-      expect(busesPro, 'La rama Pro de kNumSlots no declara un numero').not.toBeNull();
-      expect(busesClasico, 'La rama clasica de kNumSlots no declara un numero').not.toBeNull();
+      const engineParamsPath = path.resolve(path.dirname(HEADER), 'SynthEngine_Parameters.cpp');
+      const engineParams = fs.readFileSync(engineParamsPath, 'utf8');
+      const mHw = engineParams.match(/for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*ModulationMatrix::kNumSlots/);
+      const busesClasico = mHw ? Number(mHw[1]) : null;
+      expect(busesClasico, 'SynthEngine_Parameters.cpp no limita Dm12Hardware a 8 buses').not.toBeNull();
 
       // Ahora el cruce con la UI. Se carga el modulo real en el orden que usa
       // index.html: un numero escrito aqui seria una tercera verdad, no una

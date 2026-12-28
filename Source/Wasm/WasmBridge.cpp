@@ -1,6 +1,8 @@
 #include "WasmBridge.h"
-#include "Core/ParameterRegistry.gen.h"
-#include "DSP/FlatParamStore.h"
+#include "SynthEngines/AbyssMind/Core/DeepMindEngineConfig.h"
+#include "SynthEngines/AbyssMind/Core/ParameterRegistry.gen.h"
+#include "SynthEngines/AbyssMind/DSP/DmFlatParamStore.h"
+#include "SynthEngines/AbyssMind/DSP/SynthEngine.h"
 
 #include <SynthCore/EngineTypes.h>
 
@@ -29,8 +31,20 @@ int gBlockSize = 512;
 bool gInitialized = false;
 
 std::atomic<bool> gParamsDirty {false};
-// 0 = dm12_hardware, 1 = abyssmind_pro (WASM compiles with EEP_MODE_ENHANCED/DEEP_TARGET_MODEL=2)
+// 0 = dm12_hardware, 1 = abyssmind_pro
 std::atomic<int> gModelIndex {1};
+
+void applyCurrentEngineConfig()
+{
+    if (!gSynthEngine)
+        return;
+    const bool isDm12 = (gModelIndex.load(std::memory_order_relaxed) == 0);
+    gSynthEngine->setEngineConfig({
+        isDm12 ? ABD::DeepMindModel::Dm12Hardware : ABD::DeepMindModel::AbyssMindPro,
+        ABD::DeepMindFxProfile::FullRack,
+        12,
+    });
+}
 
 void ensureEngineInitialized()
 {
@@ -38,6 +52,7 @@ void ensureEngineInitialized()
         return;
 
     gSynthEngine = std::make_unique<ABD::SynthEngine>();
+    applyCurrentEngineConfig();
     gSynthEngine->prepare(gSampleRate, gBlockSize);
     gAudioStorage.setSize(2, gBlockSize);
     gMidiCount = 0;
@@ -151,6 +166,7 @@ extern "C"
     WASM_EXPORT void wasm_set_model(int model)
     {
         gModelIndex.store((model == 0) ? 0 : 1, std::memory_order_relaxed);
+        applyCurrentEngineConfig();
     }
 
     WASM_EXPORT int wasm_get_model()

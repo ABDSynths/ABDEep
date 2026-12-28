@@ -65,7 +65,10 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
-const SPEC_CPP_DIR = join(ROOT, 'Source', 'Core');
+const SHARED_CORE = resolve(ROOT, '..', 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind', 'Core');
+const SPEC_CPP_DIR = existsSync(join(ROOT, 'Source', 'Core', 'ParameterRegistry.gen.cpp'))
+  ? join(ROOT, 'Source', 'Core')
+  : SHARED_CORE;
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -207,7 +210,7 @@ describe('codecTypeId', () => {
   it('la cabecera de C++ y esta tabla coinciden', () => {
     // La comprobacion que ata los dos lados: se lee el `switch` real del motor y
     // se mira que los casos que declara son los que esta tabla produce.
-    const fuente = join(ROOT, 'Source', 'Core', 'PatchByteCodec.h');
+    const fuente = join(SPEC_CPP_DIR, 'PatchByteCodec.h');
     expect(existsSync(fuente), `no encuentro ${fuente}`).toBe(true);
 
     const texto = readFileSync(fuente, 'utf8');

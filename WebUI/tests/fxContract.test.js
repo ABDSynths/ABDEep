@@ -56,7 +56,7 @@ const CONTRACT_CANDIDATES = [
 ];
 const CONTRACT = CONTRACT_CANDIDATES.find(existsSync) ?? CONTRACT_CANDIDATES[1];
 const GENERATOR = join(repoRoot, 'scripts', 'generate_fx_contract.mjs');
-const FACTORY = join(repoRoot, 'Source', 'DSP', 'FX', 'FXSlot_Factory.cpp');
+const FACTORY = join(suiteRoot, 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind', 'DSP', 'FX', 'DmFXSlot_Factory.cpp');
 const GENERATED = join(repoRoot, 'WebUI', 'js', 'fx_contract.gen.js');
 const EFFECTS_DATA = join(repoRoot, 'WebUI', 'js', 'effects_data.js');
 const INDEX_HTML = join(repoRoot, 'WebUI', 'index.html');

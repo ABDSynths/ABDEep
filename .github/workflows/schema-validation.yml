@@ -21,8 +21,6 @@ on:
       - "WebUI/js/byte_map_data.js"
       - "resources/parameters_spec.json"
       - "WebUI/js/registry.gen.js"
-      - "Source/Core/ParameterRegistry.gen.h"
-      - "Source/Core/ParameterRegistry.gen.cpp"
       - ".github/workflows/schema-validation.yml"
   push:
     branches:
@@ -35,8 +33,6 @@ on:
       - "WebUI/js/byte_map_data.js"
       - "resources/parameters_spec.json"
       - "WebUI/js/registry.gen.js"
-      - "Source/Core/ParameterRegistry.gen.h"
-      - "Source/Core/ParameterRegistry.gen.cpp"
       - ".github/workflows/schema-validation.yml"
 
 permissions:
@@ -59,6 +55,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Checkout ABDShared as sibling
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/ajabadia/ABDShared.git "$env:GITHUB_WORKSPACE/../ABDShared"
+
       - name: Setup Node.js (requerido por registry_generator.js)
         uses: actions/setup-node@v7
         with:
@@ -79,9 +80,11 @@ jobs:
         run: |
           $artifacts = @(
             'schemas/parameter-registry.data.json',
-            'WebUI/js/registry.gen.js',
-            'Source/Core/ParameterRegistry.gen.h',
-            'Source/Core/ParameterRegistry.gen.cpp'
+            'WebUI/js/registry.gen.js'
+          )
+          $sharedArtifacts = @(
+            'Code/SynthEngines/AbyssMind/Core/ParameterRegistry.gen.h',
+            'Code/SynthEngines/AbyssMind/Core/ParameterRegistry.gen.cpp'
           )
           # Guardia: --ignore-matching-lines ignora LÍNEAS completas; si data.json
           # o registry.gen.js se emitieran en una sola línea (JSON minificado), el
@@ -101,10 +104,14 @@ jobs:
           # generatedAt cambia en cada corrida: se ignora. Cualquier otra
           # diferencia = los artefactos commiteados están stale.
           git diff --exit-code --ignore-matching-lines='generatedAt' -- $artifacts
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "::error::Los artefactos .gen COMMITEADOS no coinciden con las fuentes. Ejecuta localmente: powershell -ExecutionPolicy Bypass -File scripts/validate_and_generate.ps1 y haz commit de los 4 artefactos regenerados."
+          $rc1 = $LASTEXITCODE
+          git -C "$env:GITHUB_WORKSPACE/../ABDShared" diff --exit-code --ignore-matching-lines='generatedAt' -- $sharedArtifacts
+          $rc2 = $LASTEXITCODE
+          if ($rc1 -ne 0 -or $rc2 -ne 0) {
+            Write-Host "::error::Los artefactos .gen COMMITEADOS no coinciden con las fuentes. Ejecuta localmente: powershell -ExecutionPolicy Bypass -File scripts/validate_and_generate.ps1 y haz commit de los artefactos regenerados."
             Write-Host "::group::Diff de artefactos .gen vs fuentes"
             git diff --ignore-matching-lines='generatedAt' -- $artifacts
+            git -C "$env:GITHUB_WORKSPACE/../ABDShared" diff --ignore-matching-lines='generatedAt' -- $sharedArtifacts
             Write-Host "::endgroup::"
             exit 1
           }

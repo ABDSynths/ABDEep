@@ -375,10 +375,8 @@ describe('y los artefactos generados se descubren solos', () => {
     // protege a cada uno.
     const rutas = ARTEFACTOS.map((a) => a.ruta).sort();
 
-    expect(rutas.length).toBeGreaterThanOrEqual(5);
+    expect(rutas.length).toBeGreaterThanOrEqual(3);
     expect(rutas).toEqual(expect.arrayContaining([
-      'Source/Core/ParameterRegistry.gen.cpp',
-      'Source/Core/ParameterRegistry.gen.h',
       'WebUI/js/fx_contract.gen.js',
       'WebUI/js/registry.gen.js',
       'schemas/parameter-registry.data.json'
@@ -392,8 +390,6 @@ describe('y los artefactos generados se descubren solos', () => {
       .sort();
 
     expect(porCabecera).toEqual([
-      'Source/Core/ParameterRegistry.gen.cpp',
-      'Source/Core/ParameterRegistry.gen.h',
       'WebUI/js/fx_contract.gen.js',
       'WebUI/js/registry.gen.js'
     ]);

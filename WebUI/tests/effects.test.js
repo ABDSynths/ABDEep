@@ -188,7 +188,7 @@ function _readFxParamValue(paramId, fallbackByte, defaultVal, bridge, currentAct
  * del que eligio (o ninguno), sin error ni aviso.
  */
 function readEngineMaxFxTypeId() {
-  const src = readFileSync(new URL('../../Source/DSP/FX/FXSlot.cpp', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../../../ABDShared/Code/SynthEngines/AbyssMind/DSP/FX/DmFXSlot.cpp', import.meta.url), 'utf8');
   const match = src.match(/setType\s*\(\s*int\s+\w+\s*\)[\s\S]{0,400}?std::clamp\s*\(\s*\w+\s*,\s*0\s*,\s*(\d+)\s*\)/);
   if (!match) {
     throw new Error('no aparece el std::clamp del id de tipo en FXSlot::setType; si el motor cambio de forma, actualiza esta lectura');

@@ -2,9 +2,10 @@
 
 #include <PluginWrapper/IPluginEngine.h>
 
-#include "Core/ParameterRegistry.gen.h"
-#include "DSP/FlatParamStore.h"
-#include "DSP/SynthEngine.h"
+#include "SynthEngines/AbyssMind/Core/DeepMindEngineConfig.h"
+#include "SynthEngines/AbyssMind/Core/ParameterRegistry.gen.h"
+#include "SynthEngines/AbyssMind/DSP/DmFlatParamStore.h"
+#include "SynthEngines/AbyssMind/DSP/SynthEngine.h"
 
 #include <SynthCore/EngineTypes.h>
 

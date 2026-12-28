@@ -7,8 +7,6 @@ resources/banks/**/*.syx binary
 # en CI (schema-validation compara el regenerado contra lo commiteado).
 schemas/parameter-registry.data.json text eol=lf
 WebUI/js/registry.gen.js text eol=lf
-Source/Core/ParameterRegistry.gen.h text eol=lf
-Source/Core/ParameterRegistry.gen.cpp text eol=lf
 
 # El binding del contrato de efectos. Este SI es obligatorio, y no por
 # estetica: el generador compara el fichero commiteado con lo que produce, y lo

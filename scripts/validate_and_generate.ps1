@@ -1,4 +1,4 @@
-# validate_and_generate.ps1 — Fase 1 · Esquema Declarativo y Generador Versionado
+﻿# validate_and_generate.ps1 — Fase 1 · Esquema Declarativo y Generador Versionado
 # =============================================================================
 # Punto de entrada humano/CI para regenerar el registro canónico de parámetros.
 # Delega la extracción/fusión/validación/emisión a scripts/registry_generator.js
@@ -38,20 +38,19 @@ if ($LASTEXITCODE -ne 0) {
 
 # ── 3. Verificar artefactos emitidos ───────────────────────────────
 $artifacts = @(
-    'schemas\parameter-registry.data.json',
-    'WebUI\js\registry.gen.js',
-    'Source\Core\ParameterRegistry.gen.h',
-    'Source\Core\ParameterRegistry.gen.cpp'
+    (Join-Path $root 'schemas\parameter-registry.data.json'),
+    (Join-Path $root 'WebUI\js\registry.gen.js'),
+    (Join-Path (Split-Path -Parent $root) 'ABDShared\Code\SynthEngines\AbyssMind\Core\ParameterRegistry.gen.h'),
+    (Join-Path (Split-Path -Parent $root) 'ABDShared\Code\SynthEngines\AbyssMind\Core\ParameterRegistry.gen.cpp')
 )
 
 $missing = $false
-foreach ($rel in $artifacts) {
-    $full = Join-Path $root $rel
+foreach ($full in $artifacts) {
     if (-not (Test-Path $full)) {
-        Write-Error "[validate_and_generate] Artefacto faltante: $rel"
+        Write-Error "[validate_and_generate] Artefacto faltante: $full"
         $missing = $true
     } elseif ((Get-Item $full).Length -eq 0) {
-        Write-Error "[validate_and_generate] Artefacto vacío: $rel"
+        Write-Error "[validate_and_generate] Artefacto vacío: $full"
         $missing = $true
     }
 }

@@ -22,8 +22,6 @@ on:
       - "WebUI/js/byte_map_data.js"
       - "resources/parameters_spec.json"
       - "WebUI/js/registry.gen.js"
-      - "Source/Core/ParameterRegistry.gen.h"
-      - "Source/Core/ParameterRegistry.gen.cpp"
       - ".github/workflows/registry-generation.yml"
   push:
     branches:
@@ -36,8 +34,6 @@ on:
       - "WebUI/js/byte_map_data.js"
       - "resources/parameters_spec.json"
       - "WebUI/js/registry.gen.js"
-      - "Source/Core/ParameterRegistry.gen.h"
-      - "Source/Core/ParameterRegistry.gen.cpp"
       - ".github/workflows/registry-generation.yml"
 
 permissions:
@@ -59,6 +55,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Checkout ABDShared as sibling
+        run: |
+          git clone --depth 1 https://github.com/ajabadia/ABDShared.git "$GITHUB_WORKSPACE/../ABDShared"
 
       - name: Setup Node.js (requerido por registry_generator.js)
         uses: actions/setup-node@v7
@@ -82,8 +82,10 @@ jobs:
           artifacts=(
             'schemas/parameter-registry.data.json'
             'WebUI/js/registry.gen.js'
-            'Source/Core/ParameterRegistry.gen.h'
-            'Source/Core/ParameterRegistry.gen.cpp'
+          )
+          shared_artifacts=(
+            'Code/SynthEngines/AbyssMind/Core/ParameterRegistry.gen.h'
+            'Code/SynthEngines/AbyssMind/Core/ParameterRegistry.gen.cpp'
           )
           # Guardia: si data.json o registry.gen.js se emitieran en una sola linea
           # (JSON minificado), el diff seria ilegible y nadie podria revisar que
@@ -103,10 +105,11 @@ jobs:
           # `if ! git diff --exit-code` captura el exit 1 (hay diffs) SIN que set -e
           # mate el script antes del mensaje. El diff interno lleva `|| true` para
           # que el ::group:: se cierre y el `exit 1` explícito marque el fallo.
-          if ! git diff --exit-code -- "${artifacts[@]}"; then
-            echo "::error::Los artefactos .gen COMMITEADOS no coinciden con la regeneración. Ejecuta localmente: node scripts/registry_generator.js (o powershell -ExecutionPolicy Bypass -File scripts/validate_and_generate.ps1) y haz commit de los 4 artefactos regenerados."
+          if ! git diff --exit-code -- "${artifacts[@]}" || ! git -C "$GITHUB_WORKSPACE/../ABDShared" diff --exit-code -- "${shared_artifacts[@]}"; then
+            echo "::error::Los artefactos .gen COMMITEADOS no coinciden con la regeneración."
             echo "::group::Diff de artefactos .gen vs regeneración"
             git diff -- "${artifacts[@]}" || true
+            git -C "$GITHUB_WORKSPACE/../ABDShared" diff -- "${shared_artifacts[@]}" || true
             echo "::endgroup::"
             exit 1
           fi

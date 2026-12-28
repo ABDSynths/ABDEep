@@ -44,8 +44,14 @@ import registry from '../js/registry.gen.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
-// El spec del host. Son cinco ficheros, no uno: por eso se lee el directorio.
-const SPEC_CPP_DIR = path.join(ROOT, 'Source', 'Core');
+const SHARED_ABYSSMIND = path.resolve(ROOT, '..', 'ABDShared', 'Code', 'SynthEngines', 'AbyssMind');
+const CORE_DIR = fs.existsSync(path.join(ROOT, 'Source', 'Core', 'ParameterRegistry.gen.cpp'))
+  ? path.join(ROOT, 'Source', 'Core')
+  : path.join(SHARED_ABYSSMIND, 'Core');
+const DSP_DIR = fs.existsSync(path.join(ROOT, 'Source', 'DSP', 'FlatParamStore.h'))
+  ? path.join(ROOT, 'Source', 'DSP')
+  : path.join(SHARED_ABYSSMIND, 'DSP');
+const SPEC_CPP_DIR = CORE_DIR;
 
 // ── Cargar fuentes reales (mismo sandbox que registry_generator.js) ──
 function inlineEsmForSandbox(file, seen = new Set()) {
@@ -545,8 +551,10 @@ describe('registry_generator.js — regiones reservadas del preset', () => {
       // se reescribiría con la colisión dentro y el rojo aparecería en el sitio
       // equivocado —en el repo, entre archivos de otra sesión— en vez de aquí.
       for (const [rel, huella] of antes) {
+        const local = path.join(ROOT, rel);
+        const fp = fs.existsSync(local) ? local : path.join(CORE_DIR, path.basename(rel));
         expect(
-          digest(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
+          digest(fs.readFileSync(fp, 'utf8')),
           `${rel} ha cambiado: este test no debe escribir en el repo`,
         ).toBe(huella);
       }
