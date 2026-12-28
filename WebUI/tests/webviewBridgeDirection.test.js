@@ -17,6 +17,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const sourceRoot = path.resolve(here, '../../Source');
 
 const helperCandidates = [
+  path.resolve(here, '../../../ABDShared/Packages/WebView2Bridge/testing/webviewBridgeDirection.js'),
   path.resolve(here, '../../../ABDShared/Code/WebView2Bridge/testing/webviewBridgeDirection.js'),
   path.resolve(here, '../../../ABDSharedCode/WebView2Bridge/testing/webviewBridgeDirection.js')
 ];
