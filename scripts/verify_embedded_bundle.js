@@ -61,8 +61,10 @@ function buscarBinario(arg) {
     if (!fs.existsSync(arg)) {throw new Error(`no existe el binario ${arg}`);}
     return arg;
   }
-  const raices = ['build'];
+  const raices = ['build-dry', 'build'];
   const patrones = [
+    /Release[\\/]ABDEep\.exe$/,
+    /Release[\\/]ABDEep\.vst3$/,
     /ABDEep_Standalone_artefacts[\\/]Release[\\/]Standalone[\\/]ABD Eep\.exe$/,
     /ABDEep_Standalone_artefacts[\\/]Release[\\/]VST3[\\/].*\.vst3[\\/]ABD Eep\.vst3$/,
   ];

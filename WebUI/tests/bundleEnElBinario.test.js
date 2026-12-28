@@ -101,11 +101,11 @@ describe('bundle-in-binary — los pasos que hacen que el job no sea decorativo'
       'ningun paso de verificacion dice QUE binario mira: se comproba el primero que encuentre',
     ).toBe(pasos.length);
     expect(
-      rutas.some((r) => /Standalone[/\\]ABD Eep\.exe$/i.test(r)),
+      rutas.some((r) => /Release[/\\]ABDEep\.exe$/i.test(r)),
       `el Standalone no se verifica por su ruta explicita: ${rutas.join(', ')}`,
     ).toBe(true);
     expect(
-      rutas.some((r) => /\.vst3[/\\]Contents[/\\]x86_64-win[/\\]ABD Eep\.vst3$/i.test(r)),
+      rutas.some((r) => /Release[/\\]ABDEep\.vst3$/i.test(r)),
       `el VST3 no se verifica por su ruta explicita: ${rutas.join(', ')}`,
     ).toBe(true);
   });
@@ -114,8 +114,8 @@ describe('bundle-in-binary — los pasos que hacen que el job no sea decorativo'
     // Verificar un binario que nadie compila no dice nada: o falla porque no lo
     // encuentra, o —peor— se lo salta.
     for (const [nombre, marca] of [
-      ['Standalone', '--target ABDEep_Standalone_Standalone'],
-      ['VST3', '--target ABDEep_Standalone_VST3'],
+      ['Standalone', '--target ABDEep_Standalone'],
+      ['VST3', '--target ABDEep_VST3'],
     ]) {
       expect(
         pasos().some((p) => p.texto.includes(marca)),
@@ -134,7 +134,7 @@ describe('bundle-in-binary — los pasos que hacen que el job no sea decorativo'
       ['empaquetar el WebUI', 'node scripts/build_webui.js'],
       ['comprobar el CSS del keybed', 'El CSS del keybed no puede quedar'],
       ['configurar CMake', 'Configure CMake'],
-      ['compilar', 'cmake --build build'],
+      ['compilar', 'cmake --build build-dry'],
       ['verificar el binario', 'verify_embedded_bundle.js'],
     ];
     const posiciones = [];
@@ -306,7 +306,7 @@ const PASOS_CRITICOS = [
   ['empaquetar el WebUI', 'node scripts/build_webui.js'],
   ['comprobar el CSS del keybed', 'keyboard.css'],
   ['configurar CMake', 'Configure CMake'],
-  ['compilar', 'cmake --build build'],
+  ['compilar', 'cmake --build build-dry'],
   ['verificar el binario', 'verify_embedded_bundle.js'],
 ];
 
