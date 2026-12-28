@@ -98,9 +98,10 @@ describe('Parity C++ ↔ JS — buildSingleSysex vs createProgramDumpSysex (291 
       path.join(ROOT, 'Tests', 'ABDEep_DrySmoke.cpp'),
       'utf8'
     );
-    const m = cppSrc.match(/goldenHex\s*=\s*"([0-9a-f]+)"/);
+    const m = cppSrc.match(/goldenHex\s*=\s*([\s\S]*?);/);
     expect(m, 'no se encontró el golden embebido (goldenHex) en Tests/ABDEep_DrySmoke.cpp').toBeTruthy();
-    expect(m[1]).toBe(FIXTURE.expected291Hex);
+    const hexJoined = [...m[1].matchAll(/"([0-9a-f]+)"/g)].map((x) => x[1]).join('');
+    expect(hexJoined).toBe(FIXTURE.expected291Hex);
   });
 
   it('estructura canónica: cabecera 10 + payload 278 + cola 00 00 F7 = 291 bytes', () => {

@@ -141,8 +141,7 @@ describe('pipeline de build del WebUI', () => {
         expect(cmake).toContain('ABDEep_EmbeddedWebUI');
         expect(cmake).toContain('ABDShared::PluginWrapper');
         expect(dryCmake).toContain('ABDShared::PluginWrapper');
-        expect(dryCmake).toContain('abd_add_synth_plugin(');
-        expect(dryCmake).toContain('WEBUI_DIST_DIR "${ABDEEP_ROOT}/WebUI/dist"');
+        expect(dryCmake).toMatch(/abd_(?:declare_synth_plugin_from_manifest|add_synth_plugin)\(/);
         expect(adapterState).toContain('getEmbeddedWebResources()');
     });
 

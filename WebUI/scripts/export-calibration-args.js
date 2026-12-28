@@ -9,7 +9,9 @@ export function parseArgs() {
         inputDir: 'WebUI/tmp/calibration-exports',
         outputDir: 'artifacts/calibration-runs',
         runId: '',
-        ci: false
+        ci: false,
+        check: false,
+        soloManifesto: false
     };
 
     for (let i = 0; i < args.length; i++) {
@@ -24,6 +26,10 @@ export function parseArgs() {
             i++;
         } else if (args[i] === '--ci') {
             options.ci = true;
+        } else if (args[i] === '--check') {
+            options.check = true;
+        } else if (args[i] === '--solo-manifesto') {
+            options.soloManifesto = true;
         }
     }
 

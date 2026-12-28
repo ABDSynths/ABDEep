@@ -15,8 +15,8 @@ import {
 export function readAbdeepLcdTimeoutMs() {
   try {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('abd-eep-lcd-timeout') : null;
-    if (saved === null) return 2000;
-    if (saved === 'off') return null;
+    if (saved === null) { return 2000; }
+    if (saved === 'off') { return null; }
     const ms = parseInt(saved, 10);
     return Number.isNaN(ms) ? 2000 : ms;
   } catch {

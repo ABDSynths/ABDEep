@@ -1,3 +1,4 @@
+# Triggered on dry/Source/manifest/workflow changes (uses reusable-pluginval.yml@main).
 name: Pluginval CI
 
 on:

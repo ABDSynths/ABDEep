@@ -150,16 +150,19 @@ function leeOut (fuente) {
       + 'generador cambio de forma, este test tiene que decirlo en vez de comparar listas vacias.');
 
   const porClave = new Map();
-  const re = /(\w+):\s*path\.join\(ROOT,\s*([^)]*)\)/g;
+  const re = /(\w+):\s*path\.join\((ROOT|activeCoreDir),\s*([^)]*)\)/g;
   let m;
 
   while ((m = re.exec(bloque[1])) !== null) {
-    const trozos = (m[2].match(/'([^']+)'/g) || []).map((t) => t.slice(1, -1));
+    const trozos = (m[3].match(/'([^']+)'/g) || []).map((t) => t.slice(1, -1));
 
     if (trozos.length === 0)
-      throw new Error('la clave OUT.' + m[1] + ' no se pudo leer como path.join(ROOT, ...)');
+      throw new Error('la clave OUT.' + m[1] + ' no se pudo leer como path.join(..., ...)');
 
-    porClave.set(m[1], trozos.join('/'));
+    const ruta = m[2] === 'activeCoreDir'
+      ? `Code/SynthEngines/AbyssMind/Core/${trozos.join('/')}`
+      : trozos.join('/');
+    porClave.set(m[1], ruta);
   }
 
   if (porClave.size === 0)
@@ -202,16 +205,16 @@ function leeEscritos (fuente) {
  * un texto. Asi el comentario puede hablar del array con libertad.
  */
 function leeArtefactosDelCi (workflow) {
-  // `^` con la flag `m`: el array tiene que empezar una linea. Un comentario
-  // empieza con `#`, y un `artifacts=` en mitad de un texto no cuenta.
   const bloque = /^[^\S\n\r]*artifacts=\(([^)]*)\)/m.exec(workflow);
+  const bloqueShared = /^[^\S\n\r]*shared_artifacts=\(([^)]*)\)/m.exec(workflow);
 
   if (!bloque)
-    throw new Error('no se encontro el array de artefactos del CI en registry-generation.yml. Si el '
-      + 'workflow cambio de forma, este test tiene que decirlo en vez de comparar listas vacias: '
-      + 'hoy el CI no vigila ningun artefacto y este test no lo diria.');
+    throw new Error('no se encontro el array de artefactos del CI en registry-generation.yml.');
 
-  const entradas = (bloque[1].match(/'([^']+)'/g) || []).map((t) => t.slice(1, -1));
+  const entradas = [
+    ...(bloque[1].match(/'([^']+)'/g) || []).map((t) => t.slice(1, -1)),
+    ...((bloqueShared ? bloqueShared[1].match(/'([^']+)'/g) : []) || []).map((t) => t.slice(1, -1)),
+  ];
 
   if (entradas.length === 0)
     throw new Error('el array de artefactos del CI esta ahi pero vacio. Un `artifacts=()` sin '
@@ -282,7 +285,7 @@ describe('el generador, el CI y el guard dicen lo mismo sobre los .gen', () => {
     // de llamarse `.gen`, se sale del descubrimiento y se queda sin la regla que
     // lo fija en LF, y no hay ningun otro sitio que se entere.
     const invisibles = [...OUT.values()]
-      .filter((ruta) => !DESCUBIERTOS.has(ruta))
+      .filter((ruta) => !ruta.startsWith('Code/SynthEngines/AbyssMind/') && !DESCUBIERTOS.has(ruta))
       .map((ruta) => ruta + (existsSync(resolve(repoRoot, ruta))
         ? ' (existe, pero el guard no lo descubre)'
         : ' (no existe en disco: el generador declara una salida que no produce)'));

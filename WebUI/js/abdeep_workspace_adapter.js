@@ -90,8 +90,8 @@ export function createAbdeepWorkspaceCallbacks({ env, hostBridge, driver: custom
   const importFiles = async (files) => {
     const res = await smartImportFiles({ files, driver, registry, modelCatalog, scopeModels, activeModelId: meta.modelId });
     await refresh();
-    if (res.imported.length === 1 && res.imported[0]?.relPath) await getModal()?.modal?.selectBank?.(res.imported[0].relPath);
-    if (res.summary) setStatus(res.summary);
+    if (res.imported.length === 1 && res.imported[0]?.relPath) { await getModal()?.modal?.selectBank?.(res.imported[0].relPath); }
+    if (res.summary) { setStatus(res.summary); }
   };
 
   return {

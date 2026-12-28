@@ -99,4 +99,17 @@ describe('export-calibration-run script integration', () => {
       );
     }).toThrow();
   });
+
+  it('--check --solo-manifesto pasa en directorio ausente, pasa con manifest exacto y falla si falta o sobra un fichero', () => {
+    const emptyDir = path.join(tmpOutputDir, 'missing-dir');
+    execSync(`node "${scriptPath}" --check --solo-manifesto --output-dir "${emptyDir}"`, { stdio: 'pipe' });
+
+    fs.mkdirSync(tmpOutputDir, { recursive: true });
+    fs.writeFileSync(path.join(tmpOutputDir, 'a.json'), '{}');
+    fs.writeFileSync(path.join(tmpOutputDir, 'manifest.json'), JSON.stringify({ files: ['a.json'] }));
+    execSync(`node "${scriptPath}" --check --solo-manifesto --output-dir "${tmpOutputDir}"`, { stdio: 'pipe' });
+
+    fs.writeFileSync(path.join(tmpOutputDir, 'extra.csv'), 'x');
+    expect(() => execSync(`node "${scriptPath}" --check --solo-manifesto --output-dir "${tmpOutputDir}"`, { stdio: 'pipe' })).toThrow();
+  });
 });

@@ -58,13 +58,38 @@ jobs:
         working-directory: ABDEep
 
     steps:
-      # WebUI/js y los tests importan @abdsynths/shared y @abdsynths/midi-keyb,
-      # declarados como "workspace:*" y publicados en ningun registry. Sin el
-      # bootstrap no hay node_modules y el banco no tiene ni que mutar.
-      - name: Bootstrap pnpm workspace (multi-repo)
-        uses: ajabadia/ABDSharedCode/.github/actions/pnpm-workspace-bootstrap@master
+      - name: Checkout ABDEep
+        uses: actions/checkout@v4
         with:
-          project: ABDEep
+          path: ABDEep
+
+      - name: Checkout ABDShared
+        uses: actions/checkout@v4
+        with:
+          repository: ajabadia/ABDShared
+          path: ABDShared
+
+      - name: Checkout ABDBankManager
+        uses: actions/checkout@v4
+        with:
+          repository: ajabadia/ABDBankManager
+          path: ABDBankManager
+
+      - name: Setup pnpm & Node.js
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.8.1
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Bootstrap pnpm workspace (multi-repo)
+        working-directory: .
+        run: |
+          node ABDShared/Scripts/abd-tools.mjs ci:bootstrap --repo ABDEep --skip-sdks
+          pnpm install --no-frozen-lockfile
 
       - name: List the bank
         run: node scripts/mutation_bank.js --list
@@ -80,7 +105,7 @@ jobs:
       # hay que ir a mirar.
       - name: Upload the bank report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: mutation-bank-${{ github.run_id }}
           path: ABDEep/artifacts/mutation-bank.json

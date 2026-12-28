@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { THEME_FAMILIES } from '../../../ABDShared/Components/Theme/themeCatalog.js';
 import { getLocale, setLocale, t } from '../js/i18n/index.js';
 import { createAbdeepHistory } from '../js/abdeep_history.js';
 import { createAbdeepHardwareSync } from '../js/abdeep_hardware_sync.js';
@@ -173,7 +174,7 @@ describe('ABDEep Fase 2 -- GlobalSettingsModal controller', () => {
     expect(dialog).not.toBeNull();
     expect(dialog.querySelector('#abd-set-workdir')).not.toBeNull();
     expect(dialog.querySelector('#abd-set-locale')).not.toBeNull();
-    expect(dialog.querySelectorAll('#abd-set-theme option')).toHaveLength(20);
+    expect(dialog.querySelectorAll('#abd-set-theme option')).toHaveLength(THEME_FAMILIES.length);
     ctrl.destroy();
   });
 });

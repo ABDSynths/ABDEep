@@ -11,12 +11,45 @@ import { generatePdfReport } from './export-calibration-pdf.js';
 // carga bajo demanda con un require real (que en ESM sigue existiendo).
 const require = createRequire(import.meta.url);
 
+function verifyManifestOnly(outputDirResolved) {
+    if (!fs.existsSync(outputDirResolved)) {
+        console.log(`[CalibrationExporterCLI] Directorio ausente (${outputDirResolved}): nada que comprobar.`);
+        return 0;
+    }
+    const entries = fs.readdirSync(outputDirResolved).filter((f) => f !== '.gitkeep');
+    const manifestPath = path.join(outputDirResolved, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) {
+        if (entries.length === 0) {
+            console.log(`[CalibrationExporterCLI] Directorio vacio (${outputDirResolved}): nada que comprobar.`);
+            return 0;
+        }
+        console.error(`[Error] Falta manifest.json en ${outputDirResolved}, pero hay ficheros: ${entries.join(', ')}`);
+        return 1;
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const declared = new Set(Array.isArray(manifest.files) ? manifest.files : []);
+    const actual = new Set(entries.filter((f) => f !== 'manifest.json'));
+    const missing = [...declared].filter((f) => !actual.has(f));
+    const extra = [...actual].filter((f) => !declared.has(f));
+    if (missing.length > 0 || extra.length > 0) {
+        if (missing.length > 0) { console.error(`[Error] Declarados en manifest.json y ausentes: ${missing.join(', ')}`); }
+        if (extra.length > 0) { console.error(`[Error] Presentes en disco y no declarados en manifest.json: ${extra.join(', ')}`); }
+        return 1;
+    }
+    console.log(`[CalibrationExporterCLI] OK — manifest.json refleja exactamente ${actual.size} fichero(s).`);
+    return 0;
+}
+
 function run() {
     const options = parseArgs();
     console.log('[CalibrationExporterCLI] Running with configuration:', options);
 
-    const inputDirResolved = path.resolve(options.inputDir);
     const outputDirResolved = path.resolve(options.outputDir);
+    if (options.soloManifesto || options.check) {
+        process.exit(verifyManifestOnly(outputDirResolved));
+    }
+
+    const inputDirResolved = path.resolve(options.inputDir);
 
     if (!fs.existsSync(inputDirResolved)) {
         console.error(`[Error] Input directory does not exist: ${inputDirResolved}`);

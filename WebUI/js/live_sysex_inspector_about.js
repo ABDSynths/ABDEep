@@ -31,7 +31,7 @@ export function getAboutDialog() {
               _aboutDialogInstance.options.version = String(info.version);
               const v = String(info.version);
               const fullVer = v.startsWith('v') ? v : `v${v}`;
-              if (_aboutDialogInstance.versionTextEl) _aboutDialogInstance.versionTextEl.textContent = fullVer;
+              if (_aboutDialogInstance.versionTextEl) { _aboutDialogInstance.versionTextEl.textContent = fullVer; }
               _aboutDialogInstance.shell?.setSubtitle?.(fullVer);
             }
             if (info.buildNumber !== undefined && _aboutDialogInstance.rootEl) {
