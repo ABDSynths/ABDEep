@@ -2,8 +2,6 @@ node_modules
 build/
 wasm/build/
 wasm/juce_shim/juce_core/
-WebUI/wasm/abdeep_dsp.js
-WebUI/wasm/abdeep_dsp.wasm
 pluginval_temp/
 testsprite_tests/tmp/
 testsprite_tests/tmp/config.json

@@ -169,4 +169,4 @@ jobs:
         with:
           node-version: 24
       - name: Guard de direccion (nativo -> JS)
-        run: node "$RUNNER_TEMP/ABDShared/Packages/WebView2Bridge/testing/runGuard.mjs" --source Source --emitters "Plugin/ABDEepPluginAdapter.cpp" --label ABDEep
+        run: node "$RUNNER_TEMP/ABDShared/Packages/WebView2Bridge/testing/runGuard.mjs" --source Source --label ABDEep

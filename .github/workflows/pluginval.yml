@@ -1,4 +1,4 @@
-# Triggered on dry/Source/manifest/workflow changes (uses reusable-pluginval.yml@main).
+# Triggered on dry/Source/manifest/workflow changes (uses reusable-pluginval.yml@main, with WebUI/wasm artifacts).
 name: Pluginval CI
 
 on:

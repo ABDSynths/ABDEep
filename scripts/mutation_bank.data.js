@@ -79,9 +79,9 @@ export const MUTACIONES = [
   },
   {
     id: 'roundtrip-comparacion-invertida',
-    fichero: 'WebUI/js/roundtrip_equality.js',
-    de: `    for (let i = 0; i < n; i++) { if (a[i] !== b[i]) { diffs.push(i); } }`,
-    a: `    for (let i = 0; i < n; i++) { if (a[i] === b[i]) { diffs.push(i); } }`,
+    fichero: 'WebUI/js/roundtrip_equality_codec.js',
+    de: `      for (let i = 0; i < n; i++) {\n        if (a[i] !== b[i]) { diffs.push(i); }\n      }`,
+    a: `      for (let i = 0; i < n; i++) {\n        if (a[i] === b[i]) { diffs.push(i); }\n      }`,
     tests: ['WebUI/tests/roundtripEquality.test.js'],
     porque: 'Comparar los bytes para DECLARAR los offsets distintos, al reves, '
           + 'devuelve la lista de los que son iguales: el informe de diferencias '
@@ -90,18 +90,18 @@ export const MUTACIONES = [
   {
     id: 'tabla-destinos-corta',
     fichero: 'WebUI/js/modmatrix_data.js',
-    de: `    for (let i = 0; i <= 132; i++) {`,
-    a: `    for (let i = 0; i <= 128; i++) {`,
+    de: `    for (let i = 0; i <= 129; i++) {`,
+    a: `    for (let i = 0; i <= 125; i++) {`,
     tests: ['WebUI/tests/modMatrixTables.test.js'],
     porque: 'La tabla tiene que llegar hasta el ultimo destino que el byte puede '
-          + 'pedir. Recortarla deja el 129 y siguientes sin nombre, y el 129 es '
+          + 'pedir. Recortarla deja el 126..129 sin nombre, y el 129 es '
           + 'precisamente el que el hardware USA.',
   },
   {
     id: 'nombre-fx-renombrado',
     fichero: 'WebUI/js/modmatrix_data.js',
-    de: `    129: 'FX 1 Level',`,
-    a: `    129: 'FX 1 Ganancia',`,
+    de: `    126: 'FX 1 Level',`,
+    a: `    126: 'FX 1 Ganancia',`,
     tests: ['WebUI/tests/modMatrixTables.test.js'],
     porque: 'El nombre de un destino de fx es el que ve el usuario y el que el '
           + 'guard compara con el motor. Renombrar solo la tabla separa los dos.',
@@ -109,8 +109,8 @@ export const MUTACIONES = [
   {
     id: 'color-fx-cambia-de-familia',
     fichero: 'WebUI/js/modmatrix_data.js',
-    de: `    if (idx >= 81 && idx <= 132) {return 'var(--accent-red)';}`,
-    a: `    if (idx >= 81 && idx <= 132) {return 'var(--accent-pink)';}`,
+    de: `    if (idx >= 70 && idx <= 129) { return 'var(--accent-red)'; }`,
+    a: `    if (idx >= 70 && idx <= 129) { return 'var(--accent-pink)'; }`,
     tests: ['WebUI/tests/modMatrixTables.test.js'],
     porque: 'Las dos vistas del color tienen que caer en la MISMA familia. El '
           + 'rojo del bus de fx no lo usa ningun otro bloque; ponerlo en rosa lo '
