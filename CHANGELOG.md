@@ -4,6 +4,10 @@
 
 ---
 
+## [1.0.0] - 2026-12-28
+
+- Declaración de `workspace.abdSharedVersion: "1.0.0"` sobre el motor canónico `ABDShared::AbyssMindSynth`.
+
 ## 0.2.75 — El navegador de presets ya escribe en el motor: faltaba cargar el módulo, no el puente
 
 > Cargar un patch desde el navegador cambiaba el LCD y dejaba el motor igual. La
