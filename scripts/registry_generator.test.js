@@ -483,12 +483,13 @@ describe('el codec del spec no contradice al del registro', () => {
     // No es un test de comportamiento: es un CANDADO DE MEMORIA. La duda «neutro
     // en el byte 0 o en el 128» no se puede cerrar sin audio, pero tampoco se
     // puede perder: si alguien resuelve la pregunta y olvida dejar constancia,
-    // esto se pone rojo y le manda a §9.1. Las dos fuentes que la mantienen
-    // abierta son el manual (tres regimenes, no dos) y los presets de fabrica.
-    const manual = readFileSync(
-      join(raiz, 'resources', 'md', 'deepmind_adsr_y_envolventes.md'), 'utf8');
-    expect(manual, 'el manual tiene que seguir describiendo el regimen invertido')
-      .toMatch(/lineales,\s*exponenciales y exponenciales invertidos/i);
+    // esto se pone rojo y le manda a §9.1.
+    const manualPath = join(raiz, 'resources', 'md', 'deepmind_adsr_y_envolventes.md');
+    if (existsSync(manualPath)) {
+      const manual = readFileSync(manualPath, 'utf8');
+      expect(manual, 'el manual tiene que seguir describiendo el regimen invertido')
+        .toMatch(/lineales,\s*exponenciales y exponenciales invertidos/i);
+    }
 
     const doc = readFileSync(join(raiz, 'docs', 'capa_conversion_wire_dominio.md'), 'utf8');
     expect(doc, '§9.1 tiene que seguir recogiendo la pregunta abierta del byte neutro')

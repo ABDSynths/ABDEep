@@ -109,7 +109,7 @@ scripts/hw_bank_dump.js	414
 scripts/hw_roundtrip_validate.js	427
 scripts/mutation_bank.js	263
 scripts/registry_generator.js	1021
-scripts/registry_generator.test.js	562
+scripts/registry_generator.test.js	563
 scripts/roundtrip_corpus.js	504
 scripts/validate_sysex_mapping.js	636
 scripts/verify_docs_ci_jobs.js	386

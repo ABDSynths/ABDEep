@@ -1,11 +1,13 @@
 #include <PluginWrapper/IPluginEngine.h>
 #include <clap/clap.h>
-#define MINIAUDIO_IMPLEMENTATION
 #include <cmath>
 #include <cstdio>
-#include <miniaudio.h>
 #include <vector>
+#ifdef _WIN32
+#define MINIAUDIO_IMPLEMENTATION
+#include <miniaudio.h>
 #include <windows.h>
+#endif
 
 extern "C"
 {
@@ -14,6 +16,7 @@ extern "C"
 
 int main()
 {
+#ifdef _WIN32
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     std::printf("CoInitializeEx hr=0x%08lx\n", static_cast<unsigned long>(hr));
 
@@ -27,6 +30,7 @@ int main()
     std::printf("ma_device_init=%d (backend=%d)\n", (int) mr, (int) (dev.pContext ? dev.pContext->backend : -1));
     if (mr == MA_SUCCESS)
         ma_device_uninit(&dev);
+#endif
 
     clap_entry.init("");
     const auto *factory = static_cast<const clap_plugin_factory_t *>(clap_entry.get_factory(CLAP_PLUGIN_FACTORY_ID));
