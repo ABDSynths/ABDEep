@@ -78,7 +78,7 @@ jobs:
           key: abd-sdks-${{ runner.os }}-${{ hashFiles('ABDShared/Scripts/ci/sdk-pins.json') }}
 
       - name: Setup pnpm & Node.js
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 12.8.1
           run_install: false

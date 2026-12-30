@@ -62,7 +62,7 @@ jobs:
           path: ABDBankManager
 
       - name: Setup pnpm & Node.js
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 12.8.1
           run_install: false
