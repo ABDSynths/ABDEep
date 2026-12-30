@@ -1,4 +1,4 @@
-# Triggered on dry/Source/manifest/workflow changes (uses reusable-pluginval.yml@main, with WebUI/wasm artifacts).
+# Triggered on dry/Source/manifest/workflow changes (uses reusable-pluginval.yml@v1.1.0, with WebUI/wasm artifacts).
 name: Pluginval CI
 
 on:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   pluginval:
-    uses: ajabadia/ABDShared/.github/workflows/reusable-pluginval.yml@main
+    uses: ajabadia/ABDShared/.github/workflows/reusable-pluginval.yml@v1.1.0
     with:
       vst3-target: ABDEep_VST3
       vst3-name: ABDEep.vst3
