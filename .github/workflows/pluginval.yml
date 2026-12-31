@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   pluginval:
-    uses: ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.2.0
+    uses: ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.3.0
     with:
       vst3-target: ABDEep_VST3
       vst3-name: ABDEep.vst3

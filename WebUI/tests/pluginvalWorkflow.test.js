@@ -1,7 +1,7 @@
 /**
  * pluginvalWorkflow.test.js — Guard del workflow .github/workflows/pluginval.yml
  *
- * Verifica que el workflow delega en ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.2.0
+ * Verifica que el workflow delega en ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.3.0
  * con los parámetros actuales Zero-JUCE de ABDEep (dry/, ABDEep_VST3, ABDEep.vst3, strictness 10).
  */
 
@@ -16,8 +16,8 @@ const WF = path.join(ROOT, '.github', 'workflows', 'pluginval.yml');
 const yml = fs.readFileSync(WF, 'utf8');
 
 describe('.github/workflows/pluginval.yml — job pluginval', () => {
-  it('delega en reusable-pluginval.yml@v1.2.0 con target ABDEep_VST3 y strictness 10', () => {
-    expect(yml).toContain('uses: ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.2.0');
+  it('delega en reusable-pluginval.yml@v1.3.0 con target ABDEep_VST3 y strictness 10', () => {
+    expect(yml).toContain('uses: ABDSynths/ABDShared/.github/workflows/reusable-pluginval.yml@v1.3.0');
     expect(yml).toContain('vst3-target: ABDEep_VST3');
     expect(yml).toContain('vst3-name: ABDEep.vst3');
     expect(yml).toContain('strictness-level: 10');
