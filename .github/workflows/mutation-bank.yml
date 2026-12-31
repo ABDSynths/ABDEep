@@ -59,18 +59,18 @@ jobs:
 
     steps:
       - name: Checkout ABDEep
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: ABDEep
 
       - name: Checkout ABDShared
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ABDSynths/ABDShared
           path: ABDShared
 
       - name: Checkout ABDBankManager
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ABDSynths/ABDBankManager
           path: ABDBankManager
