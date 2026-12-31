@@ -52,13 +52,13 @@ jobs:
       - name: Checkout ABDShared
         uses: actions/checkout@v4
         with:
-          repository: ajabadia/ABDShared
+          repository: ABDSynths/ABDShared
           path: ABDShared
 
       - name: Checkout ABDBankManager
         uses: actions/checkout@v4
         with:
-          repository: ajabadia/ABDBankManager
+          repository: ABDSynths/ABDBankManager
           path: ABDBankManager
 
       - name: Setup pnpm & Node.js
@@ -164,7 +164,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Clonar ABDShared (guard compartido)
-        run: git clone --depth 1 https://github.com/ajabadia/ABDShared.git "$RUNNER_TEMP/ABDShared"
+        run: git clone --depth 1 https://github.com/ABDSynths/ABDShared.git "$RUNNER_TEMP/ABDShared"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

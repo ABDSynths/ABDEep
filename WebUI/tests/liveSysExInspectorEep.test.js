@@ -141,12 +141,12 @@ describe('LiveSysExInspector — ABDEep Integration', () => {
     const dlg = getAboutDialog();
     expect(dlg).not.toBeNull();
     expect(dlg.options.appName).toBe('ABD Eep');
-    expect(dlg.options.repo).toBe('ajabadia/ABDEep');
+    expect(dlg.options.repo).toBe('ABDSynths/ABDEep');
     dlg.renderUpdateResult({
       currentVersion: '0.2.35',
       latestVersion: 'v0.3.0',
       isUpdateAvailable: true,
-      downloadUrl: 'https://github.com/ajabadia/ABDEep/releases/tag/v0.3.0',
+      downloadUrl: 'https://github.com/ABDSynths/ABDEep/releases/tag/v0.3.0',
     });
     expect(dlg.statusEl.textContent).toContain('v0.3.0');
   });

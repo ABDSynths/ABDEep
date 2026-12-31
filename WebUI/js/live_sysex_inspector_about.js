@@ -14,8 +14,8 @@ export function getAboutDialog() {
       description: 'Controlador y editor avanzado unificado compatible con sintetizadores de hardware de la serie Behringer DeepMind y motor DSP TPT ZDF + PolyBLEP.',
       version: '0.2.35',
       buildNumber: 100,
-      repo: 'ajabadia/ABDEep',
-      manualUrl: 'https://github.com/ajabadia/ABDEep#readme',
+      repo: 'ABDSynths/ABDEep',
+      manualUrl: 'https://github.com/ABDSynths/ABDEep#readme',
       getJuceBackend: () => (typeof window !== 'undefined' && typeof window.getJuceBackend === 'function')
         ? window.getJuceBackend()
         : null,

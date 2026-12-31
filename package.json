@@ -25,7 +25,7 @@
                 },
     "repository":  {
                        "type":  "git",
-                       "url":  "git+https://github.com/ajabadia/ABDEep.git"
+                       "url":  "git+https://github.com/ABDSynths/ABDEep.git"
                    },
     "keywords":  [
 
@@ -34,9 +34,9 @@
     "license":  "ISC",
     "type":  "module",
     "bugs":  {
-                 "url":  "https://github.com/ajabadia/ABDEep/issues"
+                 "url":  "https://github.com/ABDSynths/ABDEep/issues"
              },
-    "homepage":  "https://github.com/ajabadia/ABDEep#readme",
+    "homepage":  "https://github.com/ABDSynths/ABDEep#readme",
     "dependencies":  {
                          "@abdsynths/bank-manager-workspace":  "workspace:*",
                          "@abdsynths/midi-keyb":  "workspace:*",

@@ -34,7 +34,7 @@ function initSettingsModals() {
         }
         if (e.target.closest('#menu-manual')) {
             e.preventDefault();
-            const manualUrl = 'https://github.com/ajabadia/ABDEep#readme';
+            const manualUrl = 'https://github.com/ABDSynths/ABDEep#readme';
             const backend = typeof window.getJuceBackend === 'function' ? window.getJuceBackend() : null;
             if (backend && typeof backend.openBrowserUrl === 'function') {
                 backend.openBrowserUrl(manualUrl);

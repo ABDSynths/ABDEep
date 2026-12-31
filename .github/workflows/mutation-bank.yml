@@ -66,13 +66,13 @@ jobs:
       - name: Checkout ABDShared
         uses: actions/checkout@v4
         with:
-          repository: ajabadia/ABDShared
+          repository: ABDSynths/ABDShared
           path: ABDShared
 
       - name: Checkout ABDBankManager
         uses: actions/checkout@v4
         with:
-          repository: ajabadia/ABDBankManager
+          repository: ABDSynths/ABDBankManager
           path: ABDBankManager
 
       - name: Setup pnpm & Node.js

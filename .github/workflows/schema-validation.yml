@@ -58,7 +58,7 @@ jobs:
       - name: Checkout ABDShared as sibling
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/ajabadia/ABDShared.git "$env:GITHUB_WORKSPACE/../ABDShared"
+          git clone --depth 1 https://github.com/ABDSynths/ABDShared.git "$env:GITHUB_WORKSPACE/../ABDShared"
 
       - name: Setup Node.js (requerido por registry_generator.js)
         uses: actions/setup-node@v7

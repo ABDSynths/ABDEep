@@ -65,7 +65,7 @@ function checkForUpdates() {
     if (checkBtn) {checkBtn.disabled = true;}
 
     const currentVersion = '0.2.35';
-    const repo = 'ajabadia/ABDEep';
+    const repo = 'ABDSynths/ABDEep';
 
     const backend = (typeof window.getJuceBackend === 'function' && window.getJuceBackend())
         || (window.__JUCE__ && window.__JUCE__.backend)
