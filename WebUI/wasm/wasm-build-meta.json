@@ -3,6 +3,6 @@
   "productId": "abdeep",
   "wasmFile": "WebUI/wasm/abdeep_dsp.wasm",
   "wasmSha256": "a87425db50f5838188b208887d7725dbef1c1167989c600f77999b0ce6b2de8e",
-  "dspSourcesSha256": "7c36cff88804f2451c5a13db22d84a5d893f310af3e6dc269e8022de5f3aa231",
-  "sharedCommit": "7f1a81fd"
+  "dspSourcesSha256": "458fe4414f93aa53b3abaaae01c84ec415258117a5665158bf19358dfc34d4e6",
+  "sharedCommit": "ad18ceae"
 }
